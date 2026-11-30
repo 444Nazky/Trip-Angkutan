@@ -1,0 +1,99 @@
+// Sumber: graphify-out/graph.json + ALUR_APLIKASI.md + src/services/sync.ts
+// + src/services/auth.ts + server/api/index.ts + docker-compose.yml
+// Render: dot -Tpng -Gdpi=130 diagram-alur-aplikasi.dot -o diagram-alur-aplikasi.png
+
+digraph AlurAplikasi {
+  graph [
+    rankdir=TB
+    bgcolor="#FFFFFF"
+    fontname="Noto Sans"
+    nodesep=0.35
+    ranksep=0.48
+    pad=0.25
+    label="TRIP ANGKUTAN — ALUR KERJA APLIKASI (OPERASIONAL HARIAN)"
+    labelloc=t
+    fontsize=17
+    fontcolor="#0F172A"
+  ]
+
+  node [fontname="Noto Sans" fontsize=11 shape=box style="rounded,filled" penwidth=1.4]
+  edge [fontname="Noto Sans" fontsize=10 fontcolor="#334155" color="#64748B" penwidth=1.5 arrowsize=0.75]
+
+  start [label="MULAI\nAplikasi dibuka" shape=ellipse fillcolor="#E2E8F0" color="#475569"]
+
+  subgraph cluster_mobile {
+    graph [label="DI PERANGKAT PETUGAS — offline-first" labelloc=t fontsize=12
+           fontcolor="#1D4ED8" color="#BFDBFE" style="rounded,filled" fillcolor="#F5F8FF" margin=12]
+
+    s1 [label="1. Cek sesi lokal (JWT tersimpan?)" fillcolor="#DBEAFE" color="#2563EB"]
+    d1 [label="Token\nvalid?" shape=diamond fillcolor="#FEF3C7" color="#D97706"]
+    s2 [label="2. Login PIN 6 digit / username\nPOST /api/auth/login → JWT disimpan lokal" fillcolor="#DBEAFE" color="#2563EB"]
+    s3 [label="3. Ambil paket master offline\nGET /api/master/offline → IndexedDB / localStorage" fillcolor="#DBEAFE" color="#2563EB"]
+    s4 [label="4. Buat trip: kondisi → rute → kendaraan\nOCR plat + cek status + foto WAJIB + geofence" fillcolor="#DBEAFE" color="#2563EB"]
+    s5 [label="5. Submit trip (commitTrip)\nTersimpan lokal + antrean status = pending" fillcolor="#DBEAFE" color="#2563EB"]
+    d2 [label="Petugas tekan\n\"Sinkron\" / gerbang\nharian?" shape=diamond fillcolor="#FEF3C7" color="#D97706"]
+    s6 [label="Trip tetap AMAN di perangkat\n(status pending, boleh offline)" fillcolor="#F1F5F9" color="#64748B"]
+    d3 [label="Server intranet\nterjangkau?" shape=diamond fillcolor="#FEF3C7" color="#D97706"]
+    s7 [label="Retry backoff · status = failed\n(antrean tidak dihapus)" fillcolor="#FFE4E6" color="#E11D48"]
+    s8 [label="6. probeServer() → renewSessionIfNeeded()\n(JWT diperbarui bila perlu)" fillcolor="#D1FAE5" color="#059669"]
+    s9 [label="7. POST /api/trips (batch + JWT)\ntermasuk foto dari storage lokal" fillcolor="#D1FAE5" color="#059669"]
+  }
+
+  subgraph cluster_server {
+    graph [label="SERVER INTRANET (Docker Compose, port 3000)" labelloc=t fontsize=12
+           fontcolor="#047857" color="#A7F3D0" style="rounded,filled" fillcolor="#F6FFFA" margin=12]
+
+    s_api [label="8. API Deno /api/trips\nvalidasi JWT · rate limit · cache" fillcolor="#D1FAE5" color="#059669"]
+    s_file [label="Foto trip → /data/storage\n(volume host)" fillcolor="#FFE4E6" color="#E11D48"]
+    s_rest [label="PostgREST (internal)\nREST → SQL" fillcolor="#FEF3C7" color="#D97706"]
+    s_db [label="9. PostgreSQL: INSERT trips, vehicles,\ntrip_vehicles, trip_cancellations" fillcolor="#FEF3C7" color="#D97706"]
+    s10 [label="10. 201 OK → perangkat markTripSynced()\nstatus trip = synced" fillcolor="#D1FAE5" color="#059669"]
+  }
+
+  subgraph cluster_admin {
+    graph [label="DI BROWSER ADMIN (port 8000)" labelloc=t fontsize=12
+           fontcolor="#6D28D9" color="#DDD6FE" style="rounded,filled" fillcolor="#FAF8FF" margin=12]
+
+    a1 [label="A1. Buka http://host:8000\nDashboard Admin (file statis nginx)" fillcolor="#EDE9FE" color="#7C3AED"]
+    a2 [label="A2. Kelola master: tarif, plat, petugas, rute\n(POST/PUT → API → database)" fillcolor="#EDE9FE" color="#7C3AED"]
+    a3 [label="A3. Laporan: GET /api/reports/trips\nfilter tanggal / golongan / jenis" fillcolor="#EDE9FE" color="#7C3AED"]
+    a4 [label="A4. Rekap + ekspor .xlsx\n(2 sheet: Laporan Trip + Detail Kendaraan)" fillcolor="#EDE9FE" color="#7C3AED"]
+  }
+
+  selesai [label="SELESAI" shape=ellipse fillcolor="#E2E8F0" color="#475569"]
+
+  start -> s1
+  s1 -> d1
+  d1 -> s2 [label="tidak"]
+  d1 -> s3 [label="ya"]
+  s2 -> s3
+  s3 -> s4
+  s4 -> s5
+  s5 -> d2
+  d2 -> s6 [label="tidak"]
+  s6 -> d2 [label="cek lagi" style=dashed]
+  d2 -> d3 [label="ya"]
+  d3 -> s7 [label="tidak"]
+  s7 -> d2 [label="retry" style=dashed]
+  d3 -> s8 [label="ya"]
+  s8 -> s9 [label="JWT OK"]
+  s9 -> s_api
+  s_api -> s_file [label="foto"]
+  s_api -> s_rest [label="query"]
+  s_rest -> s_db
+  s_db -> s10 [label="201 OK"]
+  s10 -> selesai [label="trip tersinkron"]
+
+  s_db -> a1 [label="data tersedia" style=dashed color="#7C3AED" fontcolor="#6D28D9"]
+  a1 -> a2
+  a2 -> a3
+  a3 -> a4
+  a4 -> selesai [label="laporan siap"]
+
+  // Alur tambahan (dashed = cabang, bukan jalur utama)
+  cancel [label="Batalkan trip (alasan WAJIB)\nPOST /api/trips/cancel" fillcolor="#FFF1F2" color="#E11D48" style="rounded,filled,dashed"]
+  update [label="Update APK: GET /api/app-version → unduh\n→ verifikasi SHA-256 → pasang" fillcolor="#FFF1F2" color="#E11D48" style="rounded,filled,dashed"]
+  s4 -> cancel [label="pembatalan" style=dashed color="#E11D48" fontcolor="#BE123C"]
+  cancel -> s_db [label="trip_cancellations" style=dashed color="#E11D48" fontcolor="#BE123C"]
+  a4 -> update [label="menu Profil" style=dashed color="#E11D48" fontcolor="#BE123C"]
+}

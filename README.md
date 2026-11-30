@@ -47,7 +47,8 @@ it into a priced, exportable record on the supervisor's desk.
   no office round-trip.
 - **The signal can vanish mid-trip.** Every master dataset and every pending
   trip is stored locally; the sync queue retries with backoff and reconciles
-  on reconnect. The radio can be off for the whole shift.
+  when the officer triggers Sync (or the daily gate). The radio can be off for
+  the whole shift.
 - **Trips are filed where they happened.** A GPS watch against per-dermaga
   geofences means a trip can only be submitted inside the authorised area.
 - **Built for shared handsets.** Username/password or 6-digit PIN, silent token
@@ -163,13 +164,42 @@ it into a priced, exportable record on the supervisor's desk.
 | Storage | local object store on the API host (trip photos and APK) | served by the API, persisted in a Docker volume |
 | Packaging | Docker Compose | `web`, `api-intranet`, `db`, `rest` |
 
+### End-to-end application flow
+
+![Trip Angkutan application flow](<user guide/diagram-alur-aplikasi.png>)
+
+The diagram follows one trip from the handset to the ledger:
+
+1. **Officer device** — check the stored JWT (log in with PIN/username if
+   needed), prefetch the offline master package, then capture the trip
+   (condition → route → vehicles, on-device plate OCR, mandatory photo,
+   geofence check). Submitting writes to the local store first and puts the
+   trip in the sync queue as `pending`.
+2. **Sync (officer-triggered)** — the Sync button or the daily sync gate calls
+   `probeServer()`, renews the JWT if needed, then `POST /api/trips`. Failed
+   uploads back off and stay queued; the app remains fully usable offline.
+3. **Intranet server** — the Deno API validates and forwards the request to
+   PostgREST, which writes `trips`, `vehicles` and `trip_vehicles` in
+   PostgreSQL; photos go to the local object store. A `201` response marks the
+   trip `synced` on the device.
+4. **Admin** — the dashboard reads `/api/reports/trips`, manages master data,
+   and exports the `.xlsx` trip sheet and per-class recap. Cancellations and
+   APK updates are shown as dashed side branches.
+
+The companion [component diagram](<user guide/diagram-arsitektur.png>) shows
+how the user, web server, application and database connect. Both images are
+generated from Graphviz sources in [`user guide/`](<user guide/>) — see
+[`README-diagram.md`](<user guide/README-diagram.md>) for the sources and
+regeneration commands.
+
 ---
 
 ## Engineering highlights
 
 - **Offline is the default, not a fallback.** Master data is prefetched and
   cached, trips are queued locally with retry and backoff, and reconciliation
-  happens on reconnect. The app is fully usable with the radio off.
+  runs when Sync is triggered (button or daily gate). The app is fully usable
+  with the radio off.
 - **The API runs where the work happens.** It is deployed next to the office
   database, not behind a public cloud, and the mobile app switches to it at
   runtime — so moving between endpoints never logs an officer out.
@@ -270,6 +300,7 @@ same `www/` build, where the admin entry is `www/admin/index.html`.
 | [`Structure.md`](Structure.md) | directory map and file responsibilities |
 | [`OFFLINE-FIRST-ARCHITECTURE.md`](OFFLINE-FIRST-ARCHITECTURE.md) | offline strategy, queue, reconciliation |
 | [`ALUR_APLIKASI.md`](ALUR_APLIKASI.md) | screen-by-screen flow |
+| [`user guide/README-diagram.md`](<user guide/README-diagram.md>) | architecture & application-flow diagrams (PNG/SVG/DOT sources) |
 | [`docs/DEPLOY-UBUNTU-LOCAL.md`](docs/DEPLOY-UBUNTU-LOCAL.md) | office-server deployment |
 
 ---

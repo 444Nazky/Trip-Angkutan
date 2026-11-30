@@ -1,0 +1,124 @@
+// Sumber diagram: graphify-out/graph.json + docker-compose.yml + nginx.conf
+// + src/services/api.ts + src/services/sync.ts + server/api/index.ts
+// Render: dot -Tpng -Gdpi=150 diagram-arsitektur.dot -o diagram-arsitektur.png
+
+digraph Arsitektur {
+  graph [
+    rankdir=LR
+    bgcolor="#FFFFFF"
+    fontname="Noto Sans"
+    nodesep=0.42
+    ranksep=0.75
+    pad=0.25
+    label="TRIP ANGKUTAN — HUBUNGAN PENGGUNA, WEB SERVER, APLIKASI & DATABASE\n(Docker Compose di mesin intranet kantor)"
+    labelloc=t
+    fontsize=17
+    fontcolor="#0F172A"
+  ]
+
+  node [shape=plain fontname="Noto Sans"]
+  edge [fontname="Noto Sans" fontsize=10 fontcolor="#334155" color="#64748B" penwidth=1.6 arrowsize=0.75]
+
+  subgraph cluster_user {
+    graph [label="1  PENGGUNA & PERANGKAT" labelloc=t fontsize=12 fontcolor="#1D4ED8"
+           color="#BFDBFE" style="rounded,filled" fillcolor="#F5F8FF" margin=14]
+    petugas [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="7" COLOR="#60A5FA" BGCOLOR="#DBEAFE">
+      <TR><TD BGCOLOR="#2563EB"><FONT COLOR="#FFFFFF"><B>PETUGAS LAPANGAN</B></FONT></TD></TR>
+      <TR><TD ALIGN="LEFT">HP Android — aplikasi Capacitor</TD></TR>
+      <TR><TD ALIGN="LEFT">Login PIN 6 digit / username</TD></TR>
+      <TR><TD ALIGN="LEFT">Input trip, kendaraan, foto, OCR plat</TD></TR>
+    </TABLE>>]
+
+    mobile [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="7" COLOR="#34D399" BGCOLOR="#D1FAE5">
+      <TR><TD BGCOLOR="#059669"><FONT COLOR="#FFFFFF"><B>APLIKASI MOBILE</B></FONT></TD></TR>
+      <TR><TD ALIGN="LEFT">React + Capacitor (Android)</TD></TR>
+      <TR><TD ALIGN="LEFT">Kamera, GPS, Tesseract OCR</TD></TR>
+      <TR><TD ALIGN="LEFT">Store + antrean sinkronisasi</TD></TR>
+    </TABLE>>]
+
+    localstore [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="7" COLOR="#94A3B8" BGCOLOR="#F1F5F9">
+      <TR><TD BGCOLOR="#475569"><FONT COLOR="#FFFFFF"><B>PENYIMPANAN LOKAL</B></FONT></TD></TR>
+      <TR><TD ALIGN="LEFT">IndexedDB + localStorage + SQLite</TD></TR>
+      <TR><TD ALIGN="LEFT">Draft, trip, JWT, master data offline</TD></TR>
+      <TR><TD ALIGN="LEFT">Antrean: pending → synced / failed</TD></TR>
+    </TABLE>>]
+
+    admin [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="7" COLOR="#60A5FA" BGCOLOR="#DBEAFE">
+      <TR><TD BGCOLOR="#2563EB"><FONT COLOR="#FFFFFF"><B>ADMIN / SUPERVISOR</B></FONT></TD></TR>
+      <TR><TD ALIGN="LEFT">Browser di kantor (WiFi LAN)</TD></TR>
+      <TR><TD ALIGN="LEFT">Master data, laporan, ekspor .xlsx</TD></TR>
+      <TR><TD ALIGN="LEFT">Statistik server + update APK</TD></TR>
+    </TABLE>>]
+  }
+
+  subgraph cluster_web {
+    graph [label="2  WEB SERVER" labelloc=t fontsize=12 fontcolor="#6D28D9"
+           color="#DDD6FE" style="rounded,filled" fillcolor="#FAF8FF" margin=14]
+    nginx [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="7" COLOR="#A78BFA" BGCOLOR="#EDE9FE">
+      <TR><TD BGCOLOR="#7C3AED"><FONT COLOR="#FFFFFF"><B>NGINX — kontainer trip-web</B></FONT></TD></TR>
+      <TR><TD ALIGN="LEFT">:8000 → Dashboard admin (www/)</TD></TR>
+      <TR><TD ALIGN="LEFT">:5173 → build mobile (mode web)</TD></TR>
+      <TR><TD ALIGN="LEFT">Hanya menyajikan file statis</TD></TR>
+    </TABLE>>]
+  }
+
+  subgraph cluster_app {
+    graph [label="3  APLIKASI / API" labelloc=t fontsize=12 fontcolor="#047857"
+           color="#A7F3D0" style="rounded,filled" fillcolor="#F6FFFA" margin=14]
+    dashboard [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="7" COLOR="#6EE7B7" BGCOLOR="#D1FAE5">
+      <TR><TD BGCOLOR="#059669"><FONT COLOR="#FFFFFF"><B>DASHBOARD ADMIN (React)</B></FONT></TD></TR>
+      <TR><TD ALIGN="LEFT">Tab: overview, tarif, plat, petugas</TD></TR>
+      <TR><TD ALIGN="LEFT">Laporan + filter + ekspor .xlsx</TD></TR>
+    </TABLE>>]
+
+    api [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="7" COLOR="#6EE7B7" BGCOLOR="#D1FAE5">
+      <TR><TD BGCOLOR="#059669"><FONT COLOR="#FFFFFF"><B>API INTRANET — Deno :3000</B></FONT></TD></TR>
+      <TR><TD ALIGN="LEFT">/api/auth · /api/trips · /api/reports</TD></TR>
+      <TR><TD ALIGN="LEFT">/api/officers · /api/plates · /api/master</TD></TR>
+      <TR><TD ALIGN="LEFT">JWT HS256 + rate limit + cache TTL</TD></TR>
+    </TABLE>>]
+
+    files [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="7" COLOR="#FDA4AF" BGCOLOR="#FFE4E6">
+      <TR><TD BGCOLOR="#E11D48"><FONT COLOR="#FFFFFF"><B>FILE STORAGE</B></FONT></TD></TR>
+      <TR><TD ALIGN="LEFT">/data/storage (volume host)</TD></TR>
+      <TR><TD ALIGN="LEFT">Foto bukti trip + paket APK</TD></TR>
+    </TABLE>>]
+  }
+
+  subgraph cluster_db {
+    graph [label="4  DATABASE" labelloc=t fontsize=12 fontcolor="#B45309"
+           color="#FDE68A" style="rounded,filled" fillcolor="#FFFDF5" margin=14]
+    rest [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="7" COLOR="#FCD34D" BGCOLOR="#FEF3C7">
+      <TR><TD BGCOLOR="#D97706"><FONT COLOR="#FFFFFF"><B>POSTGREST v12</B></FONT></TD></TR>
+      <TR><TD ALIGN="LEFT">REST → SQL, internal :3000</TD></TR>
+      <TR><TD ALIGN="LEFT">Tidak dipublikasikan ke LAN</TD></TR>
+    </TABLE>>]
+
+    db [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="7" COLOR="#FCD34D" BGCOLOR="#FEF3C7">
+      <TR><TD BGCOLOR="#D97706"><FONT COLOR="#FFFFFF"><B>POSTGRESQL 16 — db "trip"</B></FONT></TD></TR>
+      <TR><TD ALIGN="LEFT">trips · vehicles · trip_vehicles</TD></TR>
+      <TR><TD ALIGN="LEFT">officers · regions · vehicle_plates</TD></TR>
+      <TR><TD ALIGN="LEFT">tariffs · region_tariffs · trip_cancellations</TD></TR>
+      <TR><TD ALIGN="LEFT">Hanya di network "backend" (internal)</TD></TR>
+    </TABLE>>]
+
+    backup [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="7" COLOR="#FCD34D" BGCOLOR="#FEF3C7">
+      <TR><TD BGCOLOR="#D97706"><FONT COLOR="#FFFFFF"><B>DB BACKUP</B></FONT></TD></TR>
+      <TR><TD ALIGN="LEFT">pg_dump harian pukul 02.00</TD></TR>
+      <TR><TD ALIGN="LEFT">→ ./data/backups (retensi 30 hari)</TD></TR>
+    </TABLE>>]
+  }
+
+  petugas -> mobile [label="pakai aplikasi\n(APK / WebView)" color="#2563EB" fontcolor="#1D4ED8"]
+  admin -> nginx [label="buka :8000" color="#7C3AED" fontcolor="#6D28D9"]
+  nginx -> dashboard [label="serve file statis\nwww/" color="#7C3AED" fontcolor="#6D28D9"]
+  nginx -> mobile [label="mode web :5173\n(opsional)" color="#7C3AED" fontcolor="#6D28D9" style=dashed]
+  mobile -> localstore [label="baca/tulis lokal\noffline-first" color="#475569" fontcolor="#334155"]
+  localstore -> mobile [color="#475569" style=dashed constraint=false arrowhead=none]
+  mobile -> api [label="REST + JWT\nhttp://192.168.1.123:3000/api" color="#059669" fontcolor="#047857"]
+  dashboard -> api [label="REST + JWT admin" color="#059669" fontcolor="#047857"]
+  api -> files [label="tulis/baca foto & APK" color="#E11D48" fontcolor="#BE123C"]
+  api -> rest [label="HTTP internal\nhttp://rest:3000" color="#D97706" fontcolor="#B45309"]
+  rest -> db [label="query SQL\n(network backend)" color="#D97706" fontcolor="#B45309"]
+  db -> backup [label="dump otomatis" color="#D97706" fontcolor="#B45309" style=dashed]
+}
