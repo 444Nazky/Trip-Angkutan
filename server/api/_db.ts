@@ -366,7 +366,9 @@ export async function serveStoredFile(pathname: string): Promise<Response | null
     return new Response(body, {
       headers: {
         "Content-Type": types[ext] || "application/octet-stream",
-        "Cache-Control": "public, max-age=86400",
+        // APK diterbitkan ulang dengan nomor versi yang sama saat build
+        // diulang; jangan biarkan perangkat memakai berkas lama dari cache.
+        "Cache-Control": ext === "apk" ? "no-cache" : "public, max-age=86400",
         "Access-Control-Allow-Origin": "*",
       },
     });

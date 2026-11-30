@@ -26,6 +26,17 @@ function absoluteUrl(req: Request, path: string): string {
   return `${origin}${value.startsWith("/") ? "" : "/"}${value}`;
 }
 
+/**
+ * Tambahkan hash ke URL unduhan agar build ulang versi yang sama tidak
+ * memakai berkas APK lama dari cache browser/CDN.
+ */
+function withApkHash(url: string, hash: string | null | undefined): string {
+  const value = String(url ?? "").trim();
+  const digest = String(hash ?? "").trim();
+  if (!value || !digest) return value;
+  return `${value}${value.includes("?") ? "&" : "?"}h=${encodeURIComponent(digest.slice(0, 16))}`;
+}
+
 function parse(v: string): [number, number, number, number] {
   const [core = "", stamp = "0"] = String(v ?? "").split("+");
   const [a = 0, b = 0, c = 0] = String(core).split(".").map((n) => Number(n) || 0);
@@ -78,14 +89,15 @@ export async function getAppVersion(req: Request, url: URL): Promise<Response> {
     // Jangan janjikan unduhan kalau berkas APK-nya tidak ada di penyimpanan:
     // perangkat akan mengunduh 404 lalu menampilkan "update gagal".
     const apkAvailable = await db.storage.from(APK_BUCKET).exists(`app-${latest.version}.apk`);
+    const downloadUrl = latest.download_url
+      ? absoluteUrl(req, latest.download_url)
+      : absoluteUrl(req, storagePublicUrl(APK_BUCKET, `app-${latest.version}.apk`));
 
     return json({
       latestVersion: latest.version,
       updateAvailable,
       isForceUpdate: isForce(latest),
-      downloadUrl: latest.download_url
-        ? absoluteUrl(req, latest.download_url)
-        : absoluteUrl(req, storagePublicUrl(APK_BUCKET, `app-${latest.version}.apk`)),
+      downloadUrl: withApkHash(downloadUrl, latest.apk_hash),
       releaseNotes,
       apkSize: latest.apk_size ?? null,
       apkHash: latest.apk_hash ?? null,
@@ -228,8 +240,11 @@ export async function publishVersion(req: Request): Promise<Response> {
 // GET /app-download/:version → redirect ke berkas APK di penyimpanan lokal
 export async function appDownload(req: Request, version: string): Promise<Response> {
   try {
-    const { data } = await db.from("app_versions").select("download_url").eq("version", version).limit(1).single();
-    const url = absoluteUrl(req, data?.download_url || storagePublicUrl(APK_BUCKET, `app-${version}.apk`));
+    const { data } = await db.from("app_versions").select("download_url, apk_hash").eq("version", version).limit(1).single();
+    const url = withApkHash(
+      absoluteUrl(req, data?.download_url || storagePublicUrl(APK_BUCKET, `app-${version}.apk`)),
+      data?.apk_hash,
+    );
     if (!/^https?:\/\//i.test(url)) return json({ error: "APK_NOT_FOUND" }, 404);
     return new Response(null, {
       status: 302,
