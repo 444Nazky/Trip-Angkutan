@@ -92,6 +92,7 @@ export default function ActiveLocationScreen({ go }: ActiveLocationScreenProps) 
   const active = snapshot?.valid === true && !!point
   const pending = loading && !snapshot
   const unavailable = !active && !!snapshot?.reason?.toLowerCase().includes('gps')
+  const configMissing = !active && snapshot?.configMissing === true
   const neutral = pending || unavailable
   const title = pending
     ? 'Memeriksa lokasi…'
@@ -99,7 +100,9 @@ export default function ActiveLocationScreen({ go }: ActiveLocationScreenProps) 
       ? 'Di dalam titik geofence'
       : unavailable
         ? 'Lokasi belum terdeteksi'
-        : 'Di luar titik geofence'
+        : configMissing
+          ? 'Area geofence belum tersedia'
+          : 'Di luar titik geofence'
 
   return (
     <div className="space-y-4 px-4 pb-6 pt-2">
@@ -150,7 +153,9 @@ export default function ActiveLocationScreen({ go }: ActiveLocationScreenProps) 
                 ? `${point.name} · radius ${point.radiusMeters} m`
                 : pending
                   ? 'Mencari sinyal GPS…'
-                  : snapshot?.reason ?? 'Titik aktif belum tersedia.'}
+                  : configMissing
+                    ? 'Hubungi admin untuk mengatur titik.'
+                    : snapshot?.reason ?? 'Titik aktif belum tersedia.'}
             </p>
           </div>
         </div>
