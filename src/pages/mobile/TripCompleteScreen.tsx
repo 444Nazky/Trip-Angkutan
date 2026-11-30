@@ -45,7 +45,7 @@ export default function TripCompleteScreen({ go }: TripCompleteScreenProps) {
         tone: 'border-red-200 bg-red-50',
         icon: 'text-red-500',
         text: 'text-red-700',
-        title: 'Gagal Terkirim ke Server',
+        title: 'Gagal Tersinkron ke Server',
         detail: syncStatus.error
           ? `${syncStatus.error}${syncStatus.attempts > 1 ? ` (percobaan ${syncStatus.attempts})` : ''}`
           : 'Server menolak data. Periksa lalu coba lagi.',
@@ -57,7 +57,7 @@ export default function TripCompleteScreen({ go }: TripCompleteScreenProps) {
           icon: 'text-amber-500',
           text: 'text-amber-700',
           title: 'Menunggu Sinkronisasi',
-          detail: 'Tersimpan di perangkat. Ketuk Kirim di Beranda.',
+          detail: 'Tersimpan di perangkat. Sinkronkan dari Beranda.',
           Icon: Clock,
         }
       : synced
@@ -65,7 +65,7 @@ export default function TripCompleteScreen({ go }: TripCompleteScreenProps) {
             tone: 'border-emerald-200 bg-emerald-50',
             icon: 'text-emerald-500',
             text: 'text-emerald-700',
-            title: 'Terkirim ke Server',
+            title: 'Tersinkron ke Server',
             detail: 'Data trip sudah diterima server kantor.',
             Icon: CheckCircle2,
           }
@@ -74,7 +74,7 @@ export default function TripCompleteScreen({ go }: TripCompleteScreenProps) {
             icon: 'text-slate-400',
             text: 'text-slate-600',
             title: 'Tersimpan di Perangkat',
-            detail: 'Belum masuk antrean sinkronisasi. Coba kirim ulang.',
+            detail: 'Belum masuk antrean sinkronisasi. Coba sinkronkan ulang.',
             Icon: Clock,
           }
 
@@ -90,7 +90,7 @@ export default function TripCompleteScreen({ go }: TripCompleteScreenProps) {
         <Check size={38} className={failed ? 'text-red-500' : pending ? 'text-amber-500' : 'text-emerald-500'} strokeWidth={3} />
       </div>
       <h2 className="font-black text-slate-900 text-[24px] mb-1 text-center">
-        {failed ? 'Trip Gagal Dikirim!' : 'Trip Tercatat!'}
+        {failed ? 'Trip Gagal Tersinkron!' : 'Trip Tercatat!'}
       </h2>
       <p className="text-slate-500 text-[13px] text-center mb-5">
         {failed
@@ -126,9 +126,9 @@ export default function TripCompleteScreen({ go }: TripCompleteScreenProps) {
           <button
             onClick={() => { void syncTripNow(t) }}
             className="shrink-0 flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-slate-700 text-[10px] font-bold"
-            title="Kirim ulang ke server"
+            title="Sinkronkan ulang ke server"
           >
-            <RefreshCw size={11} /> Kirim
+            <RefreshCw size={11} /> Sinkron
           </button>
         )}
       </div>

@@ -80,12 +80,12 @@ export default function DailySyncGate() {
           </span>
           <div>
             <h2 className="text-[15px] font-black text-slate-900">Wajib Sinkron Hari Ini</h2>
-            <p className="text-[11px] text-slate-500">Berlaku sekali setiap ganti tanggal</p>
+            <p className="text-[11px] text-slate-500">Sekali per hari</p>
           </div>
         </div>
 
         <p className="mb-4 text-[12px] leading-relaxed text-slate-600">
-          Sinkronkan master dan trip. Berlaku sampai tanggal berganti.
+          Sinkronkan master dan trip.
         </p>
 
         {error && (

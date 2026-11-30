@@ -23,7 +23,7 @@ function SyncBadge({ state }: { state: TripSyncState }) {
   if (state === 'synced') {
     return (
       <span className="flex items-center gap-1 text-[10px] font-bold text-emerald-600 bg-emerald-50 px-2 py-1 rounded-full">
-        <Cloud size={10} /> Terkirim
+        <Cloud size={10} /> Tersinkron
       </span>
     )
   }
@@ -208,7 +208,7 @@ export default function HistoryScreen({ go }: HistoryScreenProps) {
       <div className="flex gap-2 text-[11px] flex-wrap">
         <div className="flex items-center gap-1 bg-emerald-50 text-emerald-600 px-3 py-1.5 rounded-full font-semibold">
           <Cloud size={10} />
-          <span>{syncedCount} terkirim</span>
+          <span>{syncedCount} tersinkron</span>
         </div>
         {canceledCount > 0 && (
           <div className="flex items-center gap-1 bg-red-50 text-red-600 px-3 py-1.5 rounded-full font-semibold">
@@ -228,7 +228,7 @@ export default function HistoryScreen({ go }: HistoryScreenProps) {
                 <FileText size={16} />
               </div>
               <div className="min-w-0">
-                <p className="text-[9px] font-black uppercase tracking-[0.16em] text-amber-700">Draft · belum terkirim</p>
+                <p className="text-[9px] font-black uppercase tracking-[0.16em] text-amber-700">Draft · belum tersinkron</p>
                 <p className="truncate text-[14px] font-bold text-slate-900">{draftRouteLabel(draft)}</p>
               </div>
             </div>
@@ -267,8 +267,8 @@ export default function HistoryScreen({ go }: HistoryScreenProps) {
 
           <p className="mt-2 text-[10px] leading-relaxed text-amber-800/80">
             {expired
-              ? 'Draft kedaluwarsa. Kirim atau batalkan untuk membuka Mulai Trip.'
-              : 'Lanjutkan atau batalkan draft untuk membuka Mulai Trip.'}
+              ? 'Draft kedaluwarsa. Kirim/batalkan untuk mulai trip.'
+              : 'Lanjutkan atau batalkan untuk mulai trip.'}
           </p>
 
           <div className="mt-3 flex gap-2">
@@ -329,10 +329,10 @@ export default function HistoryScreen({ go }: HistoryScreenProps) {
             <p className="text-[14px] font-bold text-slate-700 mb-2">Belum ada trip</p>
             <p className="text-[12px] text-slate-400 leading-relaxed">
               {filter === 'all'
-                ? 'Trip yang sudah terkirim ke server akan muncul di sini'
+                ? 'Trip tersinkron akan muncul di sini.'
                 : filter === 'dibatalkan'
-                  ? 'Trip yang dibatalkan petugas akan muncul di sini'
-                  : `Trip dengan status "${filter === 'muatan' ? 'Ada Muatan' : 'Kosong'}" akan muncul di sini`}
+                  ? 'Trip yang dibatalkan akan muncul di sini.'
+                  : `Trip ${filter === 'muatan' ? 'bermuatan' : 'kosong'} akan muncul di sini.`}
             </p>
           </div>
         )}
@@ -361,7 +361,7 @@ export default function HistoryScreen({ go }: HistoryScreenProps) {
                 <p className="mt-1 text-[10px] leading-relaxed text-red-600">
                   alasan = {t.cancelReason || '-'}
                   {t.cancelId && pendingCancels.includes(t.cancelId)
-                    ? ' · dokumen pembatalan menunggu dikirim'
+                    ? ' · dokumen pembatalan menunggu sinkron'
                     : t.cancelId && deliveredCancels[t.cancelId]
                       ? ' · dokumen pembatalan sudah diterima server'
                       : ' · status dokumen pembatalan belum terkonfirmasi'}

@@ -231,7 +231,14 @@ export async function appDownload(req: Request, version: string): Promise<Respon
     const { data } = await db.from("app_versions").select("download_url").eq("version", version).limit(1).single();
     const url = absoluteUrl(req, data?.download_url || storagePublicUrl(APK_BUCKET, `app-${version}.apk`));
     if (!/^https?:\/\//i.test(url)) return json({ error: "APK_NOT_FOUND" }, 404);
-    return new Response(null, { status: 302, headers: { Location: url } });
+    return new Response(null, {
+      status: 302,
+      headers: {
+        Location: url,
+        "Cache-Control": "no-store",
+        "Access-Control-Allow-Origin": "*",
+      },
+    });
   } catch {
     return json({ error: "APK_NOT_FOUND" }, 404);
   }

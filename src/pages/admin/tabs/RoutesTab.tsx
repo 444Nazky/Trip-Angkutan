@@ -579,7 +579,7 @@ export function RoutesTab({ showToast }: RoutesTabProps) {
             <div className="flex-1 overflow-y-auto p-6 space-y-4">
 
               <p className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-[11px] leading-snug text-slate-600">
-                <span className="font-bold text-slate-800">Titik Awal</span>: mulai trip, kirim, dan edit.{' '}
+                <span className="font-bold text-slate-800">Titik Awal</span>: mulai, kirim, edit.{' '}
                 <span className="font-bold text-slate-800">Titik Tujuan</span>: kirim saja.
               </p>
 
@@ -691,7 +691,7 @@ export function RoutesTab({ showToast }: RoutesTabProps) {
                     </div>
                   ))}
                   <p className="text-[10px] text-slate-400 mt-1">
-                    Tidak dipakai di alur awal/tujuan. Hapus bila tidak perlu.
+                                          Hapus jika tidak dipakai.
                   </p>
                 </div>
               )}
@@ -736,7 +736,7 @@ export function RoutesTab({ showToast }: RoutesTabProps) {
                       </button>
                     </div>
                     <p className="text-[10px] text-slate-400 mt-1">
-                      Tempel link Google Maps — koordinat terisi otomatis.
+                      Koordinat terisi otomatis dari link.
                     </p>
                   </div>
 
@@ -788,7 +788,7 @@ export function RoutesTab({ showToast }: RoutesTabProps) {
                       onChange={e => setManualCoords(e.target.checked)}
                       className="rounded border-slate-300"
                     />
-                    Isi koordinat manual (koreksi bila hasil otomatis kurang tepat)
+                    Isi koordinat manual
                   </label>
 
                   <div>
@@ -830,7 +830,7 @@ export function RoutesTab({ showToast }: RoutesTabProps) {
                       className="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500"
                     />
                     <p className="text-[10px] text-slate-400 mt-1">
-                      Jarak toleransi dari titik ini.
+                      Radius toleransi titik.
                     </p>
                   </div>
 

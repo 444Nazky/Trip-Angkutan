@@ -111,9 +111,9 @@ export default function HomeScreen({ go, onStartTrip }: HomeScreenProps) {
   const syncLabel = (() => {
     if (busy) return 'Menyinkronkan…'
     if (syncState && syncState.reachable === false) return 'Offline — server belum terjangkau'
-    if (failedCount > 0) return `${failedCount} trip GAGAL terkirim — ketuk untuk ulangi`
+    if (failedCount > 0) return `${failedCount} trip GAGAL tersinkron — ketuk untuk ulangi`
     if (syncState && syncState.failed === 0) return `${syncState.synced} trip tersinkron`
-    if (syncState && syncState.failed > 0) return `${syncState.failed} belum terkirim — ketuk untuk ulangi`
+    if (syncState && syncState.failed > 0) return `${syncState.failed} belum tersinkron — ketuk untuk ulangi`
     if (pendingCount > 0) return `${pendingCount} trip menunggu sinkronisasi`
     return 'Semua data sudah tersinkron'
   })()
@@ -175,7 +175,7 @@ export default function HomeScreen({ go, onStartTrip }: HomeScreenProps) {
         <div className="absolute right-10 bottom-3 w-14 h-14 rounded-full bg-blue-800/40" />
         <div className="relative">
           <p className="text-blue-100 text-[13px] font-semibold mb-1">
-            {draftCounted ? (draftLocked ? 'Draft terkunci' : 'Trip belum terkirim') : 'Siap bertugas?'}
+            {draftCounted ? (draftLocked ? 'Draft terkunci' : 'Trip belum tersinkron') : 'Siap bertugas?'}
           </p>
           <h2 className="text-white font-black text-[22px] leading-tight mb-4">
             {draftCounted ? 'Lanjutkan Trip' : <>Mulai Trip<br />Baru Sekarang</>}
@@ -274,10 +274,10 @@ export default function HomeScreen({ go, onStartTrip }: HomeScreenProps) {
             <p className="text-[12px] font-semibold text-slate-700 mt-1">{s.label}</p>
             <p className="text-[12px] text-slate-400 mt-0.5">{s.sub}</p>
             {s.label === 'Trip' && failedCount > 0 && (
-              <p className="text-[10px] text-red-600 mt-0.5 font-semibold">{failedCount} gagal terkirim</p>
+              <p className="text-[10px] text-red-600 mt-0.5 font-semibold">{failedCount} gagal tersinkron</p>
             )}
             {s.label === 'Trip' && failedCount === 0 && queuedCount > 0 && (
-              <p className="text-[10px] text-amber-600 mt-0.5 font-semibold">{queuedCount} belum terkirim</p>
+              <p className="text-[10px] text-amber-600 mt-0.5 font-semibold">{queuedCount} belum tersinkron</p>
             )}
           </div>
         ))}

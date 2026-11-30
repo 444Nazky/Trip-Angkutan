@@ -111,7 +111,7 @@ export default function HistoryDetailScreen({ go, onBack }: HistoryDetailScreenP
       const result = await syncTripNow(t)
       if (!result.ok) setSendError(result.error ?? 'Trip belum diterima server.')
     } catch {
-      setSendError('Pengiriman gagal. Periksa koneksi lalu coba lagi.')
+      setSendError('Sinkronisasi gagal. Periksa koneksi lalu coba lagi.')
     } finally {
       setSending(false)
     }
@@ -251,7 +251,7 @@ export default function HistoryDetailScreen({ go, onBack }: HistoryDetailScreenP
             {cancelState === 'sent'
               ? 'Bukti pembatalan sudah diterima server.'
               : cancelState === 'failed'
-                ? 'Bukti pembatalan belum terkirim.'
+                ? 'Bukti pembatalan belum tersinkron.'
                 : 'Bukti pembatalan menunggu sinkron manual di Beranda.'}
           </p>
         </div>
@@ -278,9 +278,9 @@ export default function HistoryDetailScreen({ go, onBack }: HistoryDetailScreenP
         <div className="mb-4 flex items-center gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-3.5">
           <CloudOff size={17} className="shrink-0 text-amber-600" />
           <div className="min-w-0 flex-1">
-            <p className="text-[12px] font-bold text-amber-800">Trip belum terkirim ke server</p>
+            <p className="text-[12px] font-bold text-amber-800">Trip belum tersinkron ke server</p>
             <p className="text-[10px] leading-relaxed text-amber-700">
-              {sendError ?? 'Kirim sekarang agar data masuk ke dashboard admin.'}
+              {sendError ?? 'Sinkronkan sekarang agar data masuk dashboard admin.'}
             </p>
           </div>
           <button
@@ -289,7 +289,7 @@ export default function HistoryDetailScreen({ go, onBack }: HistoryDetailScreenP
             className="inline-flex shrink-0 items-center gap-1 rounded-xl bg-amber-600 px-3 py-2 text-[11px] font-bold text-white disabled:opacity-50"
           >
             {sending ? <Loader2 size={12} className="animate-spin" /> : <Send size={12} />}
-            {sending ? 'Kirim…' : 'Kirim'}
+            {sending ? 'Sinkron…' : 'Sinkron'}
           </button>
         </div>
       )}
@@ -349,7 +349,7 @@ export default function HistoryDetailScreen({ go, onBack }: HistoryDetailScreenP
             <Info size={14} className="text-slate-400 shrink-0 mt-0.5" />
             <p className="text-[11px] text-slate-600 leading-snug">
               Foto tidak bisa ditambah — trip sudah final.
-              {' '}{isSynced ? 'Data tersimpan di server.' : 'Data belum terkirim.'}
+              {' '}{isSynced ? 'Data tersimpan di server.' : 'Data belum tersinkron.'}
             </p>
           </div>
         )}
@@ -360,7 +360,7 @@ export default function HistoryDetailScreen({ go, onBack }: HistoryDetailScreenP
             <p className="text-[11px] text-amber-800 leading-snug">
               Foto belum lengkap{missingVehicles.length > 0 && (
                 <>: <b>{missingVehicles.map(x => x.label).join(', ')}</b></>
-              )} — trip sudah selesai. Data belum terkirim, hubungi admin.
+              )} — trip sudah selesai. Data belum tersinkron, hubungi admin.
             </p>
           </div>
         )}
@@ -370,7 +370,7 @@ export default function HistoryDetailScreen({ go, onBack }: HistoryDetailScreenP
             <AlertTriangle size={14} className="text-amber-600 shrink-0 mt-0.5" />
             <p className="text-[11px] text-amber-800 leading-snug">
               {brokenCount} foto tidak dapat dimuat dari penyimpanan perangkat — ambil ulang
-              fotonya supaya trip terkirim lengkap ke server.
+              fotonya supaya trip tersinkron lengkap ke server.
             </p>
           </div>
         )}
@@ -462,8 +462,8 @@ export default function HistoryDetailScreen({ go, onBack }: HistoryDetailScreenP
               {cancelState === 'failed'
                 ? 'Dokumen pembatalan ditolak server'
                 : cancelState === 'sent'
-                  ? 'Pembatalan trip berhasil terkirim'
-                  : 'Pembatalan trip menunggu koneksi, tersimpan di lokal'}
+                  ? 'Pembatalan trip berhasil tersinkron'
+                  : 'Pembatalan trip menunggu sinkron, tersimpan di lokal'}
             </p>
             <p className={`text-[10px] ${
               cancelState === 'failed' ? 'text-red-600' : cancelState === 'sent' ? 'text-emerald-600' : 'text-amber-600'
@@ -500,10 +500,10 @@ export default function HistoryDetailScreen({ go, onBack }: HistoryDetailScreenP
             sendFailed ? 'text-red-700' : isSynced ? 'text-emerald-700' : 'text-amber-700'
           }`}>
             {sendFailed
-              ? 'Gagal terkirim ke server'
+              ? 'Gagal tersinkron ke server'
               : isSynced
-                ? 'Data trip berhasil terkirim'
-                : 'Masih menunggu koneksi, tersimpan di lokal'}
+                ? 'Data trip berhasil tersinkron'
+                : 'Menunggu sinkron, tersimpan di lokal'}
           </p>
           <p className={`text-[10px] ${
             sendFailed ? 'text-red-600' : isSynced ? 'text-emerald-600' : 'text-amber-600'
@@ -511,11 +511,11 @@ export default function HistoryDetailScreen({ go, onBack }: HistoryDetailScreenP
             {sendFailed
               ? `${syncStatus?.error ?? 'Server menolak data trip'}${syncStatus?.attempts ? ` · percobaan ${syncStatus.attempts}` : ''} — data BELUM masuk dashboard admin`
               : isSynced
-                ? `Data berhasil dikirim ke ${t.syncedTarget ?? 'server'} · ${t.date}`
+                ? `Data tersinkron ke ${t.syncedTarget ?? 'server'} · ${t.date}`
                 : photoStuck
                   ? (queueItem?.lastError ?? 'Menunggu foto kendaraan dilengkapi…')
                   : inQueue
-                    ? 'Menunggu koneksi untuk mengirim...'
+                    ? 'Menunggu koneksi untuk sinkron...'
                     : 'Data aman tersimpan di perangkat'}
           </p>
         </div>

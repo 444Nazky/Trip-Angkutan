@@ -331,7 +331,7 @@ async function route(req: Request, url: URL, parts: string[]): Promise<Response>
   if (a === "release-notes" && req.method === "GET" && b) return await upd.releaseNotes(req, b);
   if (a === "apk-list" && req.method === "GET") return await upd.apkList(req);
   if (a === "publish-version" && req.method === "POST") return await upd.publishVersion(req);
-  if (a === "app-download" && req.method === "GET" && b) return await upd.appDownload(req, b);
+  if (a === "app-download" && (req.method === "GET" || req.method === "HEAD") && b) return await upd.appDownload(req, b);
   if (a === "report-version" && req.method === "POST") return await upd.reportDeviceVersion(req);
   if (a === "device-versions" && req.method === "GET") return await upd.deviceVersions(req);
 

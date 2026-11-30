@@ -235,8 +235,7 @@ export function RestoreMobileTab({ showToast }: RestoreMobileTabProps) {
       <div>
         <h1 className="text-[20px] font-black text-[var(--admin-text)]">Restore Data Mobile</h1>
         <p className="mt-0.5 text-[12px] text-[var(--admin-text-muted)]">
-          Pulihkan data trip dari arsip terenkripsi <span className="font-semibold">export_trip_*.zip</span>
-          yang dibuat lewat menu Profil → Ekspor Data Trip di aplikasi mobile 1.3.0+.
+          Pulihkan trip dari arsip <span className="font-semibold">export_trip_*.zip</span> (Profil → Ekspor Data Trip).
         </p>
       </div>
 
@@ -449,8 +448,7 @@ export function RestoreMobileTab({ showToast }: RestoreMobileTabProps) {
 
             <div className="flex flex-col gap-3 border-t border-[var(--admin-border)] bg-[var(--admin-surface-sunken)] px-3 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-4">
               <p className="text-[11px] text-[var(--admin-text-muted)]">
-                Pilih satu trip di atas, atau Restore Semua untuk seluruh isi arsip
-                (pencarian dan filter tanggal hanya menyaring tampilan).
+                Restore satu trip, atau semua. Filter hanya menyaring tampilan.
               </p>
               <button
                 type="button"
@@ -491,10 +489,10 @@ export function RestoreMobileTab({ showToast }: RestoreMobileTabProps) {
       <div className="rounded-2xl border border-[var(--admin-border)] bg-[var(--admin-surface)] p-4 text-[11px] text-[var(--admin-text-muted)]">
         <p className="font-bold text-[var(--admin-text)]">Yang harus ada di dalam arsip</p>
         <ul className="mt-1.5 list-disc space-y-1 pl-4">
-          <li><span className="font-mono">data_trip.json</span> di root arsip, berisi array <span className="font-mono">trips</span>.</li>
-          <li>Folder <span className="font-mono">images/</span> dengan seluruh foto yang direferensikan JSON.</li>
-          <li>Trip yang sudah ada dikenali lewat <span className="font-mono">clientTripId</span>, jadi data tidak dobel.</li>
-          <li>Tarif dihitung ulang oleh server saat pratinjau dan restore, bukan dari angka arsip.</li>
+          <li><span className="font-mono">data_trip.json</span> berisi array <span className="font-mono">trips</span>.</li>
+          <li><span className="font-mono">images/</span> berisi semua foto yang dirujuk JSON.</li>
+          <li><span className="font-mono">clientTripId</span> mencegah data dobel.</li>
+          <li>Tarif dihitung ulang server, bukan dari arsip.</li>
         </ul>
       </div>
     </div>

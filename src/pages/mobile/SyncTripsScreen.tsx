@@ -99,7 +99,7 @@ export default function SyncTripsScreen({ go, onBack }: SyncTripsScreenProps) {
       }
     } catch {
       setFailed(true)
-      setMessage('Pengiriman gagal. Periksa koneksi lalu coba lagi.')
+      setMessage('Sinkronisasi gagal. Periksa koneksi lalu coba lagi.')
     } finally {
       setSendingId(null)
     }
@@ -122,7 +122,7 @@ export default function SyncTripsScreen({ go, onBack }: SyncTripsScreenProps) {
             <ArrowLeft size={17} />
           </button>
           <div className="min-w-0">
-            <h2 className="font-black text-slate-900 text-[20px] leading-tight">Trip Belum Terkirim</h2>
+            <h2 className="font-black text-slate-900 text-[20px] leading-tight">Trip Belum Tersinkron</h2>
             <p className="mt-0.5 text-[11px] text-slate-500">{rows.length} trip menunggu sinkron.</p>
           </div>
         </div>
@@ -148,7 +148,7 @@ export default function SyncTripsScreen({ go, onBack }: SyncTripsScreenProps) {
       {rows.length === 0 ? (
         <div className="rounded-2xl border border-slate-100 bg-white px-6 py-10 text-center shadow-sm">
           <CheckCircle2 size={30} className="mx-auto text-emerald-500" />
-          <p className="mt-3 text-[14px] font-bold text-slate-700">Semua trip sudah terkirim</p>
+          <p className="mt-3 text-[14px] font-bold text-slate-700">Semua trip sudah tersinkron</p>
           <p className="mt-1 text-[12px] text-slate-400">Tidak ada data yang menunggu.</p>
         </div>
       ) : (

@@ -10,6 +10,7 @@ import {
   pointIsForOtherDermaga,
   normalizeRouteCode,
   GEOFENCE_UPDATED_EVENT,
+  GPS_FIX_EVENT,
   type GeofencePoint,
 } from '../../services/geofence'
 import { partitionRoutes, pickAutoRouteCode, routeAllowed } from '../../services/routeAvailability'
@@ -156,6 +157,17 @@ export default function RouteSelectScreen({ go, selectedDockId }: RouteSelectScr
       const first = await evaluate(forceGps, known)
       if (!alive || !first?.configMissing) return
 
+      // Saat offline jangan tunggu timeout jaringan hanya untuk mencoba sync;
+      // konfigurasi tersimpan tetap dipakai dan status langsung ditampilkan.
+      if (!navigator.onLine) {
+        setActiveGeofence(null)
+        setDockMismatch(null)
+        setGeoStatus('blocked')
+        setConfigMissing(true)
+        setSyncNote('Offline — memakai konfigurasi tersimpan.')
+        return
+      }
+
       setSyncingGeo(true)
       const sync = await forceSyncGeofencesFromBackend()
       if (!alive) return
@@ -169,11 +181,13 @@ export default function RouteSelectScreen({ go, selectedDockId }: RouteSelectScr
       setGeoStatus('blocked')
       setConfigMissing(true)
       setSyncNote(
-        sync.reason === 'unauthorized'
-          ? 'Sesi server belum siap.'
-          : sync.reason === 'empty'
-            ? 'Titik lokasi resmi belum terdaftar.'
-            : 'Server tidak terjangkau. Periksa jaringan.',
+        !navigator.onLine
+          ? 'Offline — memakai konfigurasi tersimpan.'
+          : sync.reason === 'unauthorized'
+            ? 'Sesi server belum siap.'
+            : sync.reason === 'empty'
+              ? 'Titik lokasi resmi belum terdaftar.'
+              : 'Server tidak terjangkau. Periksa jaringan.',
       )
     }
 
@@ -192,15 +206,28 @@ export default function RouteSelectScreen({ go, selectedDockId }: RouteSelectScr
     const onFocus = () => { void evaluate() }
     const onOnline = () => { void evaluateWithSelfHeal(true) }
     const onGeofenceUpdated = () => { void evaluate() }
+    // GPS watch mengirim fix baru kira-kira tiap detik. Evaluasi ulang dengan
+    // fix itu (tanpa permintaan GPS baru), dibatasi 1x/detik.
+    let gpsTimer: ReturnType<typeof setTimeout> | null = null
+    const onGpsFix = () => {
+      if (gpsTimer) return
+      gpsTimer = setTimeout(() => {
+        gpsTimer = null
+        if (alive) void evaluate()
+      }, 1_000)
+    }
     window.addEventListener('focus', onFocus)
     window.addEventListener('online', onOnline)
     window.addEventListener(GEOFENCE_UPDATED_EVENT, onGeofenceUpdated)
+    window.addEventListener(GPS_FIX_EVENT, onGpsFix)
     return () => {
       alive = false
       window.clearInterval(timer)
+      if (gpsTimer) clearTimeout(gpsTimer)
       window.removeEventListener('focus', onFocus)
       window.removeEventListener('online', onOnline)
       window.removeEventListener(GEOFENCE_UPDATED_EVENT, onGeofenceUpdated)
+      window.removeEventListener(GPS_FIX_EVENT, onGpsFix)
     }
   }, [dockId])
 

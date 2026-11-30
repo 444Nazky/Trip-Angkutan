@@ -123,7 +123,7 @@ describe('draft di halaman Riwayat Trip', () => {
 
   it('menampilkan draft yang belum terkirim beserta sisa waktunya', async () => {
     await render()
-    expect(container.textContent).toContain('Draft · belum terkirim')
+    expect(container.textContent).toContain('Draft · belum tersinkron')
     expect(container.textContent).toContain('SJRE → SBDZ')
     expect(container.textContent).toContain('Sisa 15 mnt')
     expect(container.textContent).toContain('1 kendaraan')
@@ -203,7 +203,7 @@ describe('draft di halaman Riwayat Trip', () => {
       selfieUrl: undefined,
     }
     await render()
-    expect(container.textContent).not.toContain('Draft · belum terkirim')
+    expect(container.textContent).not.toContain('Draft · belum tersinkron')
   })
 
   it('draft yang belum ada kendaraan tidak dihitung sebagai draft', async () => {
@@ -218,6 +218,6 @@ describe('draft di halaman Riwayat Trip', () => {
       selfieUrl: undefined,
     }
     await render()
-    expect(container.textContent).not.toContain('Draft · belum terkirim')
+    expect(container.textContent).not.toContain('Draft · belum tersinkron')
   })
 })

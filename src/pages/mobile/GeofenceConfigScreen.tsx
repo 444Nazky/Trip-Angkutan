@@ -323,7 +323,7 @@ export default function GeofenceConfigScreen({ go }: GeofenceConfigScreenProps) 
               <span className="text-[12px] text-slate-700 font-semibold">
                 Strict Enforce Outside Area
                 <span className="block text-[10px] font-normal text-slate-500">
-                  Aktif = di luar area / GPS buruk memblokir SEMUA input trip
+                  Aktif = di luar area/GPS buruk memblokir input trip.
                 </span>
               </span>
               <input

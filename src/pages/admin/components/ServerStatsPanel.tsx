@@ -434,7 +434,7 @@ export function ServerStatsPanel() {
       {!stats && (
         <div className={`rounded-xl border px-4 py-3 text-[12px] ${error ? 'border-red-500/40 bg-red-500/10 text-red-300' : 'border-slate-700 bg-slate-800/40 text-slate-400'}`}>
           {error
-            ? `Server intranet tidak dapat dibaca: ${error}. Pastikan server port 3000 hidup dan URL di atas benar.`
+            ? `Server tidak dapat dibaca: ${error}. Cek port 3000 dan URL.`
             : 'Menghubungi server intranet port 3000…'}
         </div>
       )}

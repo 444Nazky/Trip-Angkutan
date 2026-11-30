@@ -205,8 +205,8 @@ export default function AdminDashboard({ onLogout }: { onLogout: () => void }) {
                 <p className="text-[12px] text-red-600 mt-0.5">{serverError}</p>
                 <p className="text-[11px] text-red-500 mt-1">
                   {serverState === 'auth'
-                    ? 'Server hidup, tetapi kredensial admin ditolak. Masukkan ulang username dan password. Bila password admin baru saja diganti, buka dashboard di tab baru dan gunakan kredensial baru.'
-                    : 'Server API intranet tidak merespons. Pastikan layanan di port 3000 masih berjalan, lalu coba lagi.'}
+                    ? 'Kredensial ditolak. Masuk ulang dengan akun admin.'
+                    : 'API tidak merespons. Pastikan server port 3000 berjalan.'}
                 </p>
               </div>
               <button

@@ -112,7 +112,7 @@ export default function ProfileScreen({ go }: ProfileScreenProps) {
     if (isDownloading) return 'Mengunduh pembaruan…'
     if (isInstalling) return 'Menunggu pemasangan APK…'
     if (updateReady) {
-      return `Versi APK ${update.version} siap dipasang — tekan tombol untuk memulai`
+      return `APK ${update.version} siap dipasang.`
     }
     if (isUpToDate) return 'Sudah versi terbaru'
     if (hasError) return update.error ?? 'Pemeriksaan pembaruan gagal'
@@ -235,7 +235,7 @@ export default function ProfileScreen({ go }: ProfileScreenProps) {
             <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-100 text-slate-600"><Database size={16} /></span>
             <div className="min-w-0 flex-1">
               <p className="text-xs font-medium text-slate-800">Ekspor Data Trip</p>
-              <p className="mt-0.5 text-[10px] text-slate-400">Semua trip tersinkron. ZIP terenkripsi (data_trip.json + images) disimpan lewat file manager.</p>
+              <p className="mt-0.5 text-[10px] text-slate-400">ZIP terenkripsi: data trip + foto.</p>
             </div>
             {exporting
               ? <RefreshCw size={15} className="animate-spin text-slate-400" />

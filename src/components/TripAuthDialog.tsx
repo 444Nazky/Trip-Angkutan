@@ -36,12 +36,12 @@ export default function TripAuthDialog({
     if (result === 'ok') { onVerified(); return }
     setPhase('failed')
     if (result === 'unavailable') {
-      setMessage('Perangkat ini belum memiliki sidik jari terdaftar. Daftarkan sidik jari di pengaturan HP petugas lalu coba lagi.')
+      setMessage('Sidik jari belum terdaftar. Daftarkan di pengaturan HP.')
       return
     }
     setMessage(result === 'cancelled'
-      ? 'Verifikasi sidik jari dibatalkan. Coba lagi untuk melanjutkan.'
-      : 'Sidik jari tidak cocok. Coba lagi dengan sidik jari yang terdaftar di HP ini.')
+      ? 'Verifikasi dibatalkan. Coba lagi.'
+      : 'Sidik jari tidak cocok. Coba lagi.')
   }
 
   useEffect(() => {
@@ -111,7 +111,7 @@ export default function TripAuthDialog({
             <div className="flex flex-col items-center gap-2 rounded-2xl border border-amber-200 bg-amber-50 p-4">
               <Fingerprint size={30} className="text-amber-600" />
               <p className="text-center text-[11px] leading-relaxed text-amber-800">
-                Sidik jari petugas yang terdaftar di HP ini wajib dipakai. Verifikasi PIN tidak tersedia.
+                Wajib sidik jari terdaftar. PIN tidak tersedia.
               </p>
             </div>
             <button

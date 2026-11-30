@@ -39,8 +39,8 @@ export default function SyncFailureToast() {
   if (!detail) return null
 
   const headline = detail.permanent
-    ? 'Gagal terkirim ke server'
-    : 'Belum terkirim (menunggu koneksi)'
+    ? 'Gagal tersinkron ke server'
+    : 'Belum tersinkron (menunggu koneksi)'
 
   return (
     <div className="fixed inset-x-3 bottom-4 z-[90] flex justify-center pointer-events-none">
@@ -54,7 +54,7 @@ export default function SyncFailureToast() {
             {detail.error}
             {detail.permanent
               ? ' — belum masuk dashboard. Lengkapi di Riwayat lalu kirim ulang.'
-              : ' — tersimpan di perangkat, dikirim otomatis saat online.'}
+              : ' — tersimpan di perangkat, sinkronkan ulang saat online.'}
           </p>
         </div>
         <button

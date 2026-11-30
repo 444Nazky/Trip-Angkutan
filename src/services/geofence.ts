@@ -14,6 +14,8 @@ import {
 } from '../utils/geofenceRole'
 
 export const GEOFENCE_UPDATED_EVENT = 'trip:geofence-updated'
+/** Dipancarkan saat GPS watch menerima fix baru; layar lokasi tidak perlu menunggu polling. */
+export const GPS_FIX_EVENT = 'trip:gps-fix'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -235,14 +237,23 @@ function getCachedGpsFix(): GpsFix | null {
 }
 
 let _gpsFixWrittenAt = 0
+let _lastGpsEventAt = 0
 
 function cacheGpsFix(fix: GpsFix) {
   _cachedFix = fix
+  const now = Date.now()
+  // Beri tahu layar lokasi seketika. Dulu UI hanya polling tiap 30 detik,
+  // jadi petugas yang sudah tiba di titik tetap melihat "di luar area".
+  // Batasi event maksimal 1x/detik agar GPS watch tidak memicu render spam.
+  if (now - _lastGpsEventAt >= 1_000) {
+    _lastGpsEventAt = now
+    try { window.dispatchEvent(new CustomEvent(GPS_FIX_EVENT, { detail: fix })) } catch { /* bukan browser */ }
+  }
   // ponytail: GPS watch bisa update tiap beberapa detik. Menulis ke
   // localStorage tiap update bikin jank; tulis ke storage paling sering
   // setiap 10 detik (cache di memori tetap real-time).
-  if (Date.now() - _gpsFixWrittenAt < 10_000) return
-  _gpsFixWrittenAt = Date.now()
+  if (now - _gpsFixWrittenAt < 10_000) return
+  _gpsFixWrittenAt = now
   try { localStorage.setItem(GPS_FIX_CACHE_KEY, JSON.stringify(fix)) } catch {}
 }
 

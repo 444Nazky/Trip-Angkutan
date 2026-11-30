@@ -100,7 +100,7 @@ const click = async (label: string) => {
 describe('penguncian tombol Mulai Trip saat masih ada draft', () => {
   it('draft yang sudah ada kendaraan mengunci tombol Mulai Trip', async () => {
     await render()
-    expect(container.textContent).toContain('Trip belum terkirim')
+    expect(container.textContent).toContain('Trip belum tersinkron')
     expect(container.textContent).toContain('Mulai Trip (terkunci)')
   })
 
@@ -190,7 +190,7 @@ describe('penguncian tombol Mulai Trip saat masih ada draft', () => {
 
     const totalLabel = [...container.querySelectorAll('p')].find(p => p.textContent === 'Total Trip tercatat')
     expect(totalLabel?.parentElement?.querySelector('p')?.textContent).toBe('1')
-    expect(container.textContent).toContain('1 belum terkirim')
-    expect(container.textContent).not.toContain('2 belum terkirim')
+    expect(container.textContent).toContain('1 belum tersinkron')
+    expect(container.textContent).not.toContain('2 belum tersinkron')
   })
 })

@@ -1000,11 +1000,8 @@ export function TariffTab({ serverState, showToast }: TariffTabProps) {
 
               {form.regionId === ALL_REGIONS && (
                 <p className="rounded-lg border border-blue-100 bg-blue-50 px-3 py-2 text-[10.5px] leading-relaxed text-blue-800">
-                  Mode <b>Semua Region</b>: tarif untuk jenis kendaraan ini berlaku di{' '}
-                  {orderedRegions.length} region sekaligus
-                  {editTarget
-                    ? ' (hanya region yang sudah memakai jenis ini).'
-                    : ' (jenis baru ikut dibuat di semua region).'}
+                  <b>Semua Region</b>: berlaku di {orderedRegions.length} region
+                  {editTarget ? ' yang memakai jenis ini.' : '.'}
                 </p>
               )}
 
@@ -1097,7 +1094,7 @@ export function TariffTab({ serverState, showToast }: TariffTabProps) {
 
               {editTarget && (
                 <p className="text-[10.5px] leading-relaxed text-slate-400">
-                  Jenis dikunci saat edit. Pilih <b>Semua Region</b> untuk menerapkan ke semua region.
+                  Jenis dikunci saat edit.
                 </p>
               )}
             </div>

@@ -41,16 +41,16 @@ function messageFor(r: Awaited<ReturnType<typeof probeServerHealth>>): Status {
   // tidak pernah terjadi karena jalur CORS selalu reachable=false — pesan ini
   // jadi dead code dan URL yang benar ikut dibuang.
   if (r.blockedByCors) {
-    return { kind: 'warn', msg: `Server hidup (${r.ms} ms), tetapi browser memblokir CORS. URL tetap disimpan — minta admin menambahkan origin ini ke CORS_ORIGIN.` }
+    return { kind: 'warn', msg: 'Server hidup, tetapi CORS diblokir. URL disimpan.' }
   }
   if (r.reachable) {
     if (typeof r.status === 'number' && (r.status < 200 || r.status >= 400)) {
-      return { kind: 'warn', msg: `Server menjawab HTTP ${r.status} (${r.ms} ms). Host hidup — cek alamat /api. URL disimpan.` }
+      return { kind: 'warn', msg: `Server menjawab HTTP ${r.status}. Cek alamat /api. URL disimpan.` }
     }
     return { kind: 'ok', msg: `Tersambung (${r.ms} ms). Endpoint diterapkan.` }
   }
-  if (r.timedOut) return { kind: 'fail', msg: `Server tidak merespon (timeout ${r.ms} ms). URL lama tetap dipakai.` }
-  return { kind: 'fail', msg: `Server tidak merespon (${r.ms} ms)${r.detail && r.detail !== 'Failed to fetch' ? ` — ${r.detail}` : ''}. URL lama tetap dipakai.` }
+  if (r.timedOut) return { kind: 'fail', msg: 'Server tidak merespons. URL lama dipakai.' }
+  return { kind: 'fail', msg: `Server tidak merespons${r.detail && r.detail !== 'Failed to fetch' ? ` — ${r.detail}` : ''}. URL lama dipakai.` }
 }
 
 export default function EndpointPicker({ onApplied, withHeader = true, showExtraActions = true, showManualInput = true }: Props) {
@@ -121,8 +121,8 @@ export default function EndpointPicker({ onApplied, withHeader = true, showExtra
     const r = await probeServerHealth(applied)
     setBusy(false)
     setStatus(r.reachable
-      ? { kind: r.blockedByCors ? 'warn' : 'ok', msg: `Default aktif (${r.ms} ms)${r.blockedByCors ? ' — browser memblokir CORS' : ''}.` }
-      : { kind: 'fail', msg: `Default tidak merespon (${r.ms} ms).` })
+      ? { kind: r.blockedByCors ? 'warn' : 'ok', msg: `Default aktif (${r.ms} ms)${r.blockedByCors ? ' — CORS diblokir' : ''}.` }
+      : { kind: 'fail', msg: 'Default tidak merespons.' })
   }
 
   return (
@@ -251,7 +251,7 @@ export default function EndpointPicker({ onApplied, withHeader = true, showExtra
       </div>
 
       <p className="text-[10px] leading-relaxed text-slate-400">
-        Antrian offline tersimpan. Dikirim otomatis saat server terhubung.
+        Antrean offline tersimpan. Sinkronkan dari Beranda saat server terhubung.
       </p>
     </div>
   )

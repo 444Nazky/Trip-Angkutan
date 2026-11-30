@@ -45,6 +45,7 @@ vi.mock('../../services/auth', () => ({
 vi.mock('../../services/geofence', () => ({
   normalizeRouteCode: (code: string) => code.toUpperCase().trim().replace(/→|->|>/g, '-'),
   GEOFENCE_UPDATED_EVENT: 'trip:geofence-updated',
+  GPS_FIX_EVENT: 'trip:gps-fix',
   resetGpsFixCache: () => {},
   pointIsForOtherDermaga: () => false,
   getCurrentPosition: () =>

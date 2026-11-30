@@ -58,7 +58,7 @@ export default function DraftLockToast({
         <div className="min-w-0 flex-1">
           <p className="text-[12px] font-black text-amber-800">Trip baru belum bisa dimulai</p>
           <p className="text-[11px] text-amber-700 mt-0.5 leading-relaxed">
-            Draft belum terkirim. Lanjutkan atau batalkan di Riwayat.
+            Draft belum tersinkron. Lanjutkan atau batalkan di Riwayat.
           </p>
           {remainingLabel && (
             <p className="text-[10px] font-semibold text-amber-600 mt-1">{remainingLabel}</p>

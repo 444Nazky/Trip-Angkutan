@@ -51,7 +51,7 @@ export default function TripConditionScreen({ go }: TripConditionScreenProps) {
         <ChevronLeft size={16} /> Kembali
       </button>
       <h2 className="font-black text-slate-900 text-[20px] mb-0.5">Status Muatan</h2>
-      <p className="text-slate-500 text-[13px] mb-4">Pilih status muatan trip ini sebelum memilih rute</p>
+      <p className="text-slate-500 text-[13px] mb-4">Pilih status muatan.</p>
 
       <div className="space-y-3 mb-5">
         <button
@@ -86,9 +86,6 @@ export default function TripConditionScreen({ go }: TripConditionScreenProps) {
             </div>
             <div className="flex-1">
               <p className="font-bold text-slate-900 text-[13px]">Ponton Tanpa Muatan</p>
-              <p className="mt-0.5 text-[11px] leading-snug text-slate-500">
-                Mulai trip baru dengan kondisi ponton tanpa muatan.
-              </p>
             </div>
             <div className={`w-5 h-5 rounded-full border-2 shrink-0 mt-0.5 flex items-center justify-center ${dotColor('kosong')}`}>
               {condition === 'kosong' && <div className="w-2 h-2 rounded-full bg-white" />}
@@ -110,9 +107,6 @@ export default function TripConditionScreen({ go }: TripConditionScreenProps) {
             </div>
             <div className="flex-1">
               <p className="font-bold text-slate-900 text-[13px]">Ponton dengan Muatan</p>
-              <p className="mt-0.5 text-[11px] leading-snug text-slate-500">
-                Mulai trip baru dengan kondisi ponton dengan muatan.
-              </p>
             </div>
             <div className={`w-5 h-5 rounded-full border-2 shrink-0 mt-0.5 flex items-center justify-center ${dotColor('muatan')}`}>
               {condition === 'muatan' && <div className="w-2 h-2 rounded-full bg-white" />}

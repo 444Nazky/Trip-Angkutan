@@ -35,7 +35,7 @@ function statusFromProbe(
   if (blockedByCors) {
     return {
       kind: 'warn',
-      msg: `Server hidup (${ms} ms) tetapi browser memblokir CORS. URL disimpan. Minta admin menambahkan origin ini ke CORS_ORIGIN server.`,
+      msg: `        Server hidup, tetapi CORS diblokir. URL disimpan.`,
     }
   }
   if (reachable) {
@@ -45,7 +45,7 @@ function statusFromProbe(
     if (typeof _status === 'number' && (_status < 200 || _status >= 400)) {
       return {
         kind: 'warn',
-        msg: `Server menjawab HTTP ${_status} (${ms} ms) — host hidup, cek apakah alamat /api sudah benar. URL disimpan.`,
+        msg: `        Server menjawab HTTP ${_status}. Cek alamat /api. URL disimpan.`,
       }
     }
     return { kind: 'ok', msg: `Tersambung (${ms} ms). URL diterapkan.` }
@@ -57,7 +57,7 @@ function statusFromProbe(
     }
   }
   if (timedOut) {
-    return { kind: 'fail', msg: `Server tidak merespon (timeout ${ms} ms). Periksa URL/jaringan. URL lama tetap dipakai.` }
+    return { kind: 'fail', msg: `        Server tidak merespons. URL lama dipakai.` }
   }
   return {
     kind: 'fail',
@@ -103,7 +103,7 @@ export default function ServerSettingsModal({ onClose }: Props) {
     setUrl(res.url)
     setStatus({
       kind: 'warn',
-      msg: `URL disimpan tanpa tes: ${res.url}. Kalau sinkron tetap gagal, periksa server/CORS di alamat ini.`,
+      msg: `URL disimpan: ${res.url}`,
     })
   }
 
@@ -113,8 +113,8 @@ export default function ServerSettingsModal({ onClose }: Props) {
     setStatus({ kind: 'checking', msg: 'Kembali default, mengetes…' })
     const r = await probeServerHealth(resolveApiBaseUrl())
     setStatus(r.reachable
-      ? { kind: r.blockedByCors ? 'warn' : 'ok', msg: `Default aktif (${r.ms} ms)${r.blockedByCors ? ' — browser memblokir CORS' : ''}.` }
-      : { kind: 'fail', msg: `Default tidak merespon (${r.ms} ms). Periksa koneksi internet atau isi URL server.` })
+      ? { kind: r.blockedByCors ? 'warn' : 'ok', msg: `Default aktif (${r.ms} ms)${r.blockedByCors ? ' — CORS diblokir' : ''}.` }
+      : { kind: 'fail', msg: 'Default tidak merespons. Isi URL server.' })
   }
 
   // Pilih salah satu preset server intranet kantor.
@@ -229,7 +229,7 @@ export default function ServerSettingsModal({ onClose }: Props) {
       </div>
 
       <p className="mt-3 text-[10px] leading-relaxed text-slate-400">
-        Antrian offline tersimpan. Dikirim otomatis saat server terhubung.
+        Antrean offline tersimpan. Sinkronkan dari Beranda saat server terhubung.
       </p>
     </div>
   )
