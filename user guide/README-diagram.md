@@ -20,20 +20,23 @@ Pengguna → Web Server → Aplikasi/API → Database
   untuk query ke **PostgreSQL 16** (jaringan `backend`, tidak expose ke LAN).
 - `db-backup` membuat dump harian pukul 02.00 ke `./data/backups`.
 
-## 2. `diagram-alur-aplikasi.png` — alur kerja program
+## 2. `diagram-alur-aplikasi.png` — alur kerja program (landscape)
 
-1. Cek sesi JWT lokal → login PIN/username bila perlu (`POST /api/auth/login`).
-2. Ambil paket master offline (`GET /api/master/offline`) ke penyimpanan lokal.
-3. Buat trip: kondisi → rute → kendaraan (OCR plat + cek status), **foto wajib**,
-   validasi geofence.
-4. Submit: `commitTrip()` menyimpan lokal dan memasukkan antrean (`pending`).
-5. Sinkron **manual** (tombol Sinkron / gerbang harian) — bukan otomatis saat
+1. **Di perangkat:** cek sesi JWT → login PIN/username bila perlu
+   (`POST /api/auth/login`) → ambil paket master offline
+   (`GET /api/master/offline`) ke IndexedDB/localStorage.
+2. **Buat & submit trip:** kondisi → rute → kendaraan (OCR plat + cek status),
+   **foto wajib**, geofence → `commitTrip()` menyimpan lokal dan memasukkan
+   antrean (`pending`).
+3. **Sinkron manual** (tombol Sinkron / gerbang harian) — bukan otomatis saat
    online. `probeServer()` → perpanjang JWT → `POST /api/trips`.
-6. API → PostgREST → PostgreSQL; foto masuk `/data/storage`; respons `201 OK`
-   menandai trip `synced` di perangkat. Gagal → retry backoff, antrean tetap ada.
-7. Admin melihat trip, mengelola master, menyusun laporan, dan ekspor `.xlsx`.
-8. Cabang lain: pembatalan trip (`POST /api/trips/cancel` → `trip_cancellations`)
-   dan update APK (`GET /api/app-version` → unduh → verifikasi SHA-256 → pasang).
+4. **Server:** API Deno → PostgREST → PostgreSQL; foto masuk `/data/storage`;
+   respons `201 OK` menandai trip `synced`. Gagal → retry backoff, antrean tetap ada.
+5. **Admin:** melihat trip, mengelola master, menyusun laporan, ekspor `.xlsx`.
+
+Di luar jalur utama (tidak digambar agar tetap landscape): pembatalan trip
+(`POST /api/trips/cancel` → `trip_cancellations`) dan update APK
+(`GET /api/app-version` → unduh → verifikasi SHA-256 → pasang).
 
 ## Regenerate gambar
 

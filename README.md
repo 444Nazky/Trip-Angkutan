@@ -8,6 +8,8 @@ Field officers capture trips with photo evidence on Android; supervisors turn
 them into billing in an admin dashboard. The API runs on the office LAN, so a
 shift continues without internet.
 
+![Trip Angkutan](docs/media/trip-angkutan-launch.gif)
+
 </div>
 
 ---
@@ -52,8 +54,9 @@ OCR + geofence) → `commitTrip()` saves locally and queues it as `pending` →
 Sync calls `probeServer()`, renews the JWT, and `POST /api/trips` → the API
 writes photos to `/data/storage` and rows to PostgreSQL through PostgREST →
 `201` marks the trip `synced` → the admin filters reports and exports `.xlsx`.
-Failed uploads back off and stay queued; cancellations and APK updates are the
-dashed side branches.
+Failed uploads back off and stay queued. Cancellations
+(`POST /api/trips/cancel`) and APK updates (`GET /api/app-version`) use the
+same API path but are left out of the diagram to keep it landscape.
 
 [Component diagram](<user guide/diagram-arsitektur.png>) ·
 [diagram sources and regeneration](<user guide/README-diagram.md>)
