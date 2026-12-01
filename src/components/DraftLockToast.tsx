@@ -63,6 +63,7 @@ export default function DraftLockToast({
           {remainingLabel && (
             <p className="text-[10px] font-semibold text-amber-600 mt-1">{remainingLabel}</p>
           )}
+          
           <div className="mt-2 flex flex-wrap gap-1.5">
             {onContinue && (
               <button
