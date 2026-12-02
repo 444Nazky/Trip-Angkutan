@@ -1,36 +1,36 @@
 #!/usr/bin/env bash
 # =============================================================================
 #  logs.sh
-#  Baca log layanan server Trip Angkutan (Docker Compose).
+#  Read Trip Angkutan server logs (Docker Compose).
 #
-#  Script ini tidak mengubah apa pun: hanya menampilkan log container.
-#  Gunakan ./restart.sh untuk menyalakan ulang dan ./rebuild.sh untuk build.
+#  This script changes nothing; it only displays container logs.
+#  Use ./restart.sh to restart services and ./rebuild.sh to build images.
 #
-#  Pemakaian:
-#      ./logs.sh                       # LIVE log API (baris baru saja)
-#      ./logs.sh web                   # LIVE log web (admin + mobile)
-#      ./logs.sh db                    # LIVE log PostgreSQL
-#      ./logs.sh all                   # LIVE semua layanan
-#      ./logs.sh api -n 500            # 500 baris terakhir, tetap live
-#      ./logs.sh api -n 200 --no-follow # riwayat saja lalu keluar
-#      ./logs.sh api --since 30m       # log 30 menit terakhir, tetap live
-#      ./logs.sh --list                # status semua container
+#  Usage:
+#      ./logs.sh                        # LIVE API log (new lines only)
+#      ./logs.sh web                    # LIVE web log (admin + mobile)
+#      ./logs.sh db                     # LIVE PostgreSQL log
+#      ./logs.sh all                    # LIVE all services
+#      ./logs.sh api -n 500             # last 500 lines, then keep following
+#      ./logs.sh api -n 200 --no-follow # history only, then exit
+#      ./logs.sh api --since 30m        # last 30 minutes, then keep following
+#      ./logs.sh --list                 # container status
 #
-#  Pilihan layanan:
+#  Services:
 #      api | server     API intranet (default)
 #      web              Web admin + mobile
 #      db               PostgreSQL
 #      rest             PostgREST
-#      backup           Backup database
-#      all              Semua layanan di atas
+#      backup           Database backup
+#      all              Every service above
 #
-#  Opsi:
-#      -f, --follow         Ikuti log realtime (default; Ctrl+C berhenti)
-#      -n, --tail N         Jumlah baris riwayat (default 0 = baris baru saja)
-#          --since WAKTU    Sejak kapan, contoh 10m, 2h, 2026-11-30T08:00:00
-#      -t, --timestamps     Tampilkan timestamp Docker
-#      -l, --list           Daftar status container lalu keluar
-#      -h, --help           Tampilkan bantuan ini
+#  Options:
+#      -f, --follow         Follow live (default; Ctrl+C to stop)
+#      -n, --tail N         History lines (default 0 = new lines only)
+#          --since TIME     Start time, e.g. 10m, 2h, 2026-11-30T08:00:00
+#      -t, --timestamps     Show Docker timestamps
+#      -l, --list           Show container status and exit
+#      -h, --help           Show this help
 # =============================================================================
 set -uo pipefail
 
@@ -39,13 +39,42 @@ COMPOSE_FILE="$BASE/docker-compose.yml"
 
 TARGET=""
 TAIL=0
+TAIL_SET=0
 SINCE=""
 FOLLOW=1
 TIMESTAMPS=0
 LIST_ONLY=0
 
 usage() {
-    sed -n '2,34p' "$0" | sed 's/^#  \{0,1\}//; s/^#$//'
+    cat <<'EOF'
+logs.sh - Trip Angkutan server logs
+
+Usage:
+    ./logs.sh                        LIVE API log (new lines only)
+    ./logs.sh web                    LIVE web log (admin + mobile)
+    ./logs.sh db                     LIVE PostgreSQL log
+    ./logs.sh all                    LIVE all services
+    ./logs.sh api -n 500             last 500 lines, then keep following
+    ./logs.sh api -n 200 --no-follow history only, then exit
+    ./logs.sh api --since 30m        last 30 minutes, then keep following
+    ./logs.sh --list                 container status
+
+Services:
+    api | server     API intranet (default)
+    web              Web admin + mobile
+    db               PostgreSQL
+    rest             PostgREST
+    backup           Database backup
+    all              Every service above
+
+Options:
+    -f, --follow         Follow live (default; Ctrl+C to stop)
+    -n, --tail N         History lines (default 0 = new lines only)
+        --since TIME     Start time, e.g. 10m, 2h, 2026-11-30T08:00:00
+    -t, --timestamps     Show Docker timestamps
+    -l, --list           Show container status and exit
+    -h, --help           Show this help
+EOF
 }
 
 die() {
@@ -53,7 +82,7 @@ die() {
     exit 1
 }
 
-# ── Baca argumen ──────────────────────────────────────────────────────────────
+# ── Parse arguments ──────────────────────────────────────────────────────────
 
 while [ $# -gt 0 ]; do
     case "$1" in
@@ -64,15 +93,17 @@ while [ $# -gt 0 ]; do
             FOLLOW=0
             ;;
         -n|--tail)
-            [ $# -ge 2 ] || die "Opsi $1 butuh nilai jumlah baris."
+            [ $# -ge 2 ] || die "Option $1 requires a line count."
             TAIL="$2"
+            TAIL_SET=1
             shift
             ;;
         --tail=*)
             TAIL="${1#*=}"
+            TAIL_SET=1
             ;;
         --since)
-            [ $# -ge 2 ] || die "Opsi $1 butuh nilai waktu, contoh 30m atau 2h."
+            [ $# -ge 2 ] || die "Option $1 requires a time value, e.g. 30m or 2h."
             SINCE="$2"
             shift
             ;;
@@ -94,29 +125,29 @@ while [ $# -gt 0 ]; do
             break
             ;;
         -*)
-            echo "Opsi tidak dikenal: $1" >&2
-            echo "Pakai --help untuk melihat daftar opsi." >&2
+            echo "Unknown option: $1" >&2
+            echo "Run --help to see available options." >&2
             exit 2
             ;;
         *)
-            [ -z "$TARGET" ] || die "Hanya satu layanan yang bisa dipilih. Pakai 'all' untuk semua."
+            [ -z "$TARGET" ] || die "Only one service can be selected. Use 'all' for every service."
             TARGET="$1"
             ;;
     esac
     shift
 done
 
-# Sisa argumen setelah `--` diperlakukan sebagai nama layanan.
+# Remaining arguments after `--` are treated as a service name.
 if [ $# -gt 0 ]; then
-    [ -z "$TARGET" ] || die "Hanya satu layanan yang bisa dipilih."
+    [ -z "$TARGET" ] || die "Only one service can be selected."
     TARGET="$1"
 fi
 
 case "$TAIL" in
-    ''|*[!0-9]*) die "Nilai --tail harus angka, contoh: -n 200." ;;
+    ''|*[!0-9]*) die "Value for --tail must be a number, e.g. -n 200." ;;
 esac
 
-# ── Peta layanan ──────────────────────────────────────────────────────────────
+# ── Service map ──────────────────────────────────────────────────────────────
 
 SERVICES=()
 LABEL=""
@@ -144,21 +175,21 @@ case "${TARGET:-api}" in
         ;;
     backup|db-backup)
         SERVICES=(db-backup)
-        LABEL="Backup database"
+        LABEL="Database backup"
         ;;
     all|semua)
-        # Urutan sengaja: web dulu, lalu API, database, PostgREST, backup.
+        # Deliberate order: web, API, database, PostgREST, backup.
         SERVICES=(web api-intranet db rest db-backup)
-        LABEL="Semua layanan"
+        LABEL="All services"
         ;;
     *)
-        die "Layanan tidak dikenal: ${TARGET}. Pilihan: api, web, db, rest, backup, all."
+        die "Unknown service: ${TARGET}. Choose: api, web, db, rest, backup, all."
         ;;
 esac
 
-[ -f "$COMPOSE_FILE" ] || die "docker-compose.yml tidak ditemukan di $BASE."
+[ -f "$COMPOSE_FILE" ] || die "docker-compose.yml not found in $BASE."
 
-# ── Deteksi Docker (sama seperti restart.sh) ─────────────────────────────────
+# ── Docker detection (same approach as restart.sh) ───────────────────────────
 
 if [ "$(id -u)" -eq 0 ]; then
     DOCKER="docker"
@@ -169,11 +200,11 @@ elif sudo -n true 2>/dev/null; then
 else
     DOCKER="sudo docker"
     if [ ! -t 0 ]; then
-        echo "[!] Menjalankan tanpa TTY dan sudo butuh password - perintah docker bisa gagal."
+        echo "[!] No TTY and sudo requires a password; Docker commands may fail."
     fi
 fi
 
-# Jalankan docker dengan aman untuk bentuk "docker" maupun "sudo -n docker".
+# Run docker safely for both "docker" and "sudo -n docker".
 run_docker() {
     if [ "$DOCKER" = "docker" ]; then
         docker "$@"
@@ -183,12 +214,12 @@ run_docker() {
 }
 
 if ! run_docker info > /dev/null 2>&1; then
-    die "Docker tidak bisa diakses. Pastikan daemon berjalan dan user punya izin, atau jalankan: sudo ./logs.sh"
+    die "Docker is not accessible. Ensure the daemon is running and the user has permission, or run: sudo ./logs.sh"
 fi
 
 print_list() {
-    echo "== Status container Trip Angkutan =="
-    printf "  %-14s %-16s %-12s %s\n" "LAYANAN" "CONTAINER" "STATUS" "HEALTH"
+    echo "== Trip Angkutan container status =="
+    printf "  %-14s %-16s %-12s %s\n" "SERVICE" "CONTAINER" "STATUS" "HEALTH"
     local pair label container info state health
     for pair in \
         "Web|trip-web" \
@@ -201,7 +232,7 @@ print_list() {
         container="${pair##*|}"
         info="$(run_docker inspect --format '{{.State.Status}}|{{if .State.Health}}{{.State.Health.Status}}{{else}}-{{end}}' "$container" 2>/dev/null)"
         if [ -z "$info" ]; then
-            printf "  %-14s %-16s %-12s %s\n" "$label" "$container" "tidak ada" "-"
+            printf "  %-14s %-16s %-12s %s\n" "$label" "$container" "not found" "-"
         else
             state="${info%%|*}"
             health="${info##*|}"
@@ -209,8 +240,8 @@ print_list() {
         fi
     done
     echo
-    echo "  Baca log : ./logs.sh <layanan>"
-    echo "  Ikuti    : ./logs.sh <layanan> -f"
+    echo "  Read logs : ./logs.sh <service>"
+    echo "  Follow    : ./logs.sh <service> -f"
 }
 
 if [ "$LIST_ONLY" -eq 1 ]; then
@@ -218,30 +249,39 @@ if [ "$LIST_ONLY" -eq 1 ]; then
     exit 0
 fi
 
-# ── Header ────────────────────────────────────────────────────────────────────
+# ── Header ───────────────────────────────────────────────────────────────────
 
 echo "=========================================="
-echo "        LOG SERVER TRIP ANGKUTAN          "
+echo "      TRIP ANGKUTAN SERVER LOGS           "
 echo "=========================================="
 echo " Host     : $(hostname 2>/dev/null || echo '-')"
-echo " Waktu    : $(date '+%Y-%m-%d %H:%M:%S %Z')"
-echo " Layanan  : $LABEL"
+echo " Time     : $(date '+%Y-%m-%d %H:%M:%S %Z')"
+echo " Service  : $LABEL"
 echo " Container: ${SERVICES[*]}"
-if [ "$TAIL" -eq 0 ] && [ -z "$SINCE" ]; then
-    echo " Riwayat  : tidak ada - mulai dari baris baru"
+if [ "$TAIL_SET" -eq 1 ]; then
+    echo " History  : last $TAIL lines${SINCE:+ since $SINCE}"
+elif [ -n "$SINCE" ]; then
+    echo " History  : since $SINCE"
 else
-    echo " Riwayat  : $TAIL baris terakhir${SINCE:+ sejak $SINCE}"
+    echo " History  : none - starting from new lines"
 fi
-echo " Mode     : $([ "$FOLLOW" -eq 1 ] && echo 'ikuti realtime (Ctrl+C berhenti)' || echo 'tampilkan lalu keluar')"
+echo " Mode     : $([ "$FOLLOW" -eq 1 ] && echo 'live follow (Ctrl+C to stop)' || echo 'print once and exit')"
 if git -C "$BASE" rev-parse --git-dir > /dev/null 2>&1; then
     echo " Commit   : $(git -C "$BASE" log --oneline -1 2>/dev/null || echo '-')"
 fi
 echo "=========================================="
 echo
 
-# ── Tampilkan log ─────────────────────────────────────────────────────────────
+# ── Stream logs ──────────────────────────────────────────────────────────────
 
-LOG_ARGS=(logs "--tail=$TAIL")
+LOG_ARGS=(logs)
+# tail=0 means new lines only. Without an explicit tail, --since must not be
+# overridden by tail=0 or the requested history would never appear.
+if [ "$TAIL_SET" -eq 1 ]; then
+    LOG_ARGS+=("--tail=$TAIL")
+elif [ -z "$SINCE" ]; then
+    LOG_ARGS+=("--tail=0")
+fi
 [ "$TIMESTAMPS" -eq 1 ] && LOG_ARGS+=(--timestamps)
 [ -n "$SINCE" ] && LOG_ARGS+=("--since=$SINCE")
 [ "$FOLLOW" -eq 1 ] && LOG_ARGS+=(--follow)
@@ -252,9 +292,9 @@ STATUS=$?
 
 echo
 if [ "$FOLLOW" -eq 1 ]; then
-    echo "[OK] Berhenti mengikuti log."
+    echo "[OK] Stopped following logs."
 else
-    echo "[OK] Selesai menampilkan log $LABEL."
+    echo "[OK] Finished displaying $LABEL logs."
 fi
-echo "     Log lain : ./logs.sh <api|web|db|rest|backup|all>"
+echo "     Other logs: ./logs.sh <api|web|db|rest|backup|all>"
 exit "$STATUS"
