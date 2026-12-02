@@ -26,7 +26,7 @@
 #
 #  Options:
 #      -f, --follow         Follow live (default; Ctrl+C to stop)
-#      -n, --tail N         History lines (default 0 = new lines only)
+#      -n, --tail N         History lines; use "all" for every line
 #          --since TIME     Start time, e.g. 10m, 2h, 2026-11-30T08:00:00
 #      -t, --timestamps     Show Docker timestamps
 #      -l, --list           Show container status and exit
@@ -69,7 +69,7 @@ Services:
 
 Options:
     -f, --follow         Follow live (default; Ctrl+C to stop)
-    -n, --tail N         History lines (default 0 = new lines only)
+    -n, --tail N         History lines; use "all" for every line
         --since TIME     Start time, e.g. 10m, 2h, 2026-11-30T08:00:00
     -t, --timestamps     Show Docker timestamps
     -l, --list           Show container status and exit
@@ -144,7 +144,8 @@ if [ $# -gt 0 ]; then
 fi
 
 case "$TAIL" in
-    ''|*[!0-9]*) die "Value for --tail must be a number, e.g. -n 200." ;;
+    all) ;;
+    ''|*[!0-9]*) die "Value for --tail must be a number, e.g. -n 200, or 'all'." ;;
 esac
 
 # ── Service map ──────────────────────────────────────────────────────────────
@@ -259,7 +260,11 @@ echo " Time     : $(date '+%Y-%m-%d %H:%M:%S %Z')"
 echo " Service  : $LABEL"
 echo " Container: ${SERVICES[*]}"
 if [ "$TAIL_SET" -eq 1 ]; then
-    echo " History  : last $TAIL lines${SINCE:+ since $SINCE}"
+    if [ "$TAIL" = "all" ]; then
+        echo " History  : all lines${SINCE:+ since $SINCE}"
+    else
+        echo " History  : last $TAIL lines${SINCE:+ since $SINCE}"
+    fi
 elif [ -n "$SINCE" ]; then
     echo " History  : since $SINCE"
 else
