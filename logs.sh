@@ -177,7 +177,7 @@ case "${TARGET:-api}" in
         SERVICES=(db-backup)
         LABEL="Database backup"
         ;;
-    all|semua)
+    all)
         # Deliberate order: web, API, database, PostgREST, backup.
         SERVICES=(web api-intranet db rest db-backup)
         LABEL="All services"
