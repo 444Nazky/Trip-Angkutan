@@ -1,0 +1,78 @@
+// Diagram alur pengguna, ukuran A4 landscape (297 x 210 mm).
+// Fokus: petugas membuat trip sampai trip tampil di dashboard admin.
+// Render: dot -Tpng -Gdpi=200 diagram-alur-pengguna.dot -o diagram-alur-pengguna.png
+
+digraph AlurPengguna {
+  graph [
+    rankdir=TB
+    size="11.69,8.27!"
+    bgcolor="#FFFFFF"
+    fontname="Noto Sans"
+    nodesep=0.28
+    ranksep=0.42
+    pad=0.22
+    label="GAMBARAN UMUM ALUR APLIKASI TRIP ANGKUTAN"
+    labelloc=t
+    fontsize=15
+    fontcolor="#0F172A"
+  ]
+
+  node [fontname="Noto Sans" fontsize=9 shape=box style="rounded,filled" penwidth=1.3]
+  edge [fontname="Noto Sans" fontsize=8 fontcolor="#334155" color="#64748B" penwidth=1.3 arrowsize=0.7]
+
+  start [label="MULAI\nPetugas di Beranda" shape=ellipse fillcolor="#E2E8F0" color="#475569"]
+  m1 [label="Mulai trip baru" fillcolor="#DBEAFE" color="#2563EB"]
+  d1 [label="Kondisi trip?" shape=diamond fillcolor="#FEF3C7" color="#D97706"]
+
+  m2 [label="Ponton kosong\nPilih rute" fillcolor="#D1FAE5" color="#059669"]
+  m4 [label="Ponton dengan muatan\nPilih rute" fillcolor="#D1FAE5" color="#059669"]
+
+  m3 [label="Ambil foto bukti ponton kosong\ndan swafoto petugas" fillcolor="#D1FAE5" color="#059669"]
+  m5 [label="Isi formulir kendaraan\nfoto, plat, kategori, jenis" fillcolor="#D1FAE5" color="#059669"]
+  d2 [label="Ada kendaraan\nlain?" shape=diamond fillcolor="#FEF3C7" color="#D97706"]
+  m6 [label="Isi formulir\nkendaraan baru" fillcolor="#D1FAE5" color="#059669"]
+
+  m7 [label="Halaman ringkasan trip" fillcolor="#DBEAFE" color="#2563EB"]
+  m8 [label="Ambil foto bukti trip\ndan swafoto petugas" fillcolor="#DBEAFE" color="#2563EB"]
+  m9 [label="Simpan trip\nData tersimpan di HP" fillcolor="#DBEAFE" color="#2563EB"]
+  d3 [label="Sinkron?" shape=diamond fillcolor="#FEF3C7" color="#D97706"]
+  m10 [label="Trip tetap di HP\nstatus menunggu" fillcolor="#F1F5F9" color="#64748B"]
+
+  m11 [label="Kirim trip ke dashboard" fillcolor="#D1FAE5" color="#059669"]
+  a1 [label="Trip tampil di dashboard\nbersama laporan" fillcolor="#EDE9FE" color="#7C3AED"]
+  a2 [label="Admin melihat rekap\ndan rincian trip" fillcolor="#EDE9FE" color="#7C3AED"]
+  a3 [label="Ekspor laporan ke Excel" fillcolor="#EDE9FE" color="#7C3AED"]
+  end [label="SELESAI" shape=ellipse fillcolor="#E2E8F0" color="#475569"]
+
+  start -> m1 [constraint=false]
+  m1 -> d1 [constraint=false]
+  d1 -> m2 [label="kosong" constraint=false]
+  d1 -> m4 [label="dengan muatan"]
+
+  m2 -> m3
+  m4 -> m5 [constraint=false]
+  m5 -> d2
+  d2 -> m6 [label="Ya" constraint=false]
+  m6 -> m5 [label="ulangi" style=dashed constraint=false]
+  d2 -> m7 [label="Tidak" constraint=false]
+  m3 -> m7
+
+  m7 -> m8 [constraint=false]
+  m8 -> m9 [constraint=false]
+  m9 -> d3 [constraint=false]
+  d3 -> m10 [label="Belum"]
+  m10 -> d3 [label="cek lagi" style=dashed constraint=false]
+  d3 -> m11 [label="Ya"]
+
+  m11 -> a1 [label="trip terkirim" color="#7C3AED" fontcolor="#6D28D9" constraint=false]
+  a1 -> a2
+  a2 -> a3 [constraint=false]
+  a3 -> end [constraint=false]
+
+  { rank=same; start; m1; d1; m2 }
+  { rank=same; m3; m4; m5 }
+  { rank=same; d2; m6; m7 }
+  { rank=same; m8; m9; d3 }
+  { rank=same; m10; m11; a1 }
+  { rank=same; a2; a3; end }
+}

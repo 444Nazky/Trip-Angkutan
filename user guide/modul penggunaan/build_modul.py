@@ -115,33 +115,19 @@ def wrap_text_right(run, width_inches, top_inches=0):
 
 
 def flush_mobile_section():
-    """Tulis bagian mobile sebagai tabel dua kolom dengan teks rata kanan-kiri."""
+    """Satu langkah satu halaman: gambar besar di atas, teks rata kanan-kiri."""
     if not MOBILE_MODE:
         return
 
-    if SECTION_IMAGES:
-        table = doc.add_table(rows=1, cols=2)
-        no_table_borders(table)
-        table.autofit = False
-        table.columns[0].width = Inches(4.3)
-        table.columns[1].width = Inches(2.2)
-        left, right = table.rows[0].cells
-        left.width = Inches(4.3)
-        right.width = Inches(2.2)
-        for text in SECTION_TEXTS:
-            p = left.add_paragraph(text)
-            p.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
-            p.paragraph_format.space_after = Pt(6)
-            p.paragraph_format.line_spacing = 1.15
-        width = 1.9 if len(SECTION_IMAGES) == 1 else 1.5
-        for path in SECTION_IMAGES:
-            p = right.add_paragraph()
-            p.alignment = WD_ALIGN_PARAGRAPH.CENTER
-            p.paragraph_format.space_after = Pt(4)
-            p.add_run().add_picture(str(path), width=Inches(width))
-    else:
-        for text in SECTION_TEXTS:
-            para(text)
+    width = 3.0 if len(SECTION_IMAGES) == 1 else 2.4
+    for path in SECTION_IMAGES:
+        p = doc.add_paragraph()
+        p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        p.paragraph_format.space_before = Pt(4)
+        p.paragraph_format.space_after = Pt(8)
+        p.add_run().add_picture(str(path), width=Inches(width))
+    for text in SECTION_TEXTS:
+        para(text)
 
     SECTION_TEXTS.clear()
     SECTION_IMAGES.clear()
@@ -150,6 +136,8 @@ def flush_mobile_section():
 def part(text):
     global MOBILE_MODE
     flush_mobile_section()
+    if text.startswith("Bagian 2"):
+        doc.add_page_break()
     MOBILE_MODE = text.startswith("Bagian 1")
     para(text, bold=True, size=14, before=14, after=8,
          align=WD_ALIGN_PARAGRAPH.LEFT)
@@ -158,6 +146,7 @@ def part(text):
 def section(text):
     global HEADING_PARA
     flush_mobile_section()
+    doc.add_page_break()
     HEADING_PARA = para(text, bold=True, size=12, before=10, after=5,
                         align=WD_ALIGN_PARAGRAPH.LEFT)
 

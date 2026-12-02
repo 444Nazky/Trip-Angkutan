@@ -38,6 +38,19 @@ Di luar jalur utama (tidak digambar agar tetap landscape): pembatalan trip
 (`POST /api/trips/cancel` → `trip_cancellations`) dan update APK
 (`GET /api/app-version` → unduh → verifikasi SHA-256 → pasang).
 
+## 3. `diagram-alur-pengguna.png` — alur untuk pengguna
+
+Diagram ini memetakan alur dari sisi pengguna tanpa detail teknis. Petugas
+memulai trip baru, memilih kondisi dan rute, lalu mengikuti salah satu jalur:
+
+- Ponton kosong: foto bukti ponton kosong dan swafoto.
+- Ponton dengan muatan: isi formulir kendaraan berulang sampai tidak ada
+  kendaraan lain, lalu lanjut ke ringkasan.
+
+Setelah foto bukti trip dan swafoto diambil, trip disimpan di perangkat.
+Trip tetap di perangkat sampai petugas menyinkronkannya. Setelah dikirim,
+trip tampil di dashboard admin untuk dilihat dan diekspor.
+
 ## Regenerate gambar
 
 Source diagram berupa Graphviz DOT disimpan di samping gambar:
@@ -46,6 +59,7 @@ Source diagram berupa Graphviz DOT disimpan di samping gambar:
 cd "user guide"
 dot -Tpng -Gdpi=130 diagram-arsitektur.dot   -o diagram-arsitektur.png
 dot -Tpng -Gdpi=130 diagram-alur-aplikasi.dot -o diagram-alur-aplikasi.png
+dot -Tpng -Gdpi=140 diagram-alur-pengguna.dot -o diagram-alur-pengguna.png
 # opsional: dot -Tsvg ... -o ... untuk versi vektor
 ```
 
