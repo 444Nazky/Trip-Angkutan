@@ -7,13 +7,13 @@
 #  Gunakan ./restart.sh untuk menyalakan ulang dan ./rebuild.sh untuk build.
 #
 #  Pemakaian:
-#      ./logs.sh                       # log API, 200 baris terakhir
-#      ./logs.sh web                   # log web (admin + mobile)
-#      ./logs.sh db                    # log PostgreSQL
-#      ./logs.sh all                   # semua layanan
-#      ./logs.sh api -f                # ikuti log API realtime
-#      ./logs.sh api -n 500            # 500 baris terakhir
-#      ./logs.sh api --since 30m       # log 30 menit terakhir
+#      ./logs.sh                       # LIVE log API (baris baru saja)
+#      ./logs.sh web                   # LIVE log web (admin + mobile)
+#      ./logs.sh db                    # LIVE log PostgreSQL
+#      ./logs.sh all                   # LIVE semua layanan
+#      ./logs.sh api -n 500            # 500 baris terakhir, tetap live
+#      ./logs.sh api -n 200 --no-follow # riwayat saja lalu keluar
+#      ./logs.sh api --since 30m       # log 30 menit terakhir, tetap live
 #      ./logs.sh --list                # status semua container
 #
 #  Pilihan layanan:
@@ -25,8 +25,8 @@
 #      all              Semua layanan di atas
 #
 #  Opsi:
-#      -f, --follow         Ikuti log realtime (Ctrl+C untuk berhenti)
-#      -n, --tail N         Jumlah baris terakhir (default 200)
+#      -f, --follow         Ikuti log realtime (default; Ctrl+C berhenti)
+#      -n, --tail N         Jumlah baris riwayat (default 0 = baris baru saja)
 #          --since WAKTU    Sejak kapan, contoh 10m, 2h, 2026-11-30T08:00:00
 #      -t, --timestamps     Tampilkan timestamp Docker
 #      -l, --list           Daftar status container lalu keluar
@@ -38,9 +38,9 @@ BASE="$(cd "$(dirname "$0")" && pwd)"
 COMPOSE_FILE="$BASE/docker-compose.yml"
 
 TARGET=""
-TAIL=200
+TAIL=0
 SINCE=""
-FOLLOW=0
+FOLLOW=1
 TIMESTAMPS=0
 LIST_ONLY=0
 
@@ -227,8 +227,11 @@ echo " Host     : $(hostname 2>/dev/null || echo '-')"
 echo " Waktu    : $(date '+%Y-%m-%d %H:%M:%S %Z')"
 echo " Layanan  : $LABEL"
 echo " Container: ${SERVICES[*]}"
-echo " Baris    : $TAIL terakhir"
-[ -n "$SINCE" ] && echo " Sejak    : $SINCE"
+if [ "$TAIL" -eq 0 ] && [ -z "$SINCE" ]; then
+    echo " Riwayat  : tidak ada - mulai dari baris baru"
+else
+    echo " Riwayat  : $TAIL baris terakhir${SINCE:+ sejak $SINCE}"
+fi
 echo " Mode     : $([ "$FOLLOW" -eq 1 ] && echo 'ikuti realtime (Ctrl+C berhenti)' || echo 'tampilkan lalu keluar')"
 if git -C "$BASE" rev-parse --git-dir > /dev/null 2>&1; then
     echo " Commit   : $(git -C "$BASE" log --oneline -1 2>/dev/null || echo '-')"
