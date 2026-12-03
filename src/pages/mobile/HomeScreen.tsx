@@ -1,6 +1,6 @@
-import { Truck, ChevronRight, ArrowRight, RefreshCw, Lock, CloudOff, AlertTriangle, Loader2, Send } from 'lucide-react'
+import { Truck, ChevronRight, ArrowRight, RefreshCw, Lock, CloudOff, AlertTriangle } from 'lucide-react'
 import { useApp } from '../store'
-import { classifyTripSync, getPendingCount, onSyncQueueChange, syncNow, syncTripNow, type SyncItem } from '../../services/sync'
+import { classifyTripSync, getPendingCount, onSyncQueueChange, syncNow, type SyncItem } from '../../services/sync'
 import { prefetchAllCriticalData } from '../../services/prefetch'
 import { markSyncedToday } from '../../services/syncPolicy'
 import {
@@ -9,6 +9,7 @@ import {
   hasDraftContent,
 } from '../../services/tripDraft'
 import DraftLockToast from '../../components/DraftLockToast'
+import { routeSequenceFor } from '../../services/routeSequence'
 import { useState, useEffect, useCallback } from 'react'
 import type { MobileScreen } from '../types'
 
@@ -34,7 +35,6 @@ export default function HomeScreen({ go, onStartTrip }: HomeScreenProps) {
   const [queue, setQueue] = useState<SyncItem[]>([])
   const [syncState, setSyncState] = useState<SyncState>(null)
   const [busy, setBusy] = useState(false)
-  const [sendingId, setSendingId] = useState<string | null>(null)
   const [lockToastOpen, setLockToastOpen] = useState(false)
 
   useEffect(() => {
@@ -77,31 +77,13 @@ export default function HomeScreen({ go, onStartTrip }: HomeScreenProps) {
     }
   }
 
-
-  const sendTrip = async (trip: (typeof trips)[number]) => {
-    if (busy || sendingId) return
-    setSendingId(String(trip.id))
-    setSyncState(null)
-    try {
-      const result = await syncTripNow(trip)
-      if (result.ok) {
-        setSyncState({ synced: 1, failed: 0, reachable: true })
-        setTimeout(() => setSyncState(null), 3500)
-      } else {
-        setSyncState({ synced: 0, failed: Math.max(1, getPendingCount()), reachable: true })
-      }
-    } catch {
-      setSyncState({ synced: 0, failed: Math.max(1, getPendingCount()), reachable: false })
-    } finally {
-      setSendingId(null)
-      setPendingCount(getPendingCount())
-    }
-  }
-
   const myTrips = trips.filter(t =>
     t.officerId ? String(t.officerId) === String(officer.id) : t.officer === officer.name,
   )
   const recordedTrips = myTrips.filter(t => !t.canceled)
+  // Urutan rute hari ini: setelah trip pertama, petugas hanya bisa memilih
+  // arah sebaliknya. Sebelum trip pertama, notifikasi belum muncul.
+  const sequence = routeSequenceFor(recordedTrips, String(officer.id), officer.name)
   // Status kirim per trip (antrean = sumber kebenaran, bukan `trip.synced`).
   const stateOf = (id: string, synced: boolean | undefined) =>
     classifyTripSync(id, synced, queue).state
@@ -218,6 +200,20 @@ export default function HomeScreen({ go, onStartTrip }: HomeScreenProps) {
         </div>
       </div>
 
+      {sequence.hasTrip && sequence.nextCode && (
+        <div className="rounded-2xl border border-slate-800 bg-[#0F172A] p-4 text-white shadow-sm">
+          <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.16em] text-slate-400">
+            <ArrowRight size={13} className="text-emerald-400" /> Trip berikutnya
+          </div>
+          <p className="mt-1.5 text-[20px] font-black leading-tight">
+            {sequence.nextFrom} <span className="text-slate-500">→</span> {sequence.nextTo}
+          </p>
+          <p className="mt-1 text-[11px] text-slate-400">
+            Rute {sequence.lastCode?.replace('-', ' → ')} sudah dipakai. Lanjutkan dengan arah sebaliknya.
+          </p>
+        </div>
+      )}
+
       {(busy || pendingCount > 0 || !!syncState) && (
         <button
           onClick={() => { void handleSync() }}
@@ -321,22 +317,9 @@ export default function HomeScreen({ go, onStartTrip }: HomeScreenProps) {
                     </div>
                     <ChevronRight size={16} className="shrink-0 text-slate-300" />
                   </button>
-                  <div className="flex shrink-0 flex-col items-end gap-1.5">
-                    <span className={`rounded-full px-2.5 py-1 text-[9px] font-bold ${failed ? 'bg-red-50 text-red-600' : 'bg-amber-50 text-amber-700'}`}>
-                      {failed ? 'GAGAL' : status === 'pending' ? 'MENUNGGU' : 'BELUM ANTRE'}
-                    </span>
-                    <button
-                      onClick={() => { void sendTrip(t) }}
-                      disabled={busy || !!sendingId}
-                      className="inline-flex items-center gap-1 rounded-lg bg-blue-600 px-2.5 py-1.5 text-[10px] font-bold text-white disabled:opacity-40"
-                      title="Sinkronkan trip ini ke server"
-                    >
-                      {sendingId === String(t.id)
-                        ? <Loader2 size={11} className="animate-spin" />
-                        : <Send size={11} />}
-                      {sendingId === String(t.id) ? 'Sinkron…' : 'Sinkron'}
-                    </button>
-                  </div>
+                  <span className={`shrink-0 rounded-full px-2.5 py-1 text-[9px] font-bold ${failed ? 'bg-red-50 text-red-600' : 'bg-amber-50 text-amber-700'}`}>
+                    {failed ? 'GAGAL' : status === 'pending' ? 'MENUNGGU' : 'BELUM ANTRE'}
+                  </span>
                 </div>
               )
             })}

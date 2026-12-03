@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, useRef } from 'react'
 import { ChevronLeft, Camera, Check, Ban } from 'lucide-react'
 import { golonganFor, unitLabel, useApp, vehicleTariff } from '../store'
-import { checkPlate, type PlateCheck } from '../../services/plates'
+import { checkPlate, fetchPlates, type PlateCheck, type PlateRecord } from '../../services/plates'
 import MobileModal from '../../components/MobileModal'
 import type { MobileScreen } from '../types'
 import {
@@ -46,6 +46,14 @@ export default function VehicleFormScreen({ go }: VehicleFormScreenProps) {
   const [check, setCheck] = useState<PlateCheck | null>(null)
   const [plateError, setPlateError] = useState('')
   const [showModal, setShowModal] = useState(false)
+  const [masterPlates, setMasterPlates] = useState<PlateRecord[]>([])
+
+  // Daftar no pol internal untuk kategori Lokal/Internal (dari master admin).
+  useEffect(() => {
+    let alive = true
+    void fetchPlates().then(rows => { if (alive) setMasterPlates(rows ?? []) }).catch(() => { /* offline: pakai dummy */ })
+    return () => { alive = false }
+  }, [])
 
   const plateInputRef = useRef<HTMLInputElement>(null)
   const lastValueRef = useRef(plate)
@@ -67,6 +75,19 @@ export default function VehicleFormScreen({ go }: VehicleFormScreenProps) {
     return tariffs.map((t) => t.type).filter(Boolean)
   }, [masterTypes, tariffs])
   const categories = ['Internal', 'Eksternal', 'Lokal']
+  const DUMMY_PLATES: Record<string, string[]> = {
+    Eksternal: ['KB 9999 EXT'],
+    Lokal: ['KB 9998 LKL', 'KB 9999 LKL'],
+    Internal: ['KB 9997 INT', 'KB 9999 INT'],
+  }
+  const internalPlates = masterPlates.filter(p => p.status === 'internal').map(p => p.plate)
+  const plateOptions = category === 'Lokal'
+    ? [...internalPlates, ...(DUMMY_PLATES['Lokal'] ?? [])]
+    : category === 'Internal'
+      ? [...internalPlates, ...(DUMMY_PLATES['Internal'] ?? [])]
+      : category === 'Eksternal'
+        ? [...(DUMMY_PLATES['Eksternal'] ?? [])]
+        : []
 
   const plateOk = PLATE_REGEX_STRICT.test(plate.trim())
   const typeOk = !!vehicleType && vehicleType !== TYPE_PLACEHOLDER
@@ -364,6 +385,7 @@ export default function VehicleFormScreen({ go }: VehicleFormScreenProps) {
             <input
               ref={plateInputRef}
               value={plate}
+              list={plateOptions.length ? 'plate-options' : undefined}
               onChange={handlePlateChange}
               disabled={draftLocked}
               onBlur={() => {
@@ -378,6 +400,16 @@ export default function VehicleFormScreen({ go }: VehicleFormScreenProps) {
               className="min-w-0 flex-1 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2.5 text-sm font-mono font-bold tracking-wider text-slate-900 placeholder:font-normal placeholder:tracking-normal placeholder:text-slate-400 focus:outline-none focus:border-blue-500"
             />
           </div>
+          {plateOptions.length > 0 && (
+            <datalist id="plate-options">
+              {plateOptions.map(p => <option key={p} value={p} />)}
+            </datalist>
+          )}
+          {category === 'Lokal' && (
+            <p className="mt-1 text-[10px] text-slate-400">
+              Cari no pol internal yang terdaftar, atau pilih dummy LKL.
+            </p>
+          )}
           {plateError && <p className="text-xs text-red-500 mt-1">{plateError}</p>}
           {check?.found && (
             <div className="mt-2 flex items-center gap-1.5 text-xs text-slate-500">

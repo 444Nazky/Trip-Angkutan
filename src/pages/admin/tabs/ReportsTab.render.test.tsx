@@ -195,7 +195,7 @@ describe('ReportsTab (render harness)', () => {
       .map(l => l.textContent?.trim() ?? '')
     expect(labels).toContain('Dermaga')
     expect(labels).toContain('Rute')
-    expect(labels).toContain('Jenis Kendaraan')
+    expect(labels).toContain('Jenis')
 
     const optionsText = Array.from(container.querySelectorAll('select option'))
       .map(o => o.textContent?.trim() ?? '')

@@ -1,10 +1,8 @@
-import React, { useEffect, useRef, useState } from 'react'
+import React, { useState } from 'react'
 import { createPortal } from 'react-dom'
-import { MapPin, Plus, Pencil, Trash2, X, Link2, ExternalLink, Check, GripVertical } from 'lucide-react'
+import { MapPin, Plus, Pencil, Trash2, X, GripVertical, Search } from 'lucide-react'
 import { fetchRoutes, fetchDermagas, createRoute, updateRoute, deleteRoute, reorderRoutes } from '../../../services/dermagas'
-import { fetchGeofencePointsForRoute, createRouteGeofencePoint, updateGeofenceRule, deleteGeofenceRule } from '../../../services/geofences'
-import { isShortMapsLink, parseMapsUrl, resolveMapsShortLink, osmEmbeddedMapUrl, googleMapsLink, type ParsedGeo } from '../../../services/geo'
-import { GEOFENCE_ROLE_LABEL, type GeofencePointRole } from '../../../utils/geofenceRole'
+import { fetchGeofenceRules, createGeofenceRule, updateGeofenceRule, deleteGeofenceRule } from '../../../services/geofences'
 import type { RouteRow, RouteDermaga, RouteFormState, GeofencePoint } from '../components/types'
 import { emptyRouteForm } from '../components/types'
 
@@ -23,6 +21,7 @@ export function RoutesTab({ showToast }: RoutesTabProps) {
   const [routeState, setRouteState] = useState<'idle' | 'loading' | 'ready' | 'offline'>('idle')
   const [routeForm, setRouteForm] = useState<RouteFormState>(emptyRouteForm)
   const [editRouteId, setEditRouteId] = useState<string | null>(null)
+  const [search, setSearch] = useState('')
   /** Baris yang sedang di-drag (drag handle di kolom kiri). */
   const [draggingRouteId, setDraggingRouteId] = useState<string | null>(null)
   /** Baris target saat pointer berada di atasnya. */
@@ -31,15 +30,7 @@ export function RoutesTab({ showToast }: RoutesTabProps) {
   const [showGeofencePanel, setShowGeofencePanel] = useState(false)
   const [geofencePoints, setGeofencePoints] = useState<GeofencePoint[]>([])
   const [activeGeofence, setActiveGeofence] = useState<GeofencePoint | null>(null)
-  const [mapsLink, setMapsLink] = useState('')
-  const [resolvingLink, setResolvingLink] = useState(false)
-
-  const [coordsFromLink, setCoordsFromLink] = useState(false)
-
-  const [manualCoords, setManualCoords] = useState(false)
   const [currentRouteForGeofence, setCurrentRouteForGeofence] = useState<RouteRow | null>(null)
-
-  const resolveTimer = useRef<number | null>(null)
 
   /**
    * Kelompokkan rute berdasarkan Region → Dermaga
@@ -67,10 +58,6 @@ export function RoutesTab({ showToast }: RoutesTabProps) {
     })
     return sorted
   }
-
-  useEffect(() => () => {
-    if (resolveTimer.current !== null) window.clearTimeout(resolveTimer.current)
-  }, [])
 
   const loadRoutes = async () => {
     if (routeState !== 'idle') return
@@ -175,13 +162,21 @@ export function RoutesTab({ showToast }: RoutesTabProps) {
     showToast('Urutan rute disimpan')
   }
 
-  const loadGeofencePoints = async (routeCode: string, dermagaId?: string) => {
-    if (!routeCode) return
-    const points = await fetchGeofencePointsForRoute(routeCode, dermagaId)
-    const mapped: GeofencePoint[] = points.map(p => ({
+  /** Titik koordinat milik ASAL rute (mis. SJRE untuk SJRE–SBDZ). */
+  const loadGeofencePoints = async (r: RouteRow) => {
+    const all = await fetchGeofenceRules()
+    if (!all) return
+    const origin = r.route_from.trim().toUpperCase()
+    const points = all.filter(p => {
+      if (p.dermagaId && p.dermagaId !== r.dermaga_id) return false
+      const codes = p.allowedRouteCodes.map(c => c.trim().toUpperCase())
+      return codes.some(c => c.startsWith(`${origin}-`))
+        || p.locationName.toUpperCase().includes(origin)
+    })
+    const mapped: GeofencePoint[] = points.slice(0, 1).map(p => ({
       id: p.id,
       locationName: p.locationName,
-      pointType: p.pointType ?? 'both',
+      pointType: 'start',
       latitude: String(p.latitude),
       longitude: String(p.longitude),
       radiusMeters: String(p.radiusMeters),
@@ -193,120 +188,43 @@ export function RoutesTab({ showToast }: RoutesTabProps) {
   const openGeofencePanel = async (r: RouteRow) => {
     setShowGeofencePanel(true)
     setActiveGeofence(null)
-    setMapsLink('')
     setCurrentRouteForGeofence(r)
-    const routeCode = `${r.route_from}-${r.route_to}`
-    await loadGeofencePoints(routeCode, r.dermaga_id)
+    await loadGeofencePoints(r)
   }
 
   const closeGeofencePanel = () => {
     setShowGeofencePanel(false)
     setActiveGeofence(null)
     setGeofencePoints([])
-    setMapsLink('')
     setCurrentRouteForGeofence(null)
   }
 
-  const startAddGeofence = (role: GeofencePointRole) => {
+  // Hanya SATU titik per asal rute: SJRE–SBDZ dan SBDZ–SJRE memakai
+  // koordinat SJRE yang sama, bukan dua titik terpisah.
+  const startAddGeofence = () => {
+    const origin = currentRouteForGeofence?.route_from?.trim().toUpperCase() ?? ''
     setActiveGeofence({
       id: undefined,
-      locationName: '',
-      pointType: role,
+      locationName: origin ? `TITIK ${origin}` : '',
+      pointType: 'start',
       latitude: '',
       longitude: '',
       radiusMeters: '100',
       description: '',
     })
-    setMapsLink('')
-    setCoordsFromLink(false)
-    setManualCoords(false)
   }
 
-  // `role` dipakai saat titik lama ('both') diedit dari slot tertentu: setelah
-  // disimpan perannya menjadi eksplisit (awal atau tujuan), bukan 'both' lagi.
-  const startEditGeofence = (point: GeofencePoint, role?: GeofencePointRole) => {
-    setActiveGeofence({ ...point, pointType: role ?? point.pointType })
-    setMapsLink('')
-
-    setCoordsFromLink(false)
-    setManualCoords(true)
+  const startEditGeofence = (point: GeofencePoint) => {
+    setActiveGeofence({ ...point, pointType: 'start' })
   }
 
   const cancelGeofenceEdit = () => {
     setActiveGeofence(null)
-    setMapsLink('')
-    setCoordsFromLink(false)
-    setManualCoords(false)
   }
 
-  const extractCoordsFromMapsLink = async (raw: string): Promise<ParsedGeo | null> => {
-    const trimmed = raw.trim()
-    if (!trimmed) return null
-    let candidate = trimmed
-
-    if (isShortMapsLink(trimmed)) {
-      setResolvingLink(true)
-      const resolved = await resolveMapsShortLink(trimmed)
-      setResolvingLink(false)
-      if (!resolved) {
-        showToast('Short link gagal di-resolve. Buka link di tab baru, lalu copy URL penuh.', 'error')
-        return null
-      }
-      candidate = resolved
-    }
-    const parsed = parseMapsUrl(candidate)
-    if (!parsed) return null
-    return parsed
-  }
-
-  const applyParsedCoords = (parsed: ParsedGeo) => {
-    setActiveGeofence(prev => {
-      if (!prev) return null
-
-      const radius = prev.radiusMeters.trim() ? prev.radiusMeters : '100'
-      return { ...prev, latitude: String(parsed.latitude), longitude: String(parsed.longitude), radiusMeters: radius }
-    })
-    setCoordsFromLink(true)
-    setManualCoords(false)
-
-    showToast('Koordinat terisi otomatis dari link Google Maps')
-  }
-
-  const handleMapsLinkChanged = (value: string) => {
-    setMapsLink(value)
-    if (resolveTimer.current !== null) { window.clearTimeout(resolveTimer.current); resolveTimer.current = null }
-    const raw = value.trim()
-    if (!raw || !activeGeofence) return
-
-    if (!isShortMapsLink(raw)) {
-      const quick = parseMapsUrl(raw)
-      if (quick) { applyParsedCoords(quick); return }
-    }
-
-    if (/^https?:\/\//i.test(raw)) {
-      resolveTimer.current = window.setTimeout(() => {
-        resolveTimer.current = null
-        void extractCoordsFromMapsLink(raw).then(parsed => {
-          if (parsed) applyParsedCoords(parsed)
-        })
-      }, 500)
-    }
-  }
-
-  const handleMapsLinkGeofence = async () => {
-    const raw = mapsLink.trim()
-    if (!raw || !activeGeofence) return
-    const parsed = await extractCoordsFromMapsLink(raw)
-    if (!parsed) {
-      showToast('Koordinat tidak ditemukan di link. Coba paste URL penuh.', 'error')
-      return
-    }
-    applyParsedCoords(parsed)
-  }
-
-  const saveGeofencePoint = async (routeCode: string) => {
-    if (!activeGeofence) return
-    const { id, locationName, pointType, latitude, longitude, radiusMeters, description } = activeGeofence
+  const saveGeofencePoint = async () => {
+    if (!activeGeofence || !currentRouteForGeofence) return
+    const { id, locationName, latitude, longitude, radiusMeters, description } = activeGeofence
 
     if (!locationName.trim()) {
       showToast('Nama lokasi wajib diisi', 'error')
@@ -317,7 +235,7 @@ export function RoutesTab({ showToast }: RoutesTabProps) {
     const rawLat = latitude.trim()
     const rawLon = longitude.trim()
     if (!rawLat || !rawLon || PLACEHOLDER_RE.test(rawLat) || PLACEHOLDER_RE.test(rawLon)) {
-      showToast('Koordinat belum terisi. Tempel link Google Maps atau isi Latitude & Longitude manual.', 'error')
+      showToast('Koordinat belum terisi. Isi Latitude & Longitude.', 'error')
       return
     }
 
@@ -337,70 +255,70 @@ export function RoutesTab({ showToast }: RoutesTabProps) {
       return
     }
 
-    // ponytail: titik baru WAJIB memakai dermaga rute ini. Dulu dermagaId tidak
-    // pernah dikirim → titik tersimpan "berlaku umum" dan muncul di SEMUA dermaga
-    // petugas (radius saling menimpa → "Lokasi Tidak Sesuai Dermaga" palsu).
-    const routeDermagaId = currentRouteForGeofence?.dermaga_id ?? null
+    // Titik disimpan untuk ASAL rute ini dan dipakai kedua arah (SJRE–SBDZ
+    // dan SBDZ–SJRE), jadi admin tidak mengatur koordinat berkali-kali.
+    const origin = currentRouteForGeofence.route_from.trim().toUpperCase()
+    const allowedRouteCodes = [...new Set(
+      routeRows
+        .filter(r => r.route_from.trim().toUpperCase() === origin)
+        .flatMap(r => [`${r.route_from}-${r.route_to}`, `${r.route_to}-${r.route_from}`]),
+    )]
+    if (!allowedRouteCodes.length) allowedRouteCodes.push(`${currentRouteForGeofence.route_from}-${currentRouteForGeofence.route_to}`)
     const data = {
       locationName: locationName.trim(),
-      pointType,
+      pointType: 'start' as const,
       latitude: Number(lat),
       longitude: Number(lon),
       radiusMeters: Number(rad),
       description: description.trim(),
+      dermagaId: currentRouteForGeofence.dermaga_id ?? null,
+      allowedRouteCodes,
+      allowedDirections: [],
     }
 
     if (id) {
-      // Edit titik lama (mis. ubah koordinat): sekalian ikat ke dermaga rute ini
-      // supaya data lama yang NULL ikut terrapikan, tanpa pernah mengosongkannya.
-      const res = await updateGeofenceRule(id, {
-        ...data,
-        ...(routeDermagaId ? { dermagaId: routeDermagaId } : {}),
-      })
+      const res = await updateGeofenceRule(id, data)
       if (!res.ok) {
-        showToast(res.reason ?? 'Titik geofence gagal diperbarui karena server menolak permintaan', 'error')
+        showToast(res.reason ?? 'Titik koordinat gagal diperbarui karena server menolak permintaan', 'error')
         return
       }
     } else {
-      const res = await createRouteGeofencePoint(routeCode, data, { dermagaId: routeDermagaId })
+      const res = await createGeofenceRule(data)
       if (!res.ok) {
-        showToast(res.reason ?? 'Titik geofence gagal ditambahkan karena server menolak permintaan', 'error')
+        showToast(res.reason ?? 'Titik koordinat gagal ditambahkan karena server menolak permintaan', 'error')
         return
       }
     }
 
-    showToast(id ? 'Titik geofence diperbarui' : 'Titik geofence ditambahkan')
+    showToast(id ? 'Titik koordinat diperbarui' : 'Titik koordinat ditambahkan')
     setActiveGeofence(null)
-    await loadGeofencePoints(routeCode, currentRouteForGeofence?.dermaga_id)
+    await loadGeofencePoints(currentRouteForGeofence)
   }
 
-  const deleteGeofencePoint = async (point: GeofencePoint, routeCode: string) => {
+  const deleteGeofencePoint = async (point: GeofencePoint) => {
     if (!point.id) {
       setGeofencePoints(prev => prev.filter(p => p !== point))
       return
     }
-    if (!confirm('Hapus titik geofence ini?')) return
+    if (!confirm('Hapus titik koordinat ini?')) return
     const res = await deleteGeofenceRule(point.id)
     if (!res.ok) {
-      showToast(res.reason ?? 'Titik geofence gagal dihapus karena server menolak permintaan', 'error')
+      showToast(res.reason ?? 'Titik koordinat gagal dihapus karena server menolak permintaan', 'error')
       return
     }
-    showToast('Titik geofence dihapus')
-    await loadGeofencePoints(routeCode, currentRouteForGeofence?.dermaga_id)
+    showToast('Titik koordinat dihapus')
+    if (currentRouteForGeofence) await loadGeofencePoints(currentRouteForGeofence)
   }
 
-  const getRouteCode = () => {
-    if (!currentRouteForGeofence) return ''
-    return `${currentRouteForGeofence.route_from}-${currentRouteForGeofence.route_to}`
-  }
-
-  // Panel geofence hanya punya DUA slot: titik awal dan titik tujuan.
-  // Titik lama tanpa peran ('both') ditempatkan ke slot pertama yang kosong
-  // supaya tetap bisa diedit/dihapus, bukan disembunyikan.
-  const startSlotPoint = geofencePoints.find(p => p.pointType !== 'end')
-  const endSlotPoint = geofencePoints.find(p => p.pointType !== 'start' && p !== startSlotPoint)
-  const otherGeofencePoints = geofencePoints.filter(p => p !== startSlotPoint && p !== endSlotPoint)
-  const geofenceSlotsFull = !!startSlotPoint && !!endSlotPoint
+  const q = search.trim().toLowerCase()
+  const visibleRoutes = q
+    ? routeRows.filter(r => `${r.name ?? ''} ${r.route_from} ${r.route_to} ${r.dermaga_name ?? ''}`.toLowerCase().includes(q))
+    : routeRows
+  const startSlotPoint = geofencePoints[0]
+  const otherGeofencePoints: GeofencePoint[] = []
+  const getRouteCode = () => currentRouteForGeofence
+    ? `${currentRouteForGeofence.route_from}-${currentRouteForGeofence.route_to}`
+    : ''
 
   return (
     <div className="space-y-4">
@@ -456,6 +374,16 @@ export function RoutesTab({ showToast }: RoutesTabProps) {
         </div>
       </div>
 
+      <div className="relative">
+        <Search size={14} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+        <input
+          value={search}
+          onChange={e => setSearch(e.target.value)}
+          placeholder="Cari rute, asal, tujuan, dermaga…"
+          className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-9 pr-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+        />
+      </div>
+
       <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
         <div className="overflow-x-auto">
         <table className="w-full min-w-[1020px] border-collapse text-[13px]">
@@ -471,13 +399,13 @@ export function RoutesTab({ showToast }: RoutesTabProps) {
             </tr>
           </thead>
           <tbody>
-            {routeRows.length === 0 && (
+            {visibleRoutes.length === 0 && (
               <tr><td colSpan={5} className="p-8 text-center text-slate-400">
                 {routeState === 'offline' ? 'Offline' : 'Belum ada rute'}
               </td></tr>
             )}
             {/* Kelompokkan berdasarkan Region → Dermaga */}
-            {Object.entries(groupRoutesByRegionAndDermaga(routeRows)).map(([regionName, regions]) => (
+            {Object.entries(groupRoutesByRegionAndDermaga(visibleRoutes)).map(([regionName, regions]) => (
               <React.Fragment key={regionName}>
                 <tr className="bg-slate-800">
                   <td colSpan={5} className="px-3 py-2 border border-slate-700 text-left">
@@ -579,22 +507,16 @@ export function RoutesTab({ showToast }: RoutesTabProps) {
             <div className="flex-1 overflow-y-auto p-6 space-y-4">
 
               <p className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-[11px] leading-snug text-slate-600">
-                <span className="font-bold text-slate-800">Titik Awal</span>: mulai, kirim, edit.{' '}
-                <span className="font-bold text-slate-800">Titik Tujuan</span>: kirim saja.
+                Satu titik koordinat untuk <span className="font-bold text-slate-800">asal rute</span>.
+                Rute SJRE–SBDZ dan SBDZ–SJRE memakai koordinat SJRE yang sama.
               </p>
 
               {([
                 {
                   role: 'start' as const,
-                  title: 'Titik Awal',
-                  hint: 'Mulai, kirim, dan edit trip.',
+                  title: 'Set Titik Kordinat',
+                  hint: 'Koordinat asal rute, dipakai untuk kedua arah.',
                   point: startSlotPoint,
-                },
-                {
-                  role: 'end' as const,
-                  title: 'Titik Tujuan',
-                  hint: 'Kirim trip. Edit tidak tersedia.',
-                  point: endSlotPoint,
                 },
               ]).map(slot => (
                 <div
@@ -608,24 +530,15 @@ export function RoutesTab({ showToast }: RoutesTabProps) {
                     </div>
                     {slot.point && (
                       <div className="flex gap-1 shrink-0">
-                        <a
-                          href={slot.point.latitude && slot.point.longitude ? googleMapsLink(parseFloat(slot.point.latitude), parseFloat(slot.point.longitude)) : '#'}
-                          target="_blank"
-                          rel="noreferrer"
-                          title="Buka di Google Maps"
-                          className="p-2 text-slate-400 hover:text-emerald-600 rounded-lg hover:bg-emerald-50"
-                        >
-                          <ExternalLink size={14} />
-                        </a>
                         <button
-                          onClick={() => startEditGeofence(slot.point!, slot.role)}
+                          onClick={() => startEditGeofence(slot.point!)}
                           title={`Edit ${slot.title}`}
                           className="p-2 text-slate-400 hover:text-blue-600 rounded-lg hover:bg-blue-50"
                         >
                           <Pencil size={14} />
                         </button>
                         <button
-                          onClick={() => deleteGeofencePoint(slot.point!, getRouteCode())}
+                          onClick={() => void deleteGeofencePoint(slot.point!)}
                           title={`Hapus ${slot.title}`}
                           className="p-2 text-slate-400 hover:text-red-500 rounded-lg hover:bg-red-50"
                         >
@@ -644,20 +557,11 @@ export function RoutesTab({ showToast }: RoutesTabProps) {
                       {slot.point.description && (
                         <p className="text-xs text-slate-400 mt-1">{slot.point.description}</p>
                       )}
-                      {slot.point.latitude && slot.point.longitude && !isNaN(parseFloat(slot.point.latitude)) && (
-                        <div className="mt-2">
-                          <iframe
-                            title={`Preview ${slot.point.locationName}`}
-                            src={osmEmbeddedMapUrl(parseFloat(slot.point.latitude), parseFloat(slot.point.longitude))}
-                            className="w-full h-32 rounded-lg border border-slate-200"
-                            loading="lazy"
-                          />
-                        </div>
-                      )}
+
                     </>
                   ) : (
                     <p className="mt-2 text-xs text-amber-800">
-                      Belum diatur — petugas tidak bisa {slot.role === 'end' ? 'mengirim trip' : 'memulai trip'}.
+                      Belum diatur — petugas belum bisa memulai trip dari rute ini.
                     </p>
                   )}
                 </div>
@@ -681,7 +585,7 @@ export function RoutesTab({ showToast }: RoutesTabProps) {
                           <Pencil size={13} />
                         </button>
                         <button
-                          onClick={() => deleteGeofencePoint(point, getRouteCode())}
+                          onClick={() => void deleteGeofencePoint(point)}
                           title="Hapus titik"
                           className="p-1.5 text-slate-400 hover:text-red-500 rounded-lg hover:bg-red-50"
                         >
@@ -699,97 +603,31 @@ export function RoutesTab({ showToast }: RoutesTabProps) {
               {activeGeofence !== null && (
                 <div className="bg-blue-50 rounded-xl p-4 border border-blue-200 space-y-4">
                   <h4 className="font-bold text-blue-900 text-sm">
-                    {activeGeofence.id ? 'Edit ' : 'Tambah '}
-                    {activeGeofence.pointType === 'end'
-                      ? 'Titik Tujuan'
-                      : activeGeofence.pointType === 'start'
-                        ? 'Titik Awal'
-                        : 'Titik'}
+                    {activeGeofence.id ? 'Edit ' : 'Tambah '}Set Titik Kordinat
                   </h4>
-
-                  <div>
-                    <label className="text-xs font-semibold text-slate-600 block mb-1">
-                      Paste Link Google Maps <span className="font-normal text-slate-400">(koordinat otomatis)</span>
-                    </label>
-                    <div className="flex gap-2">
-                      <div className="relative flex-1">
-                        <Link2 size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-                        <input
-                          value={mapsLink}
-                          onChange={e => handleMapsLinkChanged(e.target.value)}
-                          onPaste={e => {
-                            const text = e.clipboardData.getData('text')
-                            if (text) { e.preventDefault(); handleMapsLinkChanged(text) }
-                          }}
-                          onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); void handleMapsLinkGeofence() } }}
-                          placeholder="https://maps.app.goo.gl/1Gsfc4xo2wGbpf3k9"
-                          className="w-full border border-slate-200 rounded-xl pl-9 pr-3 py-2.5 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-blue-500"
-                        />
-                      </div>
-                      <button
-                        onClick={() => void handleMapsLinkGeofence()}
-                        disabled={!mapsLink.trim() || resolvingLink}
-                        title="Koordinat biasanya terisi otomatis — tombol ini cadangan"
-                        className="px-4 py-2.5 bg-slate-800 text-white text-xs font-bold rounded-xl hover:bg-slate-900 disabled:opacity-40"
-                      >
-                        {resolvingLink ? 'Memproses…' : 'Isi Otomatis'}
-                      </button>
-                    </div>
-                    <p className="text-[10px] text-slate-400 mt-1">
-                      Koordinat terisi otomatis dari link.
-                    </p>
-                  </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                      <label className="text-xs font-semibold text-slate-600 block mb-1 flex items-center gap-2">
-                        Latitude
-                        {coordsFromLink && (
-                          <span className="inline-flex items-center gap-1 text-[9px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 rounded-full">
-                            <Check size={11} /> Terisi Otomatis
-                          </span>
-                        )}
-                      </label>
+                      <label className="text-xs font-semibold text-slate-600 block mb-1">Latitude</label>
                       <input
                         value={activeGeofence.latitude}
-                        readOnly={!manualCoords}
-                        disabled={!manualCoords}
                         inputMode="decimal"
                         onChange={e => setActiveGeofence(prev => prev ? { ...prev, latitude: e.target.value } : null)}
-                        placeholder="Tempel link, atau aktifkan isian manual"
-                        className={`w-full border rounded-xl px-3 py-2.5 text-xs font-mono ${!manualCoords ? 'border-slate-200 bg-slate-100 text-slate-500' : 'border-blue-300 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500'}`}
+                        placeholder="cth: 0.123456"
+                        className="w-full border border-blue-300 rounded-xl px-3 py-2.5 text-xs font-mono bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
                       />
                     </div>
                     <div>
-                      <label className="text-xs font-semibold text-slate-600 block mb-1 flex items-center gap-2">
-                        Longitude
-                        {coordsFromLink && (
-                          <span className="inline-flex items-center gap-1 text-[9px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 rounded-full">
-                            <Check size={11} /> Terisi Otomatis
-                          </span>
-                        )}
-                      </label>
+                      <label className="text-xs font-semibold text-slate-600 block mb-1">Longitude</label>
                       <input
                         value={activeGeofence.longitude}
-                        readOnly={!manualCoords}
-                        disabled={!manualCoords}
                         inputMode="decimal"
                         onChange={e => setActiveGeofence(prev => prev ? { ...prev, longitude: e.target.value } : null)}
-                        placeholder="Tempel link, atau aktifkan isian manual"
-                        className={`w-full border rounded-xl px-3 py-2.5 text-xs font-mono ${!manualCoords ? 'border-slate-200 bg-slate-100 text-slate-500' : 'border-blue-300 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500'}`}
+                        placeholder="cth: 111.123456"
+                        className="w-full border border-blue-300 rounded-xl px-3 py-2.5 text-xs font-mono bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
                       />
                     </div>
                   </div>
-
-                  <label className="flex items-center gap-2 text-[11px] text-slate-500 cursor-pointer select-none">
-                    <input
-                      type="checkbox"
-                      checked={manualCoords}
-                      onChange={e => setManualCoords(e.target.checked)}
-                      className="rounded border-slate-300"
-                    />
-                    Isi koordinat manual
-                  </label>
 
                   <div>
                     <label className="text-xs font-semibold text-slate-600 block mb-1">Nama Lokasi</label>
@@ -801,21 +639,9 @@ export function RoutesTab({ showToast }: RoutesTabProps) {
                     />
                   </div>
 
-                  <div className={`rounded-xl border px-3 py-2.5 text-[11px] leading-snug ${
-                    activeGeofence.pointType === 'end'
-                      ? 'border-amber-200 bg-amber-50 text-amber-800'
-                      : activeGeofence.pointType === 'start'
-                        ? 'border-blue-200 bg-blue-50 text-blue-800'
-                        : 'border-slate-200 bg-slate-50 text-slate-600'
-                  }`}>
-                    <p className="font-bold">{GEOFENCE_ROLE_LABEL[activeGeofence.pointType]}</p>
-                    <p className="mt-0.5">
-                      {activeGeofence.pointType === 'end'
-                        ? 'Dipakai saat petugas submit trip (mis. SBDZ).'
-                        : activeGeofence.pointType === 'start'
-                          ? 'Dipakai saat petugas input kendaraan (mis. SJRE).'
-                          : 'Titik tambahan. Atur ulang sebagai awal atau tujuan.'}
-                    </p>
+                  <div className="rounded-xl border border-blue-200 bg-blue-50 px-3 py-2.5 text-[11px] leading-snug text-blue-800">
+                    <p className="font-bold">Titik Koordinat Asal</p>
+                    <p className="mt-0.5">Dipakai saat petugas memulai trip dari {currentRouteForGeofence?.route_from ?? 'asal rute'}.</p>
                   </div>
 
                   <div>                      <label className="text-xs font-semibold text-slate-600 block mb-1">Radius (meter) <span className="font-normal text-slate-400">— bawaan 100</span></label>
@@ -844,17 +670,6 @@ export function RoutesTab({ showToast }: RoutesTabProps) {
                     />
                   </div>
 
-                  {activeGeofence.latitude && activeGeofence.longitude && !isNaN(parseFloat(activeGeofence.latitude)) && (
-                    <div>
-                      <iframe
-                        title="Preview titik"
-                        src={osmEmbeddedMapUrl(parseFloat(activeGeofence.latitude), parseFloat(activeGeofence.longitude))}
-                        className="w-full h-40 rounded-xl border border-slate-200"
-                        loading="lazy"
-                      />
-                    </div>
-                  )}
-
                   <div className="flex gap-2 pt-2">
                     <button
                       onClick={cancelGeofenceEdit}
@@ -863,7 +678,7 @@ export function RoutesTab({ showToast }: RoutesTabProps) {
                       Batal
                     </button>
                     <button
-                      onClick={() => saveGeofencePoint(getRouteCode())}
+                      onClick={() => void saveGeofencePoint()}
                       className="flex-1 py-2.5 bg-blue-600 text-white font-bold text-xs rounded-xl hover:bg-blue-700"
                     >
                       Simpan
@@ -876,28 +691,16 @@ export function RoutesTab({ showToast }: RoutesTabProps) {
             <div className="p-4 border-t border-slate-200">
               {!activeGeofence && (
                 <>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                    <button
-                      onClick={() => startAddGeofence('start')}
-                      disabled={!!startSlotPoint}
-                      title={startSlotPoint ? 'Titik awal sudah ada — klik ikon pensil untuk mengubahnya' : 'Tambah titik awal'}
-                      className="py-3 bg-blue-600 text-white font-bold text-sm rounded-xl hover:bg-blue-700 disabled:bg-slate-200 disabled:text-slate-400 disabled:cursor-not-allowed flex items-center justify-center gap-2"
-                    >
-                      <Plus size={16} /> Tambah Titik Awal
-                    </button>
-                    <button
-                      onClick={() => startAddGeofence('end')}
-                      disabled={!!endSlotPoint}
-                      title={endSlotPoint ? 'Titik tujuan sudah ada — klik ikon pensil untuk mengubahnya' : 'Tambah titik tujuan'}
-                      className="py-3 bg-emerald-600 text-white font-bold text-sm rounded-xl hover:bg-emerald-700 disabled:bg-slate-200 disabled:text-slate-400 disabled:cursor-not-allowed flex items-center justify-center gap-2"
-                    >
-                      <Plus size={16} /> Tambah Titik Tujuan
-                    </button>
-                  </div>
+                  <button
+                    onClick={() => startAddGeofence()}
+                    disabled={!!startSlotPoint}
+                    title={startSlotPoint ? 'Titik koordinat sudah ada — klik ikon pensil untuk mengubahnya' : 'Set titik koordinat'}
+                    className="w-full py-3 bg-blue-600 text-white font-bold text-sm rounded-xl hover:bg-blue-700 disabled:bg-slate-200 disabled:text-slate-400 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                  >
+                    <Plus size={16} /> Set Titik Kordinat
+                  </button>
                   <p className="text-center text-[10px] text-slate-400 mt-2">
-                    {geofenceSlotsFull
-                      ? 'Titik awal dan tujuan sudah diatur. Klik pensil untuk mengubah.'
-                      : 'Rute ini hanya memakai dua titik: awal dan tujuan.'}
+                    Satu koordinat per asal rute. Klik pensil untuk mengubah.
                   </p>
                 </>
               )}

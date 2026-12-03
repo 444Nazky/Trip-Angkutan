@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import { Search } from 'lucide-react'
 import { fetchPlates, createPlate, updatePlate, deletePlate, type PlateRecord, type PlateStatus } from '../../../services/plates'
 import { fetchRegions, type Region } from '../../../services/regions'
 import { formatPlateNumber, sanitizePlateInput, validatePlate } from '../../../utils/plateFormatter'
@@ -19,6 +20,7 @@ export function PlatesTab({ plates, onPlatesChange, showToast }: PlatesTabProps)
   const [plateForm, setPlateForm] = useState({ plate: '', owner: '', originRegionId: '', status: 'internal' as PlateStatus })
   const [editPlateId, setEditPlateId] = useState<string | null>(null)
   const [plateState, setPlateState] = useState<'idle' | 'loading' | 'ready' | 'offline'>('idle')
+  const [search, setSearch] = useState('')
 
   useEffect(() => {
     if (plateState !== 'idle') return
@@ -78,6 +80,11 @@ export function PlatesTab({ plates, onPlatesChange, showToast }: PlatesTabProps)
   const statusColor = (s: string) =>
     s === 'internal' ? 'bg-slate-800 text-white' : s === 'lokal' ? 'bg-blue-100 text-blue-700' : 'bg-amber-100 text-amber-700'
 
+  const q = search.trim().toLowerCase()
+  const visiblePlates = q
+    ? plates.filter(p => `${p.plate} ${p.owner ?? ''} ${p.origin_region_name ?? ''} ${p.status}`.toLowerCase().includes(q))
+    : plates
+
   return (
     <div className="space-y-4">
 
@@ -128,6 +135,16 @@ export function PlatesTab({ plates, onPlatesChange, showToast }: PlatesTabProps)
         </div>
       </div>
 
+      <div className="relative">
+        <Search size={14} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+        <input
+          value={search}
+          onChange={e => setSearch(e.target.value)}
+          placeholder="Cari nomor polisi, pemilik, region…"
+          className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-9 pr-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+        />
+      </div>
+
       <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
         <div className="overflow-x-auto">
         <table className="w-full min-w-[640px] text-sm">
@@ -137,9 +154,9 @@ export function PlatesTab({ plates, onPlatesChange, showToast }: PlatesTabProps)
           <tbody className="divide-y divide-slate-100">
             {plateState === 'loading' ? (
               <tr><td colSpan={5} className="p-6 text-center text-slate-400 animate-pulse">Memuat...</td></tr>
-            ) : plates.length === 0 ? (
+            ) : visiblePlates.length === 0 ? (
               <tr><td colSpan={5} className="p-6 text-center text-slate-400">Belum ada nomor polisi terdaftar</td></tr>
-            ) : plates.map((p, i) => (
+            ) : visiblePlates.map((p, i) => (
               <tr key={p.id} className={`${i % 2 === 1 ? 'bg-slate-50/40' : ''} hover:bg-slate-50 transition-colors duration-150`}>
                 <td className="p-4 font-mono font-bold tracking-wide">{p.plate}</td>
                 <td className="p-4">{p.owner || <span className="text-slate-300">—</span>}</td>

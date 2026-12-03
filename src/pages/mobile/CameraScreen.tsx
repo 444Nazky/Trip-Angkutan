@@ -125,12 +125,12 @@ export default function CameraScreen({ go }: CameraScreenProps) {
     : isSelfie
       ? 'Swafoto Petugas'
       : isProof
-        ? (draft.condition === 'kosong' ? 'Foto Bukti Ponton Kosong' : 'Foto Bukti Muatan')
+        ? 'Foto Ponton Secara Keseluruhan'
         : retake
-        ? (retake.kind === 'trip' ? 'Ulangi Foto Bukti Trip' : 'Ulangi Foto Kendaraan')
+        ? (retake.kind === 'trip' ? 'Ulangi Foto Ponton' : 'Ulangi Foto Kendaraan')
           : (returnTo === 'trip-summary' || returnTo === 'route-select'
-            ? (draft.condition === 'kosong' ? 'Foto Bukti Ponton Kosong' : 'Foto Bukti Trip')
-            : 'Foto Bukti Muatan')
+            ? 'Foto Ponton Secara Keseluruhan'
+            : 'Foto Ponton Secara Keseluruhan')
   const dockLabel = getStoredDermaga()
   const regionOnly = regionDisplayName(
     officer?.region,

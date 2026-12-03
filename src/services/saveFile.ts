@@ -11,6 +11,8 @@ import { Capacitor, registerPlugin } from '@capacitor/core'
  */
 interface SaveFilePlugin {
   begin(options: { filename: string; mimeType?: string }): Promise<{ uri: string; name: string }>
+  beginBackup(options: { filename: string }): Promise<{ uri: string; name: string }>
+  listBackups(): Promise<{ files: Array<{ name: string; size: number; modified: number }> }>
   append(options: { data: string; base64?: boolean }): Promise<{ bytes: number }>
   finish(): Promise<{ bytes: number; uri: string; name: string }>
   abort(): Promise<void>
@@ -22,6 +24,41 @@ export interface SaveFileResult {
   uri: string
   name: string
   bytes: number
+}
+
+export async function saveBinaryToBackup(
+  filename: string,
+  chunks: Iterable<string> | AsyncIterable<string>,
+): Promise<SaveFileResult> {
+  const started = await SaveFile.beginBackup({ filename })
+  let total = 0
+  try {
+    for await (const chunk of chunks) {
+      if (!chunk) continue
+      const res = await SaveFile.append({ data: chunk, base64: true })
+      if (typeof res?.bytes === 'number') total = res.bytes
+    }
+    const done = await SaveFile.finish()
+    return {
+      uri: done.uri || started.uri,
+      name: done.name || started.name || filename,
+      bytes: typeof done.bytes === 'number' ? done.bytes : total,
+    }
+  } catch (err) {
+    try { await SaveFile.abort() } catch { /* stream sudah tertutup */ }
+    throw err
+  }
+}
+
+/** Daftar arsip ZIP di folder /backup aplikasi (tanpa file manager). */
+export async function listBackupFiles(): Promise<Array<{ name: string; size: number; modified: number }>> {
+  if (!Capacitor.isNativePlatform()) return []
+  try {
+    const res = await SaveFile.listBackups()
+    return res.files ?? []
+  } catch {
+    return []
+  }
 }
 
 export function canPickSaveLocation(): boolean {

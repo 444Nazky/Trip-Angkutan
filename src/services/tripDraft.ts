@@ -2,7 +2,7 @@ import type { Draft } from '../pages/store'
 import { metaGet, metaSet } from './localDb'
 
 /**
- * Batas umur draft trip: 15 MENIT sejak draft DIBUAT (nilai bawaan).
+ * Batas umur draft trip: 10 JAM (600 menit) sejak draft DIBUAT (nilai bawaan).
  *
  * Draft = trip yang sudah diisi petugas tetapi belum terkirim. Batas ini
  * sengaja dihitung dari waktu pembuatan, BUKAN waktu perubahan terakhir:
@@ -21,7 +21,7 @@ import { metaGet, metaSet } from './localDb'
  * bawah hanya nilai bawaan - lihat `services/appSettings.ts` dan state
  * `draftTtlMs` di `pages/store.tsx` untuk nilai yang benar-benar dipakai.
  */
-export const DRAFT_TTL_MS = 15 * 60 * 1000
+export const DRAFT_TTL_MS = 600 * 60 * 1000
 
 /** Batas umur draft dalam menit (nilai bawaan, untuk ditampilkan di UI). */
 export const DRAFT_MAX_MINUTES = Math.round(DRAFT_TTL_MS / 60000)

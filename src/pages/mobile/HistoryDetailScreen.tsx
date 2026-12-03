@@ -1,10 +1,10 @@
 import { useState, useEffect } from 'react'
-import { ChevronLeft, Camera, ImageOff, Cloud, CloudOff, AlertTriangle, Ban, X, Info, Pencil, Plus, Send, Loader2 } from 'lucide-react'
+import { ChevronLeft, Camera, ImageOff, Cloud, CloudOff, AlertTriangle, Ban, X, Info, Pencil, Plus, Trash2 } from 'lucide-react'
 import { fmtElapsed, unitLabel, useApp, type VehicleEntry, type Trip } from '../store'
 import { validateTripEditForCurrentLocation } from '../../services/geofence'
 import MobileModal from '../../components/MobileModal'
 import TripAuthDialog from '../../components/TripAuthDialog'
-import { classifyTripSync, onSyncQueueChange, syncTripNow, type SyncItem } from '../../services/sync'
+import { classifyTripSync, onSyncQueueChange, type SyncItem } from '../../services/sync'
 import {
   onCancelQueueChange,
   readDeliveredCancels,
@@ -46,14 +46,13 @@ function durationText(t: Trip): string {
 
 
 export default function HistoryDetailScreen({ go, onBack }: HistoryDetailScreenProps) {
-  const { trips, detailTripId, officer, editTrip, patchDraft } = useApp()
+  const { trips, detailTripId, officer, editTrip, patchDraft, deleteTripVehicle } = useApp()
   const back = onBack ?? (() => go('history'))
   const myTrips = trips.filter(x => x.officerId ? String(x.officerId) === String(officer.id) : x.officer === officer.name)
   const t = myTrips.find(x => x.id === detailTripId) ?? myTrips[0]
   const [editState, setEditState] = useState<'checking' | 'allowed' | 'blocked'>('checking')
   const [authAction, setAuthAction] = useState<'edit' | 'add-vehicle' | null>(null)
-  const [sending, setSending] = useState(false)
-  const [sendError, setSendError] = useState<string | null>(null)
+
 
   // Edit hanya boleh dari titik awal trip. Di titik tujuan tombol edit tidak
   // ditampilkan sama sekali (bukan sekadar dinonaktifkan). Diperiksa berkala
@@ -102,20 +101,6 @@ export default function HistoryDetailScreen({ go, onBack }: HistoryDetailScreenP
   const queueItem = syncStatus?.item
   const inQueue = !!queueItem
   const photoStuck = !!queueItem?.needsAttention && /foto/i.test(queueItem.lastError ?? '')
-
-  const sendNow = async () => {
-    if (!t || sending) return
-    setSending(true)
-    setSendError(null)
-    try {
-      const result = await syncTripNow(t)
-      if (!result.ok) setSendError(result.error ?? 'Trip belum diterima server.')
-    } catch {
-      setSendError('Sinkronisasi gagal. Periksa koneksi lalu coba lagi.')
-    } finally {
-      setSending(false)
-    }
-  }
 
   const startEdit = () => {
     if (!t || isSynced) return
@@ -184,12 +169,12 @@ export default function HistoryDetailScreen({ go, onBack }: HistoryDetailScreenP
 
   const photos: DocPhoto[] = isEmptyTrip
     ? [
-        ...(tripPhotoUrl ? [{ url: tripPhotoUrl, label: 'Foto Bukti Ponton Kosong', kind: 'trip' as const }] : []),
+        ...(tripPhotoUrl ? [{ url: tripPhotoUrl, label: 'Foto Ponton Secara Keseluruhan', kind: 'trip' as const }] : []),
         ...(selfieUrl ? [{ url: selfieUrl, label: 'Swafoto Petugas', kind: 'selfie' as const }] : []),
-        ...(proofUrl ? [{ url: proofUrl, label: 'Foto Bukti Ponton Kosong', kind: 'proof' as const }] : []),
+        ...(proofUrl ? [{ url: proofUrl, label: 'Foto Ponton Secara Keseluruhan', kind: 'proof' as const }] : []),
       ]
     : [
-        ...(tripPhotoUrl ? [{ url: tripPhotoUrl, label: 'Foto Bukti Trip', kind: 'trip' as const }] : []),
+        ...(tripPhotoUrl ? [{ url: tripPhotoUrl, label: 'Foto Ponton Secara Keseluruhan', kind: 'trip' as const }] : []),
         ...vehicles.map((v, i) => ({
           url: usableUrl(v.photoUrl) ?? '',
           label: unitLabel(vehicles, i),
@@ -197,7 +182,7 @@ export default function HistoryDetailScreen({ go, onBack }: HistoryDetailScreenP
           index: i,
         })).filter(p => !!p.url),
         ...(selfieUrl ? [{ url: selfieUrl, label: 'Swafoto Petugas', kind: 'selfie' as const }] : []),
-        ...(proofUrl ? [{ url: proofUrl, label: 'Foto Bukti Muatan', kind: 'proof' as const }] : []),
+        ...(proofUrl ? [{ url: proofUrl, label: 'Foto Ponton Secara Keseluruhan', kind: 'proof' as const }] : []),
       ]
 
   const missingVehicles = isEmptyTrip
@@ -280,16 +265,14 @@ export default function HistoryDetailScreen({ go, onBack }: HistoryDetailScreenP
           <div className="min-w-0 flex-1">
             <p className="text-[12px] font-bold text-amber-800">Trip belum tersinkron ke server</p>
             <p className="text-[10px] leading-relaxed text-amber-700">
-              {sendError ?? 'Sinkronkan sekarang agar data masuk dashboard admin.'}
+              Gunakan Sinkron Semua di halaman antrean agar data masuk dashboard admin.
             </p>
           </div>
           <button
-            onClick={() => { void sendNow() }}
-            disabled={sending}
-            className="inline-flex shrink-0 items-center gap-1 rounded-xl bg-amber-600 px-3 py-2 text-[11px] font-bold text-white disabled:opacity-50"
+            onClick={() => go('sync-trips')}
+            className="inline-flex shrink-0 items-center gap-1 rounded-xl bg-amber-600 px-3 py-2 text-[11px] font-bold text-white"
           >
-            {sending ? <Loader2 size={12} className="animate-spin" /> : <Send size={12} />}
-            {sending ? 'Sinkron…' : 'Sinkron'}
+            Sinkron Semua
           </button>
         </div>
       )}
@@ -329,6 +312,15 @@ export default function HistoryDetailScreen({ go, onBack }: HistoryDetailScreenP
                     </div>
                     <p className="text-[10px] text-slate-400">{v.type} · {v.category}</p>
                   </div>
+                  <button
+                    onClick={() => {
+                      if (window.confirm(`Hapus kendaraan ${v.plate} dari trip ini?`)) deleteTripVehicle(String(t.id), i)
+                    }}
+                    title="Hapus kendaraan ini"
+                    className="shrink-0 rounded-lg border border-red-100 p-2 text-red-500 hover:bg-red-50"
+                  >
+                    <Trash2 size={14} />
+                  </button>
                 </div>
               </div>
             )
@@ -340,7 +332,7 @@ export default function HistoryDetailScreen({ go, onBack }: HistoryDetailScreenP
       <div className="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 mb-3">
         <div className="flex items-center justify-between mb-3">
           <p className="text-[11px] font-bold text-slate-500 uppercase tracking-wide">
-            {isEmptyTrip ? 'Foto Bukti Ponton Kosong' : `Foto Kendaraan (${photos.length})`}
+            {isEmptyTrip ? 'Foto Ponton Secara Keseluruhan' : `Foto Kendaraan (${photos.length})`}
           </p>
         </div>
 

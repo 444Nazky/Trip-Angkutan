@@ -51,7 +51,7 @@ describe('draft trip', () => {
     expect(hasDraftContent({ ...baseDraft, vehicleForm: { ...baseDraft.vehicleForm, plate: 'B 1' } })).toBe(true)
   })
 
-  it('umur draft dihitung dari pembuatan: 15 menit, tidak diperpanjang oleh edit', () => {
+  it('umur draft dihitung dari pembuatan: 10 jam, tidak diperpanjang oleh edit', () => {
     const createdAt = 1_700_000_000_000
     const info: DraftInfo = { createdAt, savedAt: createdAt + 5 * 60_000, expiresAt: createdAt + DRAFT_TTL_MS }
     expect(draftRemainingMs(info, createdAt)).toBe(DRAFT_TTL_MS)
@@ -60,12 +60,12 @@ describe('draft trip', () => {
     expect(draftRemainingMs(null)).toBe(0)
   })
 
-  it('batas umur draft 15 menit', () => {
-    expect(DRAFT_TTL_MS).toBe(15 * 60 * 1000)
-    expect(DRAFT_MAX_MINUTES).toBe(15)
+  it('batas umur draft 600 menit (10 jam)', () => {
+    expect(DRAFT_TTL_MS).toBe(600 * 60 * 1000)
+    expect(DRAFT_MAX_MINUTES).toBe(600)
   })
 
-  it('draft dianggap kedaluwarsa setelah 15 menit', () => {
+  it('draft dianggap kedaluwarsa setelah 600 menit', () => {
     const info = { createdAt: 0, savedAt: 0, expiresAt: DRAFT_TTL_MS }
     expect(draftExpired(info, DRAFT_TTL_MS - 1)).toBe(false)
     expect(draftExpired(info, DRAFT_TTL_MS)).toBe(true)

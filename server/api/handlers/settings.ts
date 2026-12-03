@@ -8,14 +8,14 @@
 //   draft_ttl_minutes : how long a trip draft stays editable, in minutes.
 //                       The value is cached on the device; when the server is
 //                       unreachable the device keeps using the last known
-//                       value (fallback: 15 minutes).
+//                       value (fallback: 600 minutes = 10 hours).
 import { db, json, requireAdmin, auth } from "../_shared.ts";
 
 /** Key pengaturan batas umur draft (menit). */
 export const DRAFT_TTL_KEY = "draft_ttl_minutes";
 
 /** Nilai bawaan kalau server tidak bisa dihubungi / key belum ada. */
-export const DEFAULT_DRAFT_TTL_MINUTES = 15;
+export const DEFAULT_DRAFT_TTL_MINUTES = 600;
 
 /** Batas aman: terlalu kecil = draft mati sebelum sempat diisi. */
 export const MIN_DRAFT_TTL_MINUTES = 1;

@@ -248,6 +248,9 @@ export function ReportsTab({ onServerTripsChange, revealed, onToggleReveal, base
     setGolOpenOverrides({})
   }
   const [reportFilters, setReportFilters] = useState<ReportFilters>({})
+  // Filter yang sedang disusun. Data baru dimuat setelah tombol Terapkan,
+  // bukan setiap kali dropdown berubah.
+  const [pendingFilters, setPendingFilters] = useState<ReportFilters>({})
   const [filterOptions, setFilterOptions] = useState<{ golongan: string[]; vehicleTypes: string[]; dermagas: ReportDermagaOption[]; routes: ReportRouteOption[] }>({ golongan: [], vehicleTypes: [], dermagas: [], routes: [] })
   const [viewingPhotos, setViewingPhotos] = useState<{ id: string; url: string; caption?: string }[] | null>(null)
 
@@ -372,11 +375,11 @@ export function ReportsTab({ onServerTripsChange, revealed, onToggleReveal, base
   }, [reportState, loadReports, onServerTripsChange])
 
   const applyReportFilter = (patch: Partial<ReportFilters>) => {
-    let next = { ...reportFilters, ...patch }
+    let next = { ...pendingFilters, ...patch }
     const today = dayKeyWib(new Date().toISOString())
     if (next.startDate && !next.endDate) next = { ...next, endDate: today }
     if (next.endDate && !next.startDate) next = { ...next, startDate: '1970-01-01' }
-    setReportFilters(next)
+    setPendingFilters(next)
     void loadReports(next)
   }
 
@@ -513,32 +516,14 @@ export function ReportsTab({ onServerTripsChange, revealed, onToggleReveal, base
       </div>
 
       <div className="bg-[var(--admin-surface)] rounded-2xl p-4 border border-[var(--admin-border)] shadow-[var(--admin-shadow-card)] flex flex-wrap items-end gap-4">
-        <div><label className="text-[11px] font-bold text-[var(--admin-text-muted)] block mb-1.5">Dari</label>
-          <input type="date" value={reportFilters.startDate || ''} onChange={e => applyReportFilter({ startDate: e.target.value || undefined })}
-            className="border border-[var(--admin-border)] rounded-xl px-3 py-2 text-sm bg-[var(--admin-surface)] text-[var(--admin-text-soft)]" /></div>
-        <div><label className="text-[11px] font-bold text-[var(--admin-text-muted)] block mb-1.5">Sampai</label>
-          <input type="date" value={reportFilters.endDate || ''} onChange={e => applyReportFilter({ endDate: e.target.value || undefined })}
-            className="border border-[var(--admin-border)] rounded-xl px-3 py-2 text-sm bg-[var(--admin-surface)] text-[var(--admin-text-soft)]" /></div>
-        <div><label className="text-[11px] font-bold text-[var(--admin-text-muted)] block mb-1.5">Golongan</label>
-          <select value={reportFilters.golongan || ''} onChange={e => applyReportFilter({ golongan: e.target.value || undefined })}
-            className="border border-[var(--admin-border)] rounded-xl px-3 py-2 text-sm min-w-[140px] bg-[var(--admin-surface)] text-[var(--admin-text-soft)]">
-            <option value="">Semua</option>
-            {golonganOptions.map(g => <option key={g} value={g}>{g}</option>)}
-          </select></div>
-        <div><label className="text-[11px] font-bold text-[var(--admin-text-muted)] block mb-1.5">Jenis Kendaraan</label>
-          <select value={reportFilters.vehicleType || ''} onChange={e => applyReportFilter({ vehicleType: e.target.value || undefined })}
-            className="border border-[var(--admin-border)] rounded-xl px-3 py-2 text-sm min-w-[150px] bg-[var(--admin-surface)] text-[var(--admin-text-soft)]">
-            <option value="">Semua</option>
-            {jenisOptions.map(j => <option key={j} value={j}>{j}</option>)}
-          </select></div>
         <div><label className="text-[11px] font-bold text-[var(--admin-text-muted)] block mb-1.5">Dermaga</label>
-          <select value={reportFilters.dermagaId || ''} onChange={e => applyReportFilter({ dermagaId: e.target.value || undefined })}
+          <select value={pendingFilters.dermagaId || ''} onChange={e => applyReportFilter({ dermagaId: e.target.value || undefined })}
             className="border border-[var(--admin-border)] rounded-xl px-3 py-2 text-sm min-w-[150px] bg-[var(--admin-surface)] text-[var(--admin-text-soft)]">
             <option value="">Semua</option>
             {dermagaOptions.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}
           </select></div>
         <div><label className="text-[11px] font-bold text-[var(--admin-text-muted)] block mb-1.5">Rute</label>
-          <select value={reportFilters.routeId || ''} onChange={e => applyReportFilter({ routeId: e.target.value || undefined })}
+          <select value={pendingFilters.routeId || ''} onChange={e => applyReportFilter({ routeId: e.target.value || undefined })}
             className="border border-[var(--admin-border)] rounded-xl px-3 py-2 text-sm min-w-[210px] bg-[var(--admin-surface)] text-[var(--admin-text-soft)]">
             <option value="">Semua</option>
             {routeOptions.map(r => (
@@ -547,6 +532,33 @@ export function ReportsTab({ onServerTripsChange, revealed, onToggleReveal, base
               </option>
             ))}
           </select></div>
+        <div><label className="text-[11px] font-bold text-[var(--admin-text-muted)] block mb-1.5">Jenis</label>
+          <select value={pendingFilters.vehicleType || ''} onChange={e => applyReportFilter({ vehicleType: e.target.value || undefined })}
+            className="border border-[var(--admin-border)] rounded-xl px-3 py-2 text-sm min-w-[150px] bg-[var(--admin-surface)] text-[var(--admin-text-soft)]">
+            <option value="">Semua</option>
+            {jenisOptions.map(j => <option key={j} value={j}>{j}</option>)}
+          </select></div>
+        <div><label className="text-[11px] font-bold text-[var(--admin-text-muted)] block mb-1.5">Golongan</label>
+          <select value={pendingFilters.golongan || ''} onChange={e => applyReportFilter({ golongan: e.target.value || undefined })}
+            className="border border-[var(--admin-border)] rounded-xl px-3 py-2 text-sm min-w-[140px] bg-[var(--admin-surface)] text-[var(--admin-text-soft)]">
+            <option value="">Semua</option>
+            {golonganOptions.map(g => <option key={g} value={g}>{g}</option>)}
+          </select></div>
+        <div><label className="text-[11px] font-bold text-[var(--admin-text-muted)] block mb-1.5">Tanggal</label>
+          <div className="flex items-center gap-2">
+            <input type="date" aria-label="Tanggal mulai" value={pendingFilters.startDate || ''} onChange={e => applyReportFilter({ startDate: e.target.value || undefined })}
+              className="border border-[var(--admin-border)] rounded-xl px-3 py-2 text-sm bg-[var(--admin-surface)] text-[var(--admin-text-soft)]" />
+            <span className="text-[11px] text-[var(--admin-text-faint)]">s/d</span>
+            <input type="date" aria-label="Tanggal akhir" value={pendingFilters.endDate || ''} onChange={e => applyReportFilter({ endDate: e.target.value || undefined })}
+              className="border border-[var(--admin-border)] rounded-xl px-3 py-2 text-sm bg-[var(--admin-surface)] text-[var(--admin-text-soft)]" />
+          </div></div>
+        <button
+          onClick={() => { setReportFilters(pendingFilters); void loadReports(pendingFilters) }}
+          disabled={reportState === 'loading'}
+          className="rounded-xl bg-[var(--admin-accent)] px-5 py-2.5 text-sm font-bold text-[var(--admin-accent-contrast)] hover:bg-[var(--admin-accent-hover)] disabled:opacity-50"
+        >
+          Terapkan
+        </button>
       </div>
 
       {reportState === 'ready' && (

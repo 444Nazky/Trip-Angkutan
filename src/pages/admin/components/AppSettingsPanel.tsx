@@ -29,7 +29,7 @@ interface SettingsPanelProps {
 }
 
 export function AppSettingsPanel({ showToast }: SettingsPanelProps) {
-  const [minutes, setMinutes] = useState<number>(15)
+  const [minutes, setMinutes] = useState<number>(600)
   const [loaded, setLoaded] = useState(false)
   const [saving, setSaving] = useState(false)
 
@@ -74,7 +74,7 @@ export function AppSettingsPanel({ showToast }: SettingsPanelProps) {
         <div className="min-w-0 flex-1">
           <h3 className="text-[14px] font-bold text-slate-900">Batas Umur Draft Trip</h3>
           <p className="mt-0.5 text-[12px] leading-relaxed text-slate-500">
-            Batas pengisian draft (1–1.440 menit). Contoh: 420 untuk 7 jam.
+            Batas pengisian draft (1–1.440 menit). Contoh: 600 untuk 10 jam.
           </p>
         </div>
       </div>

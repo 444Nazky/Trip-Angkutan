@@ -7,7 +7,6 @@ import {
   onSyncQueueChange,
   retrySyncItem,
   syncNow,
-  syncTripNow,
   type SyncItem,
 } from '../../services/sync'
 
@@ -26,7 +25,6 @@ export default function SyncTripsScreen({ go, onBack }: SyncTripsScreenProps) {
   const { trips, officer, setDetailTripId } = useApp()
   const [queue, setQueue] = useState<SyncItem[]>([])
   const [busy, setBusy] = useState(false)
-  const [sendingId, setSendingId] = useState<string | null>(null)
   const [message, setMessage] = useState('')
   const [failed, setFailed] = useState(false)
 
@@ -81,27 +79,6 @@ export default function SyncTripsScreen({ go, onBack }: SyncTripsScreenProps) {
       setMessage('Sinkron gagal. Periksa koneksi lalu coba lagi.')
     } finally {
       setBusy(false)
-    }
-  }
-
-  const sendTrip = async (trip: (typeof rows)[number]['trip']) => {
-    if (busy || sendingId) return
-    setSendingId(String(trip.id))
-    setMessage('')
-    setFailed(false)
-    try {
-      const result = await syncTripNow(trip)
-      if (result.ok) {
-        setMessage('Trip berhasil disinkronkan.')
-      } else {
-        setFailed(true)
-        setMessage(result.error ?? 'Trip belum diterima server.')
-      }
-    } catch {
-      setFailed(true)
-      setMessage('Sinkronisasi gagal. Periksa koneksi lalu coba lagi.')
-    } finally {
-      setSendingId(null)
     }
   }
 
@@ -201,17 +178,6 @@ export default function SyncTripsScreen({ go, onBack }: SyncTripsScreenProps) {
                     )}
                   </div>
                   <ChevronRight size={16} className="mt-3 shrink-0 text-slate-300" />
-                </button>
-                <button
-                  onClick={() => void sendTrip(trip)}
-                  disabled={busy || !!sendingId}
-                  className="inline-flex shrink-0 items-center gap-1 self-center rounded-xl bg-blue-600 px-3 py-2 text-[11px] font-bold text-white transition-colors hover:bg-blue-700 disabled:opacity-40"
-                  title="Sinkronkan trip ini saja"
-                >
-                  {sendingId === String(trip.id)
-                    ? <Loader2 size={12} className="animate-spin" />
-                    : <RefreshCw size={12} />}
-                  {sendingId === String(trip.id) ? 'Menyinkronkan…' : 'Sinkron'}
                 </button>
               </div>
             </div>

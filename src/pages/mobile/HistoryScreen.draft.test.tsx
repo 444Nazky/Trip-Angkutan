@@ -42,6 +42,9 @@ vi.mock('../store', () => ({
     draftInfo: mocks.state.info,
     draftLocked: mocks.state.locked,
     cancelDraft: mocks.cancel,
+    resetDraft: mocks.cancel,
+    deleteTrip: () => {},
+    draftTtlMinutes: 600,
   }),
   fmtDate: () => '30 Okt 2026',
   fmtTime: () => '10:00',
@@ -135,60 +138,22 @@ describe('draft di halaman Riwayat Trip', () => {
     expect(mocks.go).toHaveBeenCalledWith('trip-summary')
   })
 
-  it('draft yang lewat 15 menit tidak bisa diedit, hanya kirim atau batalkan', async () => {
+  it('draft yang lewat 600 menit tidak bisa diedit, hanya kirim atau hapus', async () => {
     mocks.state.locked = true
-    mocks.state.info = { createdAt: Date.now() - 20 * 60_000, savedAt: Date.now() - 20 * 60_000, expiresAt: Date.now() - 5 * 60_000 }
+    mocks.state.info = { createdAt: Date.now() - 700 * 60_000, savedAt: Date.now() - 700 * 60_000, expiresAt: Date.now() - 100 * 60_000 }
     await render()
     expect(container.textContent).toContain('Kedaluwarsa')
     expect(container.textContent).not.toContain('Lanjutkan')
     expect(container.textContent).toContain('Kirim Trip')
-    expect(container.textContent).toContain('Batalkan')
+    expect(container.textContent).toContain('Hapus')
   })
 
-  it('pembatalan draft wajib memakai alasan', async () => {
+  it('tombol Hapus membuang draft lewat store', async () => {
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true)
     await render()
-    await click('Batalkan')
-    // Dialog terbuka: tombol konfirmasi belum bisa ditekan tanpa alasan.
-    const konfirmasi = [...document.body.querySelectorAll('button')].find(b => b.textContent?.includes('Batalkan Trip'))
-    expect(konfirmasi, 'dialog pembatalan harus terbuka').toBeTruthy()
-    expect((konfirmasi as HTMLButtonElement).disabled, 'tanpa alasan tombol harus nonaktif').toBe(true)
-    const dialog = document.body.querySelector('[role="dialog"]') as HTMLElement
-    expect(dialog.parentElement?.style.position).toBe('fixed')
-    expect(document.body.style.overflow).toBe('hidden')
-    expect(dialog.textContent).not.toMatch(/\p{Extended_Pictographic}/u)
-    expect(mocks.cancel).not.toHaveBeenCalled()
-  })
-
-  it('dialog pembatalan hanya punya input alasan manual maks 55 huruf', async () => {
-    await render()
-    await click('Batalkan')
-    const dialog = document.body.querySelector('[role="dialog"]') as HTMLElement
-    // Tidak ada lagi opsi alasan (radio) maupun keterangan opsional (textarea).
-    expect(dialog.querySelectorAll('input[type="radio"]').length).toBe(0)
-    expect(dialog.querySelectorAll('textarea').length).toBe(0)
-    expect(dialog.textContent).not.toContain('Keterangan tambahan')
-    // Input alasan tunggal dengan batas 55 huruf.
-    const input = dialog.querySelector('input') as HTMLInputElement
-    expect(input).toBeTruthy()
-    expect(input.getAttribute('maxlength')).toBe('55')
-  })
-
-  it('pembatalan dengan alasan meneruskan alasan ke store', async () => {
-    await render()
-    await click('Batalkan')
-    // Alasan diisi manual lewat input teks (bukan radio button).
-    const input = document.body.querySelector('[role="dialog"] input') as HTMLInputElement
-    expect(input, 'dialog harus punya input alasan').toBeTruthy()
-    await act(async () => {
-      const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set
-      setter?.call(input, 'Pelanggan membatalkan')
-      input.dispatchEvent(new Event('input', { bubbles: true }))
-    })
-    const konfirmasi = [...document.body.querySelectorAll('button')].find(b => b.textContent?.includes('Batalkan Trip'))
-    await act(async () => { konfirmasi!.dispatchEvent(new MouseEvent('click', { bubbles: true })) })
+    await click('Hapus')
     expect(mocks.cancel).toHaveBeenCalledTimes(1)
-    expect(mocks.cancel.mock.calls[0][0]).toBeTruthy()
-    expect(document.body.style.overflow).toBe('')
+    confirm.mockRestore()
   })
 
   it('tanpa draft tidak ada kartu draft', async () => {

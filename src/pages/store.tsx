@@ -8,6 +8,7 @@ import {
 import {
   addToSyncQueue,
   onTripSynced,
+  removeSyncItemsForTrip,
   retrySyncItem,
   notifyQueueListeners,
   readQueuedPhotos,
@@ -254,6 +255,10 @@ interface StoreValue {
 
   setActiveDermaga: (id: string | null) => void
   clearAllTrips: () => void
+  /** Hapus satu trip lokal (tidak masuk riwayat dan tidak dikirim). */
+  deleteTrip: (id: string) => void
+  /** Hapus satu kendaraan dari trip tanpa menghapus trip/region lain. */
+  deleteTripVehicle: (id: string, vehicleIndex: number) => void
 }
 
 /**
@@ -1326,7 +1331,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
       ? `${routeFrom} → ${routeTo}`
       : routeCode || 'Tidak Diketahui'
     const completed = previous ? new Date(previous.completedAt ?? now) : now
-    const startedAt = draft.startedAt ? new Date(draft.startedAt) : completed
+    // Durasi dihitung sejak draft pertama dibuat (termasuk waktu mengedit
+    // draft), bukan hanya sejak tombol mulai trip ditekan.
+    const startedAt = draft.startedAt
+      ? new Date(draft.startedAt)
+      : new Date(draftInfo?.createdAt ?? completed)
     const elapsed = Math.max(0, Math.floor((completed.getTime() - startedAt.getTime()) / 1000))
     const trip: Trip = {
       id,
@@ -1385,7 +1394,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const routeTo = sepIdx > 0 ? routeCode.slice(sepIdx + 1).trim() : ''
     const routeLabel = sepIdx > 0 ? `${routeFrom} → ${routeTo}` : routeCode || 'Tidak Diketahui'
     const completed = previous ? new Date(previous.completedAt ?? now) : now
-    const startedAt = draft.startedAt ? new Date(draft.startedAt) : completed
+    // Durasi dihitung sejak draft pertama dibuat (termasuk waktu mengedit
+    // draft), bukan hanya sejak tombol mulai trip ditekan.
+    const startedAt = draft.startedAt
+      ? new Date(draft.startedAt)
+      : new Date(draftInfo?.createdAt ?? completed)
     const elapsed = Math.max(0, Math.floor((completed.getTime() - startedAt.getTime()) / 1000))
     const vehicles = draft.vehicles
     const total = vehicles.reduce((sum, v) => sum + (v.tariff ?? 0), 0)
@@ -1496,6 +1509,27 @@ export function AppProvider({ children }: { children: ReactNode }) {
     notifyQueueListeners()
   }, [])
 
+  const deleteTrip = useCallback((id: string) => {
+    setTrips(prev => prev.filter(t => String(t.id) !== String(id)))
+    setDetailTripId(prev => (prev && String(prev) === String(id) ? null : prev))
+    setDraft(prev => (prev.editingTripId && String(prev.editingTripId) === String(id)
+      ? { ...prev, editingTripId: undefined }
+      : prev))
+    void dbDelete('trips', String(id))
+    void removeSyncItemsForTrip(String(id))
+  }, [])
+
+  const deleteTripVehicle = useCallback((id: string, vehicleIndex: number) => {
+    setTrips(prev => prev.map(t => {
+      if (String(t.id) !== String(id)) return t
+      return {
+        ...t,
+        vehicles: (t.vehicles ?? []).filter((_, i) => i !== vehicleIndex),
+        updatedAt: Date.now(),
+      }
+    }))
+  }, [])
+
   const refreshOfficers = useCallback(async (force = false) => {
     let synced
     try {
@@ -1579,12 +1613,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
     detailTripId, setDetailTripId,
     pendingOfficerId, verifyIntent, beginVerify, clearVerify,
     setActiveDermaga,
-    clearAllTrips,
+    clearAllTrips, deleteTrip, deleteTripVehicle,
   }), [loggedIn, login, logout, userType, officer, setOfficerId, refreshOfficers, trips, tripsLoaded, tariffs, vehicleTypes, officers, saveOfficers,
     draft, draftInfo, draftLocked, draftTtlMinutes, resetDraft, cancelDraft, patchDraft, addVehicle, patchDraftVehicle, removeDraftVehicle, editDraftVehicle, editTrip,
     startTrip, finishEmptyTrip, finishMuatanTrip,
     patchTripPhoto, patchVehiclePhoto, detailTripId, pendingOfficerId, verifyIntent, beginVerify, clearVerify,
-    setActiveDermaga, clearAllTrips])
+    setActiveDermaga, clearAllTrips, deleteTrip, deleteTripVehicle])
 
   return <StoreCtx.Provider value={value}>{children}</StoreCtx.Provider>
 }

@@ -17,6 +17,8 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 
 import android.util.Base64;
 
+import java.io.File;
+import java.io.FileOutputStream;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.concurrent.ExecutorService;
@@ -46,6 +48,69 @@ public class SaveFilePlugin extends Plugin {
     private Uri pendingUri;
     private String pendingName;
     private long pendingBytes;
+
+    /** Folder aplikasi khusus backup: Android/data/<paket>/files/backup. */
+    private File backupDir() {
+        File dir = new File(getContext().getExternalFilesDir(null), "backup");
+        if (!dir.exists()) dir.mkdirs();
+        return dir;
+    }
+
+    /** Mulai menulis langsung ke folder /backup aplikasi, tanpa file manager. */
+    @PluginMethod
+    public void beginBackup(PluginCall call) {
+        String filename = call.getString("filename");
+        if (filename == null || filename.trim().isEmpty()) {
+            call.reject("Nama file wajib diisi");
+            return;
+        }
+        String name = filename.trim().replaceAll("[^a-zA-Z0-9._-]", "_");
+        io.execute(() -> {
+            try {
+                closeQuietly();
+                File file = new File(backupDir(), name);
+                pendingOutput = new FileOutputStream(file);
+                pendingUri = Uri.fromFile(file);
+                pendingName = name;
+                pendingBytes = 0;
+                JSObject ret = new JSObject();
+                ret.put("uri", file.getAbsolutePath());
+                ret.put("name", name);
+                getActivity().runOnUiThread(() -> call.resolve(ret));
+            } catch (Exception e) {
+                clearPending();
+                getActivity().runOnUiThread(() -> call.reject(
+                    "Gagal membuka folder backup: " + e.getMessage(), e));
+            }
+        });
+    }
+
+    /** Daftar arsip di folder /backup (untuk restore tanpa file manager). */
+    @PluginMethod
+    public void listBackups(PluginCall call) {
+        io.execute(() -> {
+            try {
+                File[] files = backupDir().listFiles((dir, name) -> name.toLowerCase().endsWith(".zip"));
+                com.getcapacitor.JSArray items = new com.getcapacitor.JSArray();
+                if (files != null) {
+                    java.util.Arrays.sort(files, (a, b) -> Long.compare(b.lastModified(), a.lastModified()));
+                    for (File f : files) {
+                        JSObject item = new JSObject();
+                        item.put("name", f.getName());
+                        item.put("size", f.length());
+                        item.put("modified", f.lastModified());
+                        items.put(item);
+                    }
+                }
+                JSObject ret = new JSObject();
+                ret.put("files", items);
+                getActivity().runOnUiThread(() -> call.resolve(ret));
+            } catch (Exception e) {
+                getActivity().runOnUiThread(() -> call.reject(
+                    "Gagal membaca folder backup: " + e.getMessage(), e));
+            }
+        });
+    }
 
     @PluginMethod
     public void begin(PluginCall call) {

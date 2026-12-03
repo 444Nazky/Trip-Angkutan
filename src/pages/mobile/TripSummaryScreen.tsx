@@ -1,8 +1,7 @@
 import { useEffect, useState, useCallback } from 'react'
-import { ChevronLeft, MapPin, Package, AlertCircle, Ban, Pencil, Plus, User, X, ShieldCheck, Camera } from 'lucide-react'
+import { ChevronLeft, MapPin, Package, Ban, Pencil, Plus, User, X, ShieldCheck, Camera } from 'lucide-react'
 import { activeRoutes } from '../data'
 import { useApp } from '../store'
-import { validateTripEndForCurrentLocation } from '../../services/geofence'
 import CancelTripDialog from '../../components/CancelTripDialog'
 import MobileModal from '../../components/MobileModal'
 import TripAuthDialog from '../../components/TripAuthDialog'
@@ -38,9 +37,6 @@ export default function TripSummaryScreen({ go }: TripSummaryScreenProps) {
   const hasProof = !!draft.proofUrl
   const [cancelOpen, setCancelOpen] = useState(false)
   const [authOpen, setAuthOpen] = useState(false)
-  const [geofenceError, setGeofenceError] = useState<string | null>(null)
-  const [geofenceBlocked, setGeofenceBlocked] = useState(false)
-  const [geofenceLoading, setGeofenceLoading] = useState(false)
 
   const [confirmDialog, setConfirmDialog] = useState<ConfirmDialog>({
     isOpen: false,
@@ -72,51 +68,7 @@ export default function TripSummaryScreen({ go }: TripSummaryScreenProps) {
     closeConfirmDialog()
   }, [pendingAction, closeConfirmDialog])
 
-  // Submit (end trip) divalidasi terhadap titik TUJUAN, bukan titik awal:
-  // contoh input di SJRE lalu submit di SBDZ — petugas harus sudah berada di
-  // titik geofence SBDZ. Titik tujuan diatur admin di Master Rute → Geofence.
-  useEffect(() => {
-    if (!draft.routeCode) return
-    let alive = true
-    let errorTimeout: number | null = null
-    const run = () => {
-      setGeofenceLoading(true)
-      // Clear previous error with debounce to let GPS settle
-      if (errorTimeout) clearTimeout(errorTimeout)
-      setGeofenceError(null)
-      validateTripEndForCurrentLocation(draft.routeCode!)
-        .then(result => {
-          if (!alive) return
-          // Debounce error display - give GPS time to stabilize
-          errorTimeout = window.setTimeout(() => {
-            if (!alive) return
-            setGeofenceBlocked(result.blocked === true)
-            setGeofenceError(result.valid ? null : formatGeofenceError(result))
-          }, 1500)
-        })
-        .catch(() => { if (alive) setGeofenceError(null) })
-        .finally(() => { if (alive) { setGeofenceLoading(false) } })
-    }
-    run()
-    const timer = window.setInterval(run, 20000)
-    window.addEventListener('focus', run)
-    return () => {
-      alive = false
-      if (errorTimeout) clearTimeout(errorTimeout)
-      window.clearInterval(timer)
-      window.removeEventListener('focus', run)
-    }
-  }, [draft.routeCode])
-
-  // Pesan geofence dibuat pendek: petugas di lapangan hanya butuh tahu apa yang
-  // harus dilakukan, bukan detail titik/radius. Pesan panjang (mis. "Rute X
-  // tidak diizinkan di titik Y. Rute yang diizinkan: ...") dipotong jadi satu
-  // kalimat.
-  const formatGeofenceError = (result: { reason?: string; activePoint?: { name?: string } | null }) => {
-    if (result.reason?.includes('belum diatur admin')) return 'Titik awal/tujuan trip ini belum diatur admin.'
-    if (result.activePoint) return 'Anda belum berada di titik awal atau tujuan trip ini.'
-    return 'Anda belum berada di titik awal atau tujuan trip ini.'
-  }
+  
 
   useEffect(() => {
     if (!confirmDialog.isOpen || confirmDialog.countdown <= 0) return
@@ -146,13 +98,7 @@ export default function TripSummaryScreen({ go }: TripSummaryScreenProps) {
   const canSubmit = hasSelfie && hasProof && missingVehiclePhoto === 0
 
   const doSubmit = async () => {
-    if (!canSubmit || geofenceError || geofenceBlocked || geofenceLoading) return
-    const result = await validateTripEndForCurrentLocation(draft.routeCode!)
-    if (!result.valid) {
-      setGeofenceBlocked(result.blocked === true)
-      setGeofenceError(formatGeofenceError(result))
-      return
-    }
+    if (!canSubmit) return
     startTrip()
     if (draft.condition === 'kosong') finishEmptyTrip()
     else finishMuatanTrip()
@@ -161,7 +107,7 @@ export default function TripSummaryScreen({ go }: TripSummaryScreenProps) {
 
   // Sidik jari/passkey wajib sebelum data dikirim — tidak ada cadangan PIN.
   const handleSubmit = () => {
-    if (!canSubmit || geofenceError || geofenceBlocked || geofenceLoading) return
+    if (!canSubmit) return
     setAuthOpen(true)
   }
 
@@ -318,7 +264,7 @@ export default function TripSummaryScreen({ go }: TripSummaryScreenProps) {
                 </div>
                 <div>
                   <p className="text-sm font-semibold text-slate-800">
-                    {draft.condition === 'kosong' ? 'Foto Bukti Ponton Kosong' : 'Foto Bukti Muatan'}
+                    Foto Ponton Secara Keseluruhan
                   </p>
                   <p className="text-[10px] text-slate-500">
                     {hasProof ? 'Tersimpan' : 'Wajib diambil'}
@@ -337,7 +283,7 @@ export default function TripSummaryScreen({ go }: TripSummaryScreenProps) {
             {hasProof && draft.proofUrl && (
               <img
                 src={draft.proofUrl}
-                alt={draft.condition === 'kosong' ? 'Foto bukti ponton kosong' : 'Foto bukti muatan'}
+                alt="Foto ponton secara keseluruhan"
                 className="mt-3 h-32 w-full rounded-xl object-cover ring-1 ring-slate-200"
               />
             )}
@@ -348,7 +294,7 @@ export default function TripSummaryScreen({ go }: TripSummaryScreenProps) {
               {!hasSelfie
                 ? 'Swafoto petugas belum diambil.'
                 : !hasProof
-                  ? (draft.condition === 'kosong' ? 'Foto bukti ponton kosong belum diambil.' : 'Foto bukti muatan belum diambil.')
+                  ? 'Foto ponton secara keseluruhan belum diambil.'
                   : `${missingVehiclePhoto} unit kendaraan belum memiliki foto.`}
             </p>
           )}
@@ -362,20 +308,10 @@ export default function TripSummaryScreen({ go }: TripSummaryScreenProps) {
             </div>
           )}
 
-          {geofenceError && (
-            <div className={`flex items-center gap-2 rounded-xl border px-3 py-2.5 text-[11px] ${geofenceBlocked ? 'border-red-200 bg-red-50 text-red-700' : 'border-amber-200 bg-amber-50 text-amber-700'}`}>
-              <AlertCircle size={14} className="shrink-0" />
-              <span>
-                {geofenceError}
-                {route.to ? ` (tujuan: ${route.to})` : ''}
-              </span>
-            </div>
-          )}
-
           <div className="space-y-2 pt-1">
             <button
               onClick={handleSubmit}
-              disabled={!canSubmit || !!geofenceError || geofenceBlocked}
+              disabled={!canSubmit}
               className="w-full rounded-2xl bg-blue-600 py-3.5 text-sm font-semibold text-white transition-colors hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-40"
             >
               Kirim Trip

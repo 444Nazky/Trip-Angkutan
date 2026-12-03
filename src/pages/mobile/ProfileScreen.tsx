@@ -84,7 +84,7 @@ export default function ProfileScreen({ go }: ProfileScreenProps) {
         const archive = result.encrypted ? 'Arsip terenkripsi' : 'Arsip'
         setExportMessage(
           result.mode === 'file'
-            ? `${archive} disimpan: ${result.filename} (${summary})`
+            ? `${archive} disimpan di folder /backup: ${result.filename} (${summary})`
             : `${archive} diunduh: ${result.filename} (${summary})`,
         )
       } else {

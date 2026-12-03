@@ -153,6 +153,7 @@ function SheetCell({
     if (!cleaned) return
     const n = Number(cleaned)
     if (!Number.isFinite(n) || n === value) return
+    if (!window.confirm(`Ubah tarif dari Rp ${fmtNum(value)} menjadi Rp ${fmtNum(n)}?`)) return
     setPending(true)
     try {
       await onCommit(n)
@@ -418,6 +419,7 @@ export function TariffTab({ serverState, showToast }: TariffTabProps) {
         return false
       }
       await reloadRegions()
+      showToast('Perubahan berhasil diterapkan')
       return true
     } finally {
       setSaving(false)

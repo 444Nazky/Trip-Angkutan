@@ -1,7 +1,7 @@
 import JSZip from 'jszip'
 import { Capacitor } from '@capacitor/core'
 import { dbAll, localDbBackend } from './localDb'
-import { canPickSaveLocation, saveBinaryWithPicker } from './saveFile'
+import { saveBinaryToBackup } from './saveFile'
 import { getStoredTariffs } from './masterTariffs'
 import { vehicleTypeKey } from './vehicleTypes'
 import { encryptArchivePayload } from '../../server/api/archiveCrypto'
@@ -375,23 +375,15 @@ export async function exportLocalDatabase(officer: ExportOfficerProfile = {}): P
       }
     }
 
-    if (!canPickSaveLocation()) {
-      return {
-        ok: false,
-        filename,
-        size: 0,
-        message: 'Pemilih lokasi file hanya tersedia di aplikasi Android.',
-      }
-    }
-
     try {
-      const saved = await saveBinaryWithPicker(archiveName, 'application/zip', base64Chunks(bytes))
+      // Langsung ke folder aplikasi /backup — tanpa membuka file manager.
+      const saved = await saveBinaryToBackup(archiveName, base64Chunks(bytes))
       if (!saved.bytes) {
         return {
           ok: false,
           filename,
           size: 0,
-          message: 'File ekspor kosong. Coba ekspor ulang dan pilih lokasi penyimpanan.',
+          message: 'File ekspor kosong. Coba ekspor ulang.',
         }
       }
       return {

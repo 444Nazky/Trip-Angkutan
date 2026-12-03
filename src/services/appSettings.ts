@@ -19,7 +19,7 @@ import { api } from './api'
  * 15 menit, supaya perangkat baru tidak memakai batas draft yang berbeda
  * dari server sebelum pengaturan pertama berhasil ditarik.
  */
-export const DEFAULT_DRAFT_TTL_MINUTES = 420
+export const DEFAULT_DRAFT_TTL_MINUTES = 600
 
 const STORAGE_KEY = 'trip.appSettings.v1'
 

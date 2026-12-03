@@ -160,6 +160,17 @@ async function removeItem(syncId: string): Promise<void> {
   await dbDelete('pending', syncId)
 }
 
+/** Buang trip dari antrean kirim (dipakai saat trip dihapus petugas). */
+export async function removeSyncItemsForTrip(tripId: string): Promise<void> {
+  try {
+    const queue = await readQueue()
+    for (const item of queue) {
+      if (String(item.trip?.id ?? '') === String(tripId)) await removeItem(item.syncId)
+    }
+    notifyQueueListeners()
+  } catch { /* antrean rusak tidak boleh menghalangi hapus lokal */ }
+}
+
 
 
 

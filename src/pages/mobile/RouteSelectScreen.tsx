@@ -15,6 +15,7 @@ import {
 } from '../../services/geofence'
 import { partitionRoutes, pickAutoRouteCode, routeAllowed } from '../../services/routeAvailability'
 import { regionDisplayName } from '../../services/adminPull'
+import { isRouteAllowedBySequence, routeSequenceFor } from '../../services/routeSequence'
 import { useApp } from '../store'
 import type { MobileScreen } from '../types'
 
@@ -30,7 +31,7 @@ interface RouteSelectScreenProps {
 
 
 export default function RouteSelectScreen({ go, selectedDockId }: RouteSelectScreenProps) {
-  const { draft, patchDraft, officer, draftLocked, startTrip } = useApp()
+  const { draft, patchDraft, officer, draftLocked, startTrip, trips } = useApp()
 
   const dockId = selectedDockId ?? null
   const accessibleDermagas = officer.dermagaAccess || []
@@ -82,6 +83,9 @@ export default function RouteSelectScreen({ go, selectedDockId }: RouteSelectScr
     : []
 
   const isEmptyTrip = draft.condition === 'kosong'
+  // Urutan rute: rute yang baru dipakai tidak boleh dipakai dua kali.
+  const sequence = routeSequenceFor(trips, String(officer.id), officer.name)
+  const isSequenceLocked = (code: string) => !isRouteAllowedBySequence(code, sequence)
   const [activeGeofence, setActiveGeofence] = useState<GeofencePoint | null>(null)
   const [geoStatus, setGeoStatus] = useState<'checking' | 'inside' | 'blocked' | 'mismatch'>('checking')
   const [configMissing, setConfigMissing] = useState(false)
@@ -293,7 +297,8 @@ export default function RouteSelectScreen({ go, selectedDockId }: RouteSelectScr
   // pendapat dengan validasi saat trip dikirim.
   const allowedRoutes = geoStatus === 'inside' && activeGeofence ? activeGeofence.allowedRoutes : []
 
-  const isRouteLocked = (code: string): boolean => !routeAllowed(code, allowedRoutes)
+  const isRouteLocked = (code: string): boolean =>
+    isSequenceLocked(code) || !routeAllowed(code, allowedRoutes)
 
   const validSelected = draft.routeCode && !isRouteLocked(draft.routeCode)
     ? draft.routeCode
@@ -311,7 +316,9 @@ export default function RouteSelectScreen({ go, selectedDockId }: RouteSelectScr
   const listKey = list.map(r => r.code).join('|')
   useEffect(() => {
     if (geoStatus !== 'inside') return
-    const pick = pickAutoRouteCode({ routes: list, allowedRoutes, currentCode: draft.routeCode })
+    // Jangan otomatis memilih rute yang baru saja dipakai.
+    const pickList = sequence.hasTrip ? list.filter(r => !isSequenceLocked(r.code)) : list
+    const pick = pickAutoRouteCode({ routes: pickList, allowedRoutes, currentCode: draft.routeCode })
     if (pick && pick !== draft.routeCode) patchDraft({ routeCode: pick })
     // `allowedKey`/`listKey` mewakili isi array; array-nya sendiri dibuat ulang
     // tiap render sehingga tidak boleh dipakai sebagai dependency.
@@ -376,11 +383,13 @@ export default function RouteSelectScreen({ go, selectedDockId }: RouteSelectScr
         {isLocked && (
           <p className="mt-2 ml-[52px] text-[10px] font-medium text-slate-500 flex items-center gap-1">
             <AlertTriangle size={10} className="text-slate-400 shrink-0" />
-            {geoStatus === 'inside'
-              ? 'Di luar area rute ini'
-              : geoStatus === 'checking'
-                ? 'Memeriksa lokasi GPS...'
-                : 'Di luar area bertugas'}
+            {isSequenceLocked(r.code)
+              ? `Baru dipakai. Trip berikutnya ${sequence.nextCode?.replace('-', ' → ')}`
+              : geoStatus === 'inside'
+                ? 'Di luar area rute ini'
+                : geoStatus === 'checking'
+                  ? 'Memeriksa lokasi GPS...'
+                  : 'Di luar area bertugas'}
           </p>
         )}
       </button>

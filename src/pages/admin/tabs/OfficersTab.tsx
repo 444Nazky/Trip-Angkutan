@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
-import { Lock, Plus, MoreVertical, Pencil, UserX, Trash2 } from 'lucide-react'
+import { Lock, Plus, MoreVertical, Pencil, UserX, Trash2, Search } from 'lucide-react'
 import { fetchRegions, type Region } from '../../../services/regions'
 import { fetchRoutes, fetchDermagas } from '../../../services/dermagas'
 import { api, failureReason } from '../../../services/api'
@@ -103,6 +103,7 @@ export function OfficersTab({ officers, onSaveOfficers, showToast }: OfficersTab
   const [routeDermagas, setRouteDermagas] = useState<RouteDermaga[]>([])
   const [backendOfficers, setBackendOfficers] = useState<BackendOfficerRow[]>([])
   const [loading, setLoading] = useState(true)
+  const [search, setSearch] = useState('')
   const [addOff, setAddOff] = useState(false)
   const [editOffIdx, setEditOffIdx] = useState<number | null>(null)
   const [offForm, setOffForm] = useState({ name: '', username: '', region: '', pin: '', device: '', dermagaIds: [] as string[] })
@@ -350,6 +351,14 @@ export function OfficersTab({ officers, onSaveOfficers, showToast }: OfficersTab
     )
   }
 
+  const q = search.trim().toLowerCase()
+  const visibleOfficers = q
+    ? localOfficers.filter(o => [
+        o.name, o.username ?? '', ...(o.regions ?? []),
+        ...(o.dermagaAccess ?? []).map(d => d.name),
+      ].join(' ').toLowerCase().includes(q))
+    : localOfficers
+
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-4">
@@ -458,7 +467,17 @@ export function OfficersTab({ officers, onSaveOfficers, showToast }: OfficersTab
         </div>
       )}
 
-      {localOfficers.length === 0 && !loading && (
+      <div className="relative max-w-sm">
+        <Search size={14} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+        <input
+          value={search}
+          onChange={e => setSearch(e.target.value)}
+          placeholder="Cari nama, username, wilayah, dermaga…"
+          className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-9 pr-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+        />
+      </div>
+
+      {visibleOfficers.length === 0 && !loading && (
         <div className="bg-white rounded-2xl p-8 text-center border border-slate-200 shadow-sm">
           <p className="text-slate-500 font-semibold mb-1">Belum ada petugas</p>
           <p className="text-slate-400 text-sm">Klik "Tambah Petugas" untuk menambahkan petugas pertama</p>
@@ -466,7 +485,7 @@ export function OfficersTab({ officers, onSaveOfficers, showToast }: OfficersTab
       )}
 
       {officerGroups.map(region => {
-        const groupOfficers = localOfficers.filter(o => inRegionGroup(o, region))
+        const groupOfficers = visibleOfficers.filter(o => inRegionGroup(o, region))
         if (groupOfficers.length === 0) return null
         return (
           <div key={region} className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
@@ -475,16 +494,17 @@ export function OfficersTab({ officers, onSaveOfficers, showToast }: OfficersTab
               {region === 'LAINNYA' ? 'Lainnya' : region} ({groupOfficers.length} petugas)
             </div>
             <div className="overflow-x-auto">
-            <table className="w-full min-w-[700px] text-sm">
+            <table className="w-full min-w-[820px] text-sm">
               <thead className="bg-slate-100 text-slate-500 text-[10px] uppercase tracking-wide">
-                <tr><th className="text-left p-4 border-b border-slate-200">Nama</th><th className="text-left p-4 border-b border-slate-200">Dermaga</th><th className="text-left p-4 border-b border-slate-200">Rute</th><th className="text-left p-4 border-b border-slate-200">Status</th><th className="text-left p-4 border-b border-slate-200">Aksi</th></tr>
+                <tr><th className="text-left p-4 border-b border-slate-200">Nama</th><th className="text-left p-4 border-b border-slate-200">Username</th><th className="text-left p-4 border-b border-slate-200">Dermaga</th><th className="text-left p-4 border-b border-slate-200">Rute</th><th className="text-left p-4 border-b border-slate-200">Status</th><th className="text-left p-4 border-b border-slate-200">Aksi</th></tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {groupOfficers.map((o, oIdx) => {
                   const localIdx = localOfficers.indexOf(o)
                   return (
                     <tr key={o.id} className={`${oIdx % 2 === 1 ? 'bg-slate-50/40' : ''} hover:bg-slate-50`}>
-                      <td className="p-4"><p className="font-bold text-sm">{o.name}</p><p className="text-[11px] text-slate-400">@{o.username}</p></td>
+                      <td className="p-4"><p className="font-bold text-sm">{o.name}</p></td>
+                      <td className="p-4"><span className="font-mono text-[12px] text-slate-500">{o.username ? `@${o.username}` : '—'}</span></td>
                       <td className="p-4">
                         {(o.dermagaAccess ?? []).length === 0 || !o.dermagaAccess?.[0]?.id
                           ? <span className="text-slate-300 text-xs">—</span>
