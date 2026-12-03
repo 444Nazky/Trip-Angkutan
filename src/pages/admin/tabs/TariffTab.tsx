@@ -8,8 +8,9 @@
  *      `lokal_tariff` untuk kategori Lokal, muatan/kosong untuk Eksternal.
  *   3. Tarif wilayah flat `region_tariffs` -> cadangan untuk lokal yang masih 0
  *
- * Edit seperti spreadsheet: klik angka, ubah, Enter/blur = autosave.
- * Semua region menulis barisnya sendiri.
+ * Sel angka bersifat read-only. Nominal hanya bisa diubah lewat tombol pensil
+ * di kolom "Aksi", yang membuka panel Edit Tarif. Semua region menulis
+ * barisnya sendiri.
  */
 
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -132,75 +133,23 @@ function Field({
   )
 }
 
-/** Sel angka gaya spreadsheet: klik -> edit -> Enter/blur autosave. */
-function SheetCell({
-  value,
-  onCommit,
-  title = '',
-}: {
-  value: number
-  onCommit: (n: number) => Promise<boolean>
-  title?: string
-}) {
-  const [editing, setEditing] = useState(false)
-  const [draft, setDraft] = useState(String(value))
-  const [pending, setPending] = useState(false)
-  const skipCommit = useRef(false)
-
-  const commit = async () => {
-    setEditing(false)
-    const cleaned = draft.replace(/[^\d]/g, '')
-    if (!cleaned) return
-    const n = Number(cleaned)
-    if (!Number.isFinite(n) || n === value) return
-    if (!window.confirm(`Ubah tarif dari Rp ${fmtNum(value)} menjadi Rp ${fmtNum(n)}?`)) return
-    setPending(true)
-    try {
-      await onCommit(n)
-    } finally {
-      setPending(false)
-    }
-  }
-
+/**
+ * Sel nominal tarif (read-only).
+ *
+ * Dulu sel ini bisa diedit langsung dengan klik. Sekarang pengeditan hanya
+ * lewat tombol pensil di kolom "Aksi" agar tidak ada perubahan nominal yang
+ * terpicu tanpa sengaja saat menggulir atau membaca tabel.
+ */
+function AmountCell({ value, title = '' }: { value: number; title?: string }) {
   return (
     <td
       title={title}
-      onClick={() => !editing && !pending && setEditing(true)}
-      className={`border border-slate-200 px-2 py-2 text-right text-[13px] tabular-nums ${
-        editing ? 'ring-2 ring-inset ring-blue-300' : 'cursor-cell hover:bg-amber-50/70'
-      } ${pending ? 'animate-pulse text-slate-400' : 'text-slate-700'}`}
+      className="border border-slate-200 px-2 py-2 text-right text-[13px] tabular-nums text-slate-700"
     >
-      {editing ? (
-        <input
-          autoFocus
-          value={draft}
-          inputMode="numeric"
-          onFocus={(e) => e.currentTarget.select()}
-          onChange={(e) => setDraft(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') {
-              e.preventDefault()
-              void commit()
-            } else if (e.key === 'Escape') {
-              skipCommit.current = true
-              setEditing(false)
-            }
-          }}
-          onBlur={() => {
-            if (skipCommit.current) {
-              skipCommit.current = false
-              return
-            }
-            void commit()
-          }}
-          className="w-full min-w-0 bg-transparent text-right text-[13px] font-medium outline-none"
-        />
-      ) : (
-        <span className="block">
-          <span className="mr-0.5 text-[11px] text-slate-400">Rp</span>
-          {fmtNum(value)}
-        </span>
-      )}
+      <span className="block">
+        <span className="mr-0.5 text-[11px] text-slate-400">Rp</span>
+        {fmtNum(value)}
+      </span>
     </td>
   )
 }
@@ -925,19 +874,16 @@ export function TariffTab({ serverState, showToast }: TariffTabProps) {
                                 </div>
                               </td>
                               <LockedInternalCell />
-                              <SheetCell
+                              <AmountCell
                                 value={cell.lokal}
-                                onCommit={(v) => commitCell(region, cell, 'lokal', v)}
                                 title="Tarif lokal jenis kendaraan ini"
                               />
-                              <SheetCell
+                              <AmountCell
                                 value={cell.muatan}
-                                onCommit={(v) => commitCell(region, cell, 'muatan', v)}
                                 title="Tarif region ini: kendaraan bermuatan"
                               />
-                              <SheetCell
+                              <AmountCell
                                 value={cell.kosong}
-                                onCommit={(v) => commitCell(region, cell, 'kosong', v)}
                                 title="Tarif region ini: kendaraan kosong"
                               />
                               <td className="border border-slate-200 px-2 py-1.5">

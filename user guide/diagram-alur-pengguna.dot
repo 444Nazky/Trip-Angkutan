@@ -8,41 +8,41 @@ digraph AlurPengguna {
     size="11.69,8.27!"
     bgcolor="#FFFFFF"
     fontname="Noto Sans"
-    nodesep=0.28
-    ranksep=0.42
+    nodesep=0.16
+    ranksep=1.35
     pad=0.22
     label="GAMBARAN UMUM ALUR APLIKASI TRIP ANGKUTAN"
     labelloc=t
-    fontsize=15
+    fontsize=24
     fontcolor="#0F172A"
   ]
 
-  node [fontname="Noto Sans" fontsize=9 shape=box style="rounded,filled" penwidth=1.3]
+  node [fontname="Noto Sans" fontsize=17 height=1.0 shape=box style="rounded,filled" penwidth=1.3]
   edge [fontname="Noto Sans" fontsize=8 fontcolor="#334155" color="#64748B" penwidth=1.3 arrowsize=0.7]
 
   start [label="MULAI\nPetugas di Beranda" shape=ellipse fillcolor="#E2E8F0" color="#475569"]
-  m1 [label="Mulai trip baru" fillcolor="#DBEAFE" color="#2563EB"]
+  m1 [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="15" COLOR="#2563EB" BGCOLOR="#DBEAFE"><TR><TD><IMG SRC="diagram-icons/phone-blue.png"/></TD><TD ALIGN="LEFT"><FONT FACE="Noto Sans" POINT-SIZE="17">Mulai trip baru</FONT></TD></TR></TABLE>> shape=plain]
   d1 [label="Kondisi trip?" shape=diamond fillcolor="#FEF3C7" color="#D97706"]
 
   m2 [label="Ponton kosong\nPilih rute" fillcolor="#D1FAE5" color="#059669"]
   m4 [label="Ponton dengan muatan\nPilih rute" fillcolor="#D1FAE5" color="#059669"]
 
-  m3 [label="Ambil foto bukti ponton kosong\ndan swafoto petugas" fillcolor="#D1FAE5" color="#059669"]
-  m5 [label="Isi formulir kendaraan\nfoto, plat, kategori, jenis" fillcolor="#D1FAE5" color="#059669"]
+  m3 [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="15" COLOR="#059669" BGCOLOR="#D1FAE5"><TR><TD><IMG SRC="diagram-icons/camera-green.png"/></TD><TD ALIGN="LEFT"><FONT FACE="Noto Sans" POINT-SIZE="17">Ambil foto bukti ponton kosong<BR/>dan swafoto petugas</FONT></TD></TR></TABLE>> shape=plain]
+  m5 [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="15" COLOR="#059669" BGCOLOR="#D1FAE5"><TR><TD><IMG SRC="diagram-icons/note-green.png"/></TD><TD ALIGN="LEFT"><FONT FACE="Noto Sans" POINT-SIZE="17">Isi formulir kendaraan<BR/>foto, plat, kategori, jenis</FONT></TD></TR></TABLE>> shape=plain]
   d2 [label="Ada kendaraan\nlain?" shape=diamond fillcolor="#FEF3C7" color="#D97706"]
   m6 [label="Isi formulir\nkendaraan baru" fillcolor="#D1FAE5" color="#059669"]
 
   m7 [label="Halaman ringkasan trip" fillcolor="#DBEAFE" color="#2563EB"]
-  m8 [label="Ambil foto bukti trip\ndan swafoto petugas" fillcolor="#DBEAFE" color="#2563EB"]
-  m9 [label="Simpan trip\nData tersimpan di HP" fillcolor="#DBEAFE" color="#2563EB"]
+  m8 [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="15" COLOR="#2563EB" BGCOLOR="#DBEAFE"><TR><TD><IMG SRC="diagram-icons/camera-blue.png"/></TD><TD ALIGN="LEFT"><FONT FACE="Noto Sans" POINT-SIZE="17">Ambil foto bukti trip<BR/>dan swafoto petugas</FONT></TD></TR></TABLE>> shape=plain]
+  m9 [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="15" COLOR="#2563EB" BGCOLOR="#DBEAFE"><TR><TD><IMG SRC="diagram-icons/check-blue.png"/></TD><TD ALIGN="LEFT"><FONT FACE="Noto Sans" POINT-SIZE="17">Simpan trip<BR/>Data tersimpan di HP</FONT></TD></TR></TABLE>> shape=plain]
   d3 [label="Sinkron?" shape=diamond fillcolor="#FEF3C7" color="#D97706"]
-  m10 [label="Trip tetap di HP\nstatus menunggu" fillcolor="#F1F5F9" color="#64748B"]
+  m10 [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="15" COLOR="#64748B" BGCOLOR="#F1F5F9"><TR><TD><IMG SRC="diagram-icons/clock-slate.png"/></TD><TD ALIGN="LEFT"><FONT FACE="Noto Sans" POINT-SIZE="17">Trip tetap di HP<BR/>status menunggu</FONT></TD></TR></TABLE>> shape=plain]
 
   m11 [label="Kirim trip ke dashboard" fillcolor="#D1FAE5" color="#059669"]
-  a1 [label="Trip tampil di dashboard\nbersama laporan" fillcolor="#EDE9FE" color="#7C3AED"]
-  a2 [label="Admin melihat rekap\ndan rincian trip" fillcolor="#EDE9FE" color="#7C3AED"]
-  a3 [label="Ekspor laporan ke Excel" fillcolor="#EDE9FE" color="#7C3AED"]
-  end [label="SELESAI" shape=ellipse fillcolor="#E2E8F0" color="#475569"]
+  a1 [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="15" COLOR="#7C3AED" BGCOLOR="#EDE9FE"><TR><TD><IMG SRC="diagram-icons/note-purple.png"/></TD><TD ALIGN="LEFT"><FONT FACE="Noto Sans" POINT-SIZE="17">Trip tercatat<BR/>di dashboard bersama laporan</FONT></TD></TR></TABLE>> shape=plain]
+  a2 [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="15" COLOR="#7C3AED" BGCOLOR="#EDE9FE"><TR><TD><IMG SRC="diagram-icons/chart-purple.png"/></TD><TD ALIGN="LEFT"><FONT FACE="Noto Sans" POINT-SIZE="17">Admin melihat rekap<BR/>dan rincian trip</FONT></TD></TR></TABLE>> shape=plain]
+  a3 [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="15" COLOR="#7C3AED" BGCOLOR="#EDE9FE"><TR><TD><IMG SRC="diagram-icons/file-purple.png"/></TD><TD ALIGN="LEFT"><FONT FACE="Noto Sans" POINT-SIZE="17">Ekspor laporan ke Excel</FONT></TD></TR></TABLE>> shape=plain]
+  end [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="15" COLOR="#475569" BGCOLOR="#E2E8F0"><TR><TD><IMG SRC="diagram-icons/check-slate.png"/></TD><TD ALIGN="LEFT"><FONT FACE="Noto Sans" POINT-SIZE="17">SELESAI</FONT></TD></TR></TABLE>> shape=plain]
 
   start -> m1 [constraint=false]
   m1 -> d1 [constraint=false]
@@ -52,17 +52,17 @@ digraph AlurPengguna {
   m2 -> m3
   m4 -> m5 [constraint=false]
   m5 -> d2
-  d2 -> m6 [label="Ya" constraint=false]
-  m6 -> m5 [label="ulangi" style=dashed constraint=false]
-  d2 -> m7 [label="Tidak" constraint=false]
+  d2 -> m6 [label="Ya" labeldistance=3 labelangle=-45 constraint=false]
+  m6 -> m5 [label="ulangi" labeldistance=3 labelangle=-35 style=dashed constraint=false]
+  d2 -> m7 [label="Tidak" labeldistance=3 labelangle=25 constraint=false]
   m3 -> m7
 
-  m7 -> m8 [constraint=false]
+  m7 -> m8
   m8 -> m9 [constraint=false]
   m9 -> d3 [constraint=false]
-  d3 -> m10 [label="Belum"]
-  m10 -> d3 [label="cek lagi" style=dashed constraint=false]
-  d3 -> m11 [label="Ya"]
+  d3 -> m10 [label="Belum" labeldistance=3 labelangle=-40]
+  m10 -> d3 [label="cek lagi" labeldistance=3 labelangle=35 style=dashed constraint=false]
+  d3 -> m11 [label="Ya" labeldistance=3 labelangle=40]
 
   m11 -> a1 [label="trip terkirim" color="#7C3AED" fontcolor="#6D28D9" constraint=false]
   a1 -> a2
