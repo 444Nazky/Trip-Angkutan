@@ -282,7 +282,7 @@ describe('ReportsTab (render harness)', () => {
     expect(sources.some(s => s.includes('swafoto-ponton.jpg'))).toBe(true)
 
     const body = container.textContent ?? ''
-    expect(body).toContain('3 foto bukti & dokumentasi')
+    expect(body).toContain('3 foto & dokumentasi')
   })
 
   it('menampilkan strip thumbnail seluruh foto (swafoto, bukti trip, kendaraan)', async () => {

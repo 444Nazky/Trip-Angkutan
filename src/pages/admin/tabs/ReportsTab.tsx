@@ -166,7 +166,7 @@ function buildDateGroups(trips: ReportTrip[]): DateGroup[] {
             pontonTrips,
             photoCount: photos,
             summary: pontonTrips.length > 0
-              ? `${pontonTrips.length} trip · ${photos} foto bukti & dokumentasi`
+              ? `${pontonTrips.length} trip · ${photos} foto & dokumentasi`
               : '',
           }
         }
@@ -417,7 +417,7 @@ export function ReportsTab({ onServerTripsChange, revealed, onToggleReveal, base
     ...(trip.proof_photo ? [{
       id: `proof-${trip.id}`,
       url: trip.proof_photo,
-      caption: `${trip.no_trip} - Foto bukti ponton kosong`,
+      caption: `${trip.no_trip} - Foto ponton secara keseluruhan`,
     }] : []),
     ...(trip.foto_kosong_path ? [{
       id: `trip-${trip.id}`,
@@ -651,7 +651,7 @@ export function ReportsTab({ onServerTripsChange, revealed, onToggleReveal, base
                       ...(t.foto_kosong_path ? [{
                         id: `trip-${t.id}`,
                         url: t.foto_kosong_path,
-                        caption: `${t.no_trip} - Bukti trip`,
+                        caption: `${t.no_trip} - Foto dokumentasi trip`,
                       }] : []),
                       ...(t.selfie_photo ? [{
                         id: `selfie-${t.id}`,
@@ -661,7 +661,7 @@ export function ReportsTab({ onServerTripsChange, revealed, onToggleReveal, base
                       ...(t.proof_photo ? [{
                         id: `proof-${t.id}`,
                         url: t.proof_photo,
-                        caption: `${t.no_trip} - Foto bukti muatan`,
+                        caption: `${t.no_trip} - Foto ponton secara keseluruhan`,
                       }] : []),
                       ...t.vehicles.filter(v => v.foto_path).map(v => ({
                         id: `vehicle-${v.id}`,
@@ -774,7 +774,7 @@ export function ReportsTab({ onServerTripsChange, revealed, onToggleReveal, base
                                 }}
                                 className="inline-flex items-center gap-1 rounded border border-[var(--admin-border)] bg-[var(--admin-surface)] px-2 py-0.5 text-[10px] font-bold text-[var(--admin-text-muted)] hover:bg-[var(--admin-surface-hover)]"
                               >
-                                <Camera size={11} /> Lihat {gol.photoCount} foto bukti & dokumentasi
+                                <Camera size={11} /> Lihat {gol.photoCount} foto & dokumentasi
                               </button>
                             )
                           ) : gol.summary && (
@@ -860,12 +860,12 @@ export function ReportsTab({ onServerTripsChange, revealed, onToggleReveal, base
                               ...(trip.proof_photo ? [{
                                 id: `proof-${trip.id}`,
                                 url: trip.proof_photo,
-                                caption: `${trip.no_trip} - Foto bukti muatan`,
+                                caption: `${trip.no_trip} - Foto ponton secara keseluruhan`,
                               }] : []),
                               ...(trip.foto_kosong_path ? [{
                                 id: `trip-${trip.id}`,
                                 url: trip.foto_kosong_path,
-                                caption: `${trip.no_trip} - Bukti trip`,
+                                caption: `${trip.no_trip} - Foto dokumentasi trip`,
                               }] : []),
                             ]
                             if (thumbs.length === 0) {

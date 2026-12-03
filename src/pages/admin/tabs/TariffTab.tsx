@@ -225,6 +225,8 @@ export function TariffTab({ serverState, showToast }: TariffTabProps) {
   const knownRegionIds = useRef<Set<string>>(new Set())
   const [filterRegion, setFilterRegion] = useState('')
   const [filterType, setFilterType] = useState('')
+  /** Pencarian bebas: nama/kode region atau nama jenis kendaraan. */
+  const [search, setSearch] = useState('')
   const [form, setForm] = useState<TariffForm>(EMPTY_FORM)
   /** Master jenis kendaraan (dari database). */
   const [vehicleTypes, setVehicleTypes] = useState<VehicleType[]>([])
@@ -354,20 +356,26 @@ export function TariffTab({ serverState, showToast }: TariffTabProps) {
     [allTypes],
   )
 
-  /** Tabel yang terlihat setelah filter region/jenis. */
-  const visibleGroups = useMemo(
-    () =>
-      orderedRegions
-        .filter((r) => !filterRegion || r.id === filterRegion)
-        .map((region) => ({
+  /** Tabel yang terlihat setelah filter region/jenis dan pencarian. */
+  const visibleGroups = useMemo(() => {
+    const q = search.trim().toLowerCase()
+    const has = (s: string | null | undefined) => String(s ?? '').toLowerCase().includes(q)
+    return orderedRegions
+      .filter((r) => !filterRegion || r.id === filterRegion)
+      // Region ikut tampil bila namanya cocok, atau salah satu jenisnya cocok.
+      .filter((r) => !q || has(r.name) || has(r.code) || cellsFor(r).some((c) => has(c.type)))
+      .map((region) => {
+        const regionHit = !q || has(region.name) || has(region.code)
+        return {
           region,
           cells: cellsFor(region).filter(
-            (c) => !filterType || normalizeType(c.type) === filterType,
+            (c) => (!filterType || normalizeType(c.type) === filterType)
+              && (regionHit || !q || has(c.type)),
           ),
-        }))
-        .filter((g) => g.cells.length > 0),
-    [orderedRegions, cellsFor, filterRegion, filterType],
-  )
+        }
+      })
+      .filter((g) => g.cells.length > 0)
+  }, [orderedRegions, cellsFor, filterRegion, filterType, search])
 
   /** Pilih region awal + buka semua accordion region secara default. */
   useEffect(() => {
@@ -690,6 +698,19 @@ export function TariffTab({ serverState, showToast }: TariffTabProps) {
 
       {/* Filter */}
       <div className="rounded-2xl border border-slate-200 bg-white p-3 shadow-sm">
+        <div className="relative mb-3">
+          <Search
+            size={14}
+            className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
+          />
+          <input
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Cari region atau jenis kendaraan…"
+            aria-label="Cari tarif"
+            className={`${INPUT_CLS} pl-9`}
+          />
+        </div>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_auto]">
           <Field label="Region">
             <select
@@ -713,6 +734,7 @@ export function TariffTab({ serverState, showToast }: TariffTabProps) {
               onClick={() => {
                 setFilterRegion('')
                 setFilterType('')
+                setSearch('')
               }}
               className={`${BTN_PRIMARY} h-[38px] w-full lg:w-auto`}
             >
