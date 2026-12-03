@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import { Camera, ChevronRight, ExternalLink, Eye, EyeOff, Table2, Calendar } from 'lucide-react'
 import { fetchTrips, fetchTripReports, fetchReportFilters, fetchTripCancellations, formatReportDateTime, dayKeyWib, vehicleUnitLabel, reportGolongan, tarifSourceLabel, type BackendTrip, type ReportTrip, type ReportFilters, type TripCancellation, type ReportDermagaOption, type ReportRouteOption } from '../../../services/trips'
 import { CurrencyDisplay } from '../components/CurrencyDisplay'
+import { ReportFilterBar } from '../components/ReportFilterBar'
 import { PhotoViewer, resolvePhotoUrl } from '../components/PhotoViewer'
 import { fetchGeofenceRules, type GeofenceRule } from '../../../services/geofences'
 import { ensureAdminSession, SESSION_READY_EVENT } from '../../../services/auth'
@@ -374,22 +375,10 @@ export function ReportsTab({ onServerTripsChange, revealed, onToggleReveal, base
     // penambahan dependency tidak memicu fetch ulang saat filter berubah.
   }, [reportState, loadReports, onServerTripsChange])
 
-  const applyReportFilter = (patch: Partial<ReportFilters>) => {
-    let next = { ...pendingFilters, ...patch }
-    const today = dayKeyWib(new Date().toISOString())
-    if (next.startDate && !next.endDate) next = { ...next, endDate: today }
-    if (next.endDate && !next.startDate) next = { ...next, startDate: '1970-01-01' }
-    setPendingFilters(next)
-    // Data TIDAK dimuat di sini — tunggu tombol Terapkan.
-  }
-
   // Jenis kendaraan: ambil dari master vehicle_types (semua pilihan sah),
   // bukan dari trip yang sudah terkirim. Fallback ke opsi server bila master
   // gagal dimuat.
   const jenisOptions = vehicleTypeNames.length > 0 ? vehicleTypeNames : filterOptions.vehicleTypes
-  const golonganOptions = filterOptions.golongan
-  const dermagaOptions = filterOptions.dermagas
-  const routeOptions = filterOptions.routes
 
   const totalTrip = reportTrips.length
   const totalUnit = reportTrips.reduce((s, t) => s + (t.vehicle_count || 0), 0)
@@ -515,51 +504,14 @@ export function ReportsTab({ onServerTripsChange, revealed, onToggleReveal, base
         </div>
       </div>
 
-      <div className="bg-[var(--admin-surface)] rounded-2xl p-4 border border-[var(--admin-border)] shadow-[var(--admin-shadow-card)] flex flex-wrap items-end gap-4">
-        <div><label className="text-[11px] font-bold text-[var(--admin-text-muted)] block mb-1.5">Dermaga</label>
-          <select value={pendingFilters.dermagaId || ''} onChange={e => applyReportFilter({ dermagaId: e.target.value || undefined })}
-            className="border border-[var(--admin-border)] rounded-xl px-3 py-2 text-sm min-w-[150px] bg-[var(--admin-surface)] text-[var(--admin-text-soft)]">
-            <option value="">Semua</option>
-            {dermagaOptions.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}
-          </select></div>
-        <div><label className="text-[11px] font-bold text-[var(--admin-text-muted)] block mb-1.5">Rute</label>
-          <select value={pendingFilters.routeId || ''} onChange={e => applyReportFilter({ routeId: e.target.value || undefined })}
-            className="border border-[var(--admin-border)] rounded-xl px-3 py-2 text-sm min-w-[210px] bg-[var(--admin-surface)] text-[var(--admin-text-soft)]">
-            <option value="">Semua</option>
-            {routeOptions.map(r => (
-              <option key={r.id} value={r.id}>
-                {r.name || `${r.route_from} → ${r.route_to}`}{r.dermaga_name ? ` · ${r.dermaga_name}` : ''}
-              </option>
-            ))}
-          </select></div>
-        <div><label className="text-[11px] font-bold text-[var(--admin-text-muted)] block mb-1.5">Jenis</label>
-          <select value={pendingFilters.vehicleType || ''} onChange={e => applyReportFilter({ vehicleType: e.target.value || undefined })}
-            className="border border-[var(--admin-border)] rounded-xl px-3 py-2 text-sm min-w-[150px] bg-[var(--admin-surface)] text-[var(--admin-text-soft)]">
-            <option value="">Semua</option>
-            {jenisOptions.map(j => <option key={j} value={j}>{j}</option>)}
-          </select></div>
-        <div><label className="text-[11px] font-bold text-[var(--admin-text-muted)] block mb-1.5">Golongan</label>
-          <select value={pendingFilters.golongan || ''} onChange={e => applyReportFilter({ golongan: e.target.value || undefined })}
-            className="border border-[var(--admin-border)] rounded-xl px-3 py-2 text-sm min-w-[140px] bg-[var(--admin-surface)] text-[var(--admin-text-soft)]">
-            <option value="">Semua</option>
-            {golonganOptions.map(g => <option key={g} value={g}>{g}</option>)}
-          </select></div>
-        <div><label className="text-[11px] font-bold text-[var(--admin-text-muted)] block mb-1.5">Tanggal</label>
-          <div className="flex items-center gap-2">
-            <input type="date" aria-label="Tanggal mulai" value={pendingFilters.startDate || ''} onChange={e => applyReportFilter({ startDate: e.target.value || undefined })}
-              className="border border-[var(--admin-border)] rounded-xl px-3 py-2 text-sm bg-[var(--admin-surface)] text-[var(--admin-text-soft)]" />
-            <span className="text-[11px] text-[var(--admin-text-faint)]">s/d</span>
-            <input type="date" aria-label="Tanggal akhir" value={pendingFilters.endDate || ''} onChange={e => applyReportFilter({ endDate: e.target.value || undefined })}
-              className="border border-[var(--admin-border)] rounded-xl px-3 py-2 text-sm bg-[var(--admin-surface)] text-[var(--admin-text-soft)]" />
-          </div></div>
-        <button
-          onClick={() => { setReportFilters(pendingFilters); void loadReports(pendingFilters) }}
-          disabled={reportState === 'loading'}
-          className="rounded-xl bg-[var(--admin-accent)] px-5 py-2.5 text-sm font-bold text-[var(--admin-accent-contrast)] hover:bg-[var(--admin-accent-hover)] disabled:opacity-50"
-        >
-          Terapkan
-        </button>
-      </div>
+      <ReportFilterBar
+        value={pendingFilters}
+        options={filterOptions}
+        jenisOptions={jenisOptions}
+        onChange={patch => setPendingFilters(prev => ({ ...prev, ...patch }))}
+        onApply={() => { setReportFilters(pendingFilters); void loadReports(pendingFilters) }}
+        applying={reportState === 'loading'}
+      />
 
       {reportState === 'ready' && (
         <div className="grid grid-cols-2 xl:grid-cols-4 gap-4">

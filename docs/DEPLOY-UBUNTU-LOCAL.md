@@ -142,6 +142,36 @@ docker logs trip-api | tail    # tidak boleh ada "PERINGATAN: JWT_SECRET kosong"
    `.dockerignore` sudah mengecualikannya.
 6. **Jangan menambah alias `192.168.1.123` di `blackarch`** - alamat itu
    milik `ubuntu.local`; duplikat IP bikin `.123` tidak terjangkau.
+7. **Deploy web menimpa `index.html` dashboard admin dengan versi mobile**
+   (kejadian 3 Des 2026). Container `trip-web` punya **dua** server block:
+
+   | Port | Root nginx | Isi yang benar |
+   |------|-----------|----------------|
+   | `8000` | `/srv/admin` | aset build + `index.html` dari `www/admin/index.html` (`<html ... data-admin>`) |
+   | `5173` | `/srv/mobile` | aset build + `index.html` dari `www/index.html` (aplikasi petugas) |
+   | `80` (tidak dipetakan) | `/usr/share/nginx/html` | sama seperti mobile |
+
+   Kalau seluruh `www/` disalin ke `/srv/admin`, `www/index.html` menimpa
+   `index.html` admin, sehingga `http://192.168.1.123:8000/` menampilkan
+   **halaman login petugas** ("Masukkan ID Petugas dan PIN") — bukan dashboard
+   admin. Dashboard admin memang tanpa halaman login (auto-login).
+
+   Cara deploy yang benar:
+   ```bash
+   tar czf /tmp/web.tgz   -C www .            # aset + index mobile
+   tar czf /tmp/admin.tgz -C www/admin index.html  # index dashboard admin
+   # ekstrak web.tgz ke /srv/mobile, /srv/admin, /usr/share/nginx/html,
+   # lalu timpa index root admin:
+   tar xzf /tmp/admin.tgz -C /srv/admin
+   ```
+
+   Cek cepat setelah deploy:
+   ```bash
+   curl -s http://192.168.1.123:8000/ | grep -o 'data-admin'   # harus ada
+   curl -s http://192.168.1.123:5173/ | grep -c 'data-admin'   # harus 0
+   ```
+   Kalau `:8000` tidak memuat `data-admin`, `main.tsx` merender `App`
+   (mobile) sehingga muncul halaman login petugas.
 
 ## Kalau `ubuntu.local` memang tidak mau dipakai
 

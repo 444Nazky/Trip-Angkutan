@@ -1,9 +1,15 @@
 /**
  * Render harness — tab "Master Tarif" (TariffTab).
  *
- * Fokus test ini: accordion tabel tarif per region harus **terbuka secara
- * default** saat halaman dimuat (tidak perlu klik "Tampilkan" satu per satu),
- * dan tombol toggle tetap bisa dipakai untuk menutup/membuka lagi.
+ * Fokus test ini:
+ *   1. accordion tabel tarif per region harus **terbuka secara default** saat
+ *      halaman dimuat (tidak perlu klik "Tampilkan" satu per satu),
+ *   2. sel nominal bersifat read-only — mengubah nominal hanya lewat tombol
+ *      pensil di kolom "Aksi", bukan dengan mengklik angka,
+ *   3. tombol hapus benar-benar mengeluarkan jenis kendaraan dari region
+ *      (bukan hanya menampilkannya lagi dengan Rp 0),
+ *   4. region tanpa baris tersimpan menampilkan keterangan, bukan daftar jenis
+ *      bernominal Rp 0.
  *
  * Tidak ada panggilan jaringan sungguhan: service `services/tariffs` dimock.
  */
@@ -12,11 +18,11 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import React, { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { TariffTab } from './TariffTab'
-import { fetchRegionTariffs } from '../../../services/tariffs'
+import { deleteRegionTariffRow, fetchRegionTariffs } from '../../../services/tariffs'
 import { fetchVehicleTypes } from '../../../services/vehicleTypes'
 
 const regionRows = vi.hoisted(() => ({
-  list: [] as unknown[],
+  list: [] as any[],
 }))
 
 /**
@@ -47,6 +53,20 @@ vi.mock('../../../services/tariffs', async (importOriginal) => {
   return {
     ...actual,
     fetchRegionTariffs: vi.fn(async () => (regionRows.list as any[]).map((r) => ({ ...r }))),
+    // Hapus baris tarif: hilangkan jenis dari region di "database" palsu ini,
+    // persis seperti endpoint DELETE /region-tariffs/:id/rows/:type.
+    deleteRegionTariffRow: vi.fn(async (regionId: string, vehicleType: string) => {
+      regionRows.list = regionRows.list.map((r) => {
+        if (String(r.id) !== String(regionId)) return r
+        return {
+          ...r,
+          rows: (r.rows ?? []).filter(
+            (o: any) => String(o.vehicleType).toLowerCase() !== vehicleType.toLowerCase(),
+          ),
+        }
+      })
+      return { ok: true }
+    }),
   }
 })
 
@@ -61,7 +81,10 @@ const REGION_BADAU = {
   lokal_active: 1,
   eksternal_tariff: null,
   eksternal_active: null,
-  rows: [],
+  rows: [
+    { vehicleType: 'Truk Besar', lokalTariff: 15000, muatanTariff: 50000, kosongTariff: 50000, isActive: 1 },
+    { vehicleType: 'Motor', lokalTariff: 15000, muatanTariff: 50000, kosongTariff: 50000, isActive: 1 },
+  ],
 }
 
 const REGION_BELITUNG = {
@@ -72,13 +95,25 @@ const REGION_BELITUNG = {
   lokal_active: null,
   eksternal_tariff: null,
   eksternal_active: null,
-  rows: [
-    { vehicleType: 'motor', muatanTariff: 45000, kosongTariff: 40000 },
-  ],
+  // Ejaan huruf kecil: baris lama di database.
+  rows: [{ vehicleType: 'motor', lokalTariff: 0, muatanTariff: 45000, kosongTariff: 40000, isActive: 1 }],
 }
 
-/** Jumlah baris tarif yang tampil = 5 jenis dari master database. */
-const TYPES_PER_REGION = MASTER_TYPES.length
+/** Region yang belum punya satu pun baris tarif. */
+const REGION_SEJIRAM = {
+  id: 'r-sejiram',
+  name: 'Sejiram',
+  code: 'SJR',
+  lokal_tariff: 0,
+  lokal_active: 0,
+  eksternal_tariff: null,
+  eksternal_active: null,
+  rows: [],
+}
+
+/** Total baris tarif yang tampil = jumlah baris tersimpan di semua region. */
+const ROWS_TOTAL =
+  REGION_BADAU.rows.length + REGION_BELITUNG.rows.length + REGION_SEJIRAM.rows.length
 
 describe('TariffTab (accordion per region)', () => {
   let container: HTMLDivElement
@@ -86,7 +121,11 @@ describe('TariffTab (accordion per region)', () => {
 
   beforeEach(() => {
     vi.clearAllMocks()
-    regionRows.list = [{ ...REGION_BADAU }, { ...REGION_BELITUNG }]
+    regionRows.list = [
+      { ...REGION_BADAU, rows: REGION_BADAU.rows.map((r) => ({ ...r })) },
+      { ...REGION_BELITUNG, rows: REGION_BELITUNG.rows.map((r) => ({ ...r })) },
+      { ...REGION_SEJIRAM, rows: [] },
+    ]
 
     container = document.createElement('div')
     document.body.appendChild(container)
@@ -127,6 +166,13 @@ describe('TariffTab (accordion per region)', () => {
     ) as HTMLTableRowElement[]
   }
 
+  /** Baris tarif untuk satu jenis kendaraan. */
+  function tariffRowForType(label: string): HTMLTableRowElement | undefined {
+    return tariffRows().find((tr) =>
+      (tr.querySelector('td')?.textContent ?? '').includes(label),
+    )
+  }
+
   async function click(el: HTMLElement | undefined) {
     expect(el).toBeTruthy()
     await act(async () => {
@@ -140,48 +186,98 @@ describe('TariffTab (accordion per region)', () => {
 
     expect(fetchRegionTariffs).toHaveBeenCalled()
     const body = container.textContent ?? ''
-    // Kedua region terlihat sebagai header accordion.
     expect(body).toContain('Region Badau')
     expect(body).toContain('Region Belitung')
 
-    // Semua region menampilkan 5 jenis kendaraan -> 10 baris. Kalau accordion
-    // masih tertutup, baris ini 0.
-    expect(tariffRows().length).toBe(2 * TYPES_PER_REGION)
+    // Baris tarif yang tampil = baris yang tersimpan (2 + 1 + 0).
+    expect(tariffRows().length).toBe(ROWS_TOTAL)
 
-    // Kedua region berlabel "Sembunyikan" -> keduanya dalam kondisi TERBUKA.
     expect(regionHeader('Badau')?.textContent).toContain('Sembunyikan')
     expect(regionHeader('Belitung')?.textContent).toContain('Sembunyikan')
   })
 
-  it('region tanpa baris tampil Rp 0, yang punya baris memakai nominalnya', async () => {
+  it('menampilkan nominal dari baris yang tersimpan saja', async () => {
     await renderTab()
     const text = container.textContent ?? ''
+    expect(text).toContain('50.000')
     expect(text).toContain('45.000')
     expect(text).toContain('40.000')
-    // Badau belum punya baris tarif -> sel kolom eksternal Rp 0.
-    expect(text).toContain('Rp0')
+    // Jenis master yang tidak punya baris di region mana pun tidak dirender
+    // sebagai baris tarif bernominal Rp 0.
+    expect(tariffRowForType('Mobil')).toBeUndefined()
+    expect(tariffRowForType('Truk Kecil')).toBeUndefined()
+  })
+
+  it('region tanpa baris tersimpan menampilkan keterangan untuk menambah', async () => {
+    await renderTab()
+    expect(regionHeader('Sejiram')?.textContent).toContain('0 jenis kendaraan')
+    expect(container.textContent ?? '').toContain('Belum ada jenis kendaraan di region ini')
   })
 
   it('tombol toggle tetap bisa menutup region (collapse)', async () => {
     await renderTab()
-    expect(tariffRows().length).toBe(2 * TYPES_PER_REGION)
+    expect(tariffRows().length).toBe(ROWS_TOTAL)
 
     // Klik header region -> accordion-nya menutup.
     await click(regionHeader('Belitung'))
-    expect(tariffRows().length).toBe(TYPES_PER_REGION)
+    expect(tariffRows().length).toBe(ROWS_TOTAL - REGION_BELITUNG.rows.length)
 
     // Klik lagi -> terbuka kembali.
     await click(regionHeader('Belitung'))
-    expect(tariffRows().length).toBe(2 * TYPES_PER_REGION)
+    expect(tariffRows().length).toBe(ROWS_TOTAL)
   })
 
   it('menutup hanya region yang diklik, region lain tetap terbuka', async () => {
     await renderTab()
 
     await click(regionHeader('Badau'))
-    expect(tariffRows().length).toBe(TYPES_PER_REGION)
-    // Region yang tidak diklik tetap terbuka.
+    expect(tariffRows().length).toBe(ROWS_TOTAL - REGION_BADAU.rows.length)
     expect(regionHeader('Belitung')?.textContent).toContain('Sembunyikan')
+  })
+
+  it('sel nominal read-only: klik angka tidak membuka input edit', async () => {
+    await renderTab()
+
+    // Tidak ada input di dalam tabel (semua nominal hanya dibaca).
+    expect(container.querySelectorAll('tbody input').length).toBe(0)
+
+    // Klik sel kolom Lokal pada baris pertama: tetap tidak ada input.
+    const cell = tariffRows()[0]?.querySelectorAll('td')[2] as HTMLElement | undefined
+    await click(cell)
+    expect(container.querySelectorAll('tbody input').length).toBe(0)
+  })
+
+  it('tombol hapus aktif untuk setiap baris yang tampil', async () => {
+    await renderTab()
+
+    const deleteButtons = Array.from(
+      container.querySelectorAll('[title="Hapus tarif kendaraan ini"]'),
+    ) as HTMLButtonElement[]
+    expect(deleteButtons.length).toBe(ROWS_TOTAL)
+    expect(deleteButtons.every((b) => !b.disabled)).toBe(true)
+  })
+
+  it('hapus kendaraan benar-benar mengeluarkannya dari region (bukan Rp 0)', async () => {
+    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(true)
+    try {
+      await renderTab()
+      expect(tariffRowForType('Truk Besar')).toBeTruthy()
+
+      const row = tariffRowForType('Truk Besar')!
+      const button = row.querySelector('[title="Hapus tarif kendaraan ini"]') as HTMLButtonElement
+      await click(button)
+
+      // Server dipanggil dengan region + jenis yang benar.
+      expect(deleteRegionTariffRow).toHaveBeenCalledWith(REGION_BADAU.id, 'Truk Besar')
+
+      // Baris itu hilang dari tabel - tidak muncul lagi sebagai Rp 0.
+      expect(tariffRowForType('Truk Besar')).toBeUndefined()
+      expect(tariffRows().length).toBe(ROWS_TOTAL - 1)
+      // Jenis lain di region yang sama tidak ikut terhapus.
+      expect(tariffRowForType('Motor')).toBeTruthy()
+    } finally {
+      confirmSpy.mockRestore()
+    }
   })
 
   it('form tambah tarif punya pilihan "Semua Region"', async () => {
@@ -219,23 +315,5 @@ describe('TariffTab (accordion per region)', () => {
     expect(fetchVehicleTypes).toHaveBeenCalled()
     const body = container.textContent ?? ''
     for (const t of MASTER_TYPES) expect(body).toContain(t.name)
-  })
-
-  it('tombol hapus hanya aktif untuk baris tarif yang sudah tersimpan', async () => {
-    await renderTab()
-
-    const deleteButtons = Array.from(
-      container.querySelectorAll('[title="Hapus tarif kendaraan ini"]'),
-    ) as HTMLButtonElement[]
-    // Hanya baris "motor" di region Belitung yang punya baris tersimpan.
-    expect(deleteButtons.length).toBe(1)
-    expect(deleteButtons[0].disabled).toBe(false)
-
-    // Baris tanpa baris tersimpan tidak punya tombol hapus aktif.
-    const disabled = Array.from(
-      container.querySelectorAll('[title="Belum ada baris tarif untuk dihapus"]'),
-    ) as HTMLButtonElement[]
-    expect(disabled.length).toBe(2 * TYPES_PER_REGION - 1)
-    expect(disabled.every((b) => b.disabled)).toBe(true)
   })
 })

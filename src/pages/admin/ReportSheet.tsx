@@ -1,6 +1,6 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { Calendar, Download, ExternalLink, Image as ImageIcon, MapPin, RefreshCw, Search, Table2, X } from 'lucide-react'
+import { Calendar, Download, ExternalLink, Image as ImageIcon, MapPin, RefreshCw, Table2, X } from 'lucide-react'
 import { ensureAdminSession } from '../../services/auth'
 import {
   fetchTripReports,
@@ -13,7 +13,6 @@ import {
   reportRentang,
   reportGolongan,
   tarifSourceLabel,
-  OPERATIONAL_CATEGORIES,
   type ReportTrip,
   type ReportVehicle,
   type ReportFilters,
@@ -22,6 +21,7 @@ import {
 import { downloadXlsx } from '../../services/xlsx'
 import { environment } from '../../environments/environment'
 import { resolvePhotoUrl } from './components/PhotoViewer'
+import { ReportFilterBar } from './components/ReportFilterBar'
 import { fetchGeofenceRules, type GeofenceRule } from '../../services/geofences'
 import { locationDistanceText, nearestGeofence } from '../../services/locationDistance'
 
@@ -138,11 +138,6 @@ const COLUMNS = [
   { key: 'lokasi', label: 'Lokasi' },
 ] as const
 
-const STATUS_MUATAN = [
-  { value: '', label: 'Semua' },
-  { value: 'ada', label: 'Ada Muatan' },
-  { value: 'tanpa', label: 'Tanpa Muatan' },
-]
 
 // Durasi operasional: dari rute dipilih sampai petugas menekan Kirim Trip.
 // Tidak memakai created_at karena itu waktu server menerima antrean sinkron.
@@ -189,8 +184,9 @@ type DateGroup = {
 export default function ReportSheet() {
   const [rows, setRows] = useState<ReportTrip[]>([])
   const [filters, setFilters] = useState<ReportFilters>({})
+  /** Draft di bar filter: baru berlaku setelah tombol Terapkan ditekan. */
+  const [draftFilters, setDraftFilters] = useState<ReportFilters>({})
   const [options, setOptions] = useState<ReportFilterOptions>({ golongan: [], vehicleTypes: [] })
-  const [searchText, setSearchText] = useState('')
 
   const [geoRules, setGeoRules] = useState<GeofenceRule[]>([])
   const [state, setState] = useState<LoadState>('loading')
@@ -240,18 +236,6 @@ export default function ReportSheet() {
     }
   }, [filters, load])
 
-  // Pencarian diketik dengan jeda agar tidak membebani server tiap ketikan.
-  useEffect(() => {
-    const term = searchText.trim()
-    const id = setTimeout(() => {
-      setFilters(prev => (prev.q === (term || undefined) ? prev : { ...prev, q: term || undefined }))
-    }, 400)
-    return () => clearTimeout(id)
-  }, [searchText])
-
-  const apply = (patch: ReportFilters) => setFilters(prev => ({ ...prev, ...patch }))
-
-  const golonganOptions = options.golongan.length > 0 ? options.golongan : OPERATIONAL_CATEGORIES
 
   // Seluruh unit kendaraan dijadikan baris datar (itemized row), lalu dikelompokkan per tanggal.
   const dateGroups = useMemo<DateGroup[]>(() => {
@@ -335,9 +319,10 @@ export default function ReportSheet() {
       ['Laporan Spreadsheet Trip dan Detail Kendaraan'],
       ['Dicetak', now.toLocaleString('id-ID')],
       ['Rentang Tanggal', reportRentang(filters)],
-      ['Pencarian', filters.q || 'Semua'],
-      ['Filter Golongan', filters.golongan || 'Semua'],
+      ['Filter Dermaga', options.dermagas?.find(d => d.id === filters.dermagaId)?.name || 'Semua'],
+      ['Filter Rute', options.routes?.find(r => r.id === filters.routeId)?.name || 'Semua'],
       ['Filter Jenis Kendaraan', filters.vehicleType || 'Semua'],
+      ['Filter Golongan', filters.golongan || 'Semua'],
       ['Filter Status Muatan', filters.muatan === 'ada' ? 'Ada Muatan' : filters.muatan === 'tanpa' ? 'Tanpa Muatan' : 'Semua'],
       ['Sinkron Terakhir', lastSync],
       ['Jumlah Trip', totalTrip],
@@ -379,19 +364,6 @@ export default function ReportSheet() {
         ],
       },
     ]
-  }
-
-  const presets = [{ label: 'Hari Ini', days: 1 }, { label: '7 Hari', days: 7 }, { label: '30 Hari', days: 30 }]
-  const applyPreset = (days: number) => {
-    const end = new Date()
-    const start = new Date(Date.now() - (days - 1) * 86400000)
-    const key = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
-    apply({ startDate: key(start), endDate: key(end) })
-  }
-
-  const resetFilters = () => {
-    setSearchText('')
-    setFilters({})
   }
 
   return (
@@ -440,65 +412,15 @@ export default function ReportSheet() {
           </button>
         </div>
 
-        <div className="px-5 pb-3 flex flex-wrap items-end gap-3">
-          <label className="text-[11px] font-bold text-slate-500">
-            Dari
-            <input type="date" value={filters.startDate || ''} onChange={e => apply({ startDate: e.target.value || undefined, ...(e.target.value ? {} : { endDate: undefined }) })}
-              className="block mt-1 border rounded-lg px-3 py-1.5 text-sm bg-white" />
-          </label>
-          <label className="text-[11px] font-bold text-slate-500">
-            Sampai
-            <input type="date" value={filters.endDate || ''} onChange={e => apply({ endDate: e.target.value || undefined, ...(e.target.value ? {} : { startDate: undefined }) })}
-              className="block mt-1 border rounded-lg px-3 py-1.5 text-sm bg-white" />
-          </label>
-          <div className="flex gap-1.5">
-            {presets.map(p => (
-              <button key={p.label} onClick={() => applyPreset(p.days)}
-                className="px-3 py-1.5 rounded-lg border border-slate-200 text-[11px] font-bold text-slate-500 hover:bg-white">
-                {p.label}
-              </button>
-            ))}
-          </div>
-          <label className="text-[11px] font-bold text-slate-500">
-            Pencarian
-            <span className="block mt-1 relative">
-              <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
-              <input
-                type="search"
-                value={searchText}
-                onChange={e => setSearchText(e.target.value)}
-                placeholder="No trip, no. polisi, petugas, rute"
-                className="border rounded-lg pl-8 pr-3 py-1.5 text-sm bg-white min-w-[230px]"
-              />
-            </span>
-          </label>
-          <label className="text-[11px] font-bold text-slate-500">
-            Golongan
-            <select value={filters.golongan || ''} onChange={e => apply({ golongan: e.target.value || undefined })}
-              className="block mt-1 border rounded-lg px-3 py-1.5 text-sm bg-white min-w-[130px]">
-              <option value="">Semua</option>
-              {golonganOptions.map(g => <option key={g} value={g}>{g}</option>)}
-            </select>
-          </label>
-          <label className="text-[11px] font-bold text-slate-500">
-            Jenis Kendaraan
-            <select value={filters.vehicleType || ''} onChange={e => apply({ vehicleType: e.target.value || undefined })}
-              className="block mt-1 border rounded-lg px-3 py-1.5 text-sm bg-white min-w-[150px]">
-              <option value="">Semua</option>
-              {options.vehicleTypes.map(t => <option key={t} value={t}>{t}</option>)}
-            </select>
-          </label>
-          <label className="text-[11px] font-bold text-slate-500">
-            Status Muatan
-            <select value={filters.muatan || ''} onChange={e => apply({ muatan: (e.target.value || undefined) as ReportFilters['muatan'] })}
-              className="block mt-1 border rounded-lg px-3 py-1.5 text-sm bg-white min-w-[150px]">
-              {STATUS_MUATAN.map(s => <option key={s.value} value={s.value}>{s.label}</option>)}
-            </select>
-          </label>
-          <button onClick={resetFilters}
-            className="px-3 py-1.5 rounded-lg border border-slate-300 text-slate-600 font-bold text-xs hover:bg-white">
-            Reset
-          </button>
+        <div className="px-5 pb-3">
+          {/* Filter memakai komponen yang sama dengan Laporan Trip & Rekap. */}
+          <ReportFilterBar
+            value={draftFilters}
+            options={options}
+            onChange={patch => setDraftFilters(prev => ({ ...prev, ...patch }))}
+            onApply={() => setFilters(draftFilters)}
+            applying={state === 'loading'}
+          />
         </div>
       </header>
 

@@ -1,13 +1,17 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ArrowLeft, Download, RefreshCw, Table2 } from 'lucide-react'
 import { ensureAdminSession } from '../../services/auth'
-import { fetchTripReports, OPERATIONAL_CATEGORIES, type ReportFilters, type ReportTrip } from '../../services/trips'
+import {
+  fetchReportFilters,
+  fetchTripReports,
+  type ReportFilterOptions,
+  type ReportFilters,
+  type ReportTrip,
+} from '../../services/trips'
 import { fetchVehicleTypes, getStoredVehicleTypes } from '../../services/vehicleTypes'
-import { buildRecap, recapRouteKey, recapRouteLabel } from '../../services/recap'
+import { buildRecap } from '../../services/recap'
 import { downloadXlsx } from '../../services/xlsx'
-
-const dateKey = (d: Date) =>
-  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+import { ReportFilterBar } from './components/ReportFilterBar'
 
 /** Nominal kolom pendapatan: 20000 -> 20.000 (pemisah ribuan Indonesia). */
 const formatRevenue = (amount: number) => Number(amount || 0).toLocaleString('id-ID')
@@ -16,10 +20,11 @@ type LoadState = 'loading' | 'ready' | 'offline'
 
 export default function RecapSheet() {
   const [rows, setRows] = useState<ReportTrip[]>([])
-  const [startDate, setStartDate] = useState('')
-  const [endDate, setEndDate] = useState('')
-  const [route, setRoute] = useState('')
-  const [golongan, setGolongan] = useState('')
+  // Filter yang sudah diterapkan + draft di bar filter (baru berlaku setelah
+  // tombol Terapkan ditekan), persis seperti tab Laporan Trip.
+  const [filters, setFilters] = useState<ReportFilters>({})
+  const [draftFilters, setDraftFilters] = useState<ReportFilters>({})
+  const [options, setOptions] = useState<ReportFilterOptions>({ golongan: [], vehicleTypes: [] })
   const [vehicleTypes, setVehicleTypes] = useState<string[]>([])
   const [state, setState] = useState<LoadState>('loading')
   const [lastSync, setLastSync] = useState('')
@@ -31,16 +36,15 @@ export default function RecapSheet() {
     if (!alive.current) return
     if (!sess.ok) { setState('offline'); return }
 
-    const filters: ReportFilters = {
-      ...(startDate && endDate ? { startDate, endDate } : {}),
-    }
-    const [data, masterTypes] = await Promise.all([
+    const [data, masterTypes, opts] = await Promise.all([
       fetchTripReports(filters),
       fetchVehicleTypes().catch(() => null),
+      fetchReportFilters().catch(() => null),
     ])
     if (!alive.current) return
     if (data === null) { setState('offline'); return }
     setRows(data)
+    if (opts) setOptions(opts)
     // Daftar master dipakai supaya rekap menampilkan SEMUA jenis kendaraan,
     // termasuk yang 0 trip pada periode ini. Kalau server tidak menjawab,
     // pakai cache perangkat; kalau cache kosong, pertahankan daftar lama.
@@ -50,7 +54,7 @@ export default function RecapSheet() {
     if (names.length > 0) setVehicleTypes(names)
     setState('ready')
     setLastSync(new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }))
-  }, [startDate, endDate])
+  }, [filters])
 
   useEffect(() => {
     alive.current = true
@@ -58,20 +62,10 @@ export default function RecapSheet() {
     return () => { alive.current = false }
   }, [load])
 
-  const routes = useMemo(() => {
-    const map = new Map<string, string>()
-    for (const trip of rows) {
-      const key = recapRouteKey(trip)
-      if (key) map.set(key, recapRouteLabel(trip))
-    }
-    return [...map.entries()].sort((a, b) => a[1].localeCompare(b[1]))
-  }, [rows])
+  // Dermaga/rute/jenis/golongan sudah disaring server (sama seperti tab
+  // Laporan Trip), jadi rekap cukup merangkum baris yang diterima.
+  const groups = useMemo(() => buildRecap(rows, vehicleTypes), [rows, vehicleTypes])
 
-  const groups = useMemo(() => {
-    const list = route ? rows.filter(trip => recapRouteKey(trip) === route) : rows
-    const all = buildRecap(list, vehicleTypes)
-    return golongan ? all.filter(g => g.golongan === golongan) : all
-  }, [rows, route, vehicleTypes, golongan])
 
   const total = groups.reduce(
     (acc, g) => ({
@@ -82,13 +76,6 @@ export default function RecapSheet() {
     }),
     { loaded: 0, empty: 0, total: 0, revenue: 0 },
   )
-
-  const applyPreset = (days: number) => {
-    const end = new Date()
-    const start = new Date(Date.now() - (days - 1) * 86400000)
-    setStartDate(dateKey(start))
-    setEndDate(dateKey(end))
-  }
 
   const exportRecap = () => {
     const header = ['Golongan', 'Jenis Kendaraan', 'Tanpa Muatan', 'Dengan Muatan', 'Total Kendaraan', 'Total Pendapatan (Rp)']
@@ -102,13 +89,6 @@ export default function RecapSheet() {
       `rekap-trip-${new Date().toISOString().slice(0, 10)}.xlsx`,
       [{ name: 'Rekap Trip', rows: [header, ...body, ['', 'Total All Golongan', total.empty, total.loaded, total.total, total.revenue]] }],
     )
-  }
-
-  const resetFilters = () => {
-    setStartDate('')
-    setEndDate('')
-    setRoute('')
-    setGolongan('')
   }
 
   return (
@@ -152,64 +132,16 @@ export default function RecapSheet() {
       </header>
 
       <main className="p-5">
-        <section className="bg-white border border-slate-200 rounded-xl p-4 mb-4">
-          <div className="flex flex-wrap items-end gap-4">
-            <div>
-              <p className="text-[10px] font-bold uppercase tracking-wide text-slate-400 mb-1.5">Periode</p>
-              <div className="flex items-end gap-2">
-                <label className="text-[11px] font-semibold text-slate-500">
-                  Dari
-                  <input type="date" value={startDate} onChange={e => setStartDate(e.target.value)}
-                    className="block mt-1 border border-slate-300 rounded-lg px-3 py-1.5 text-sm bg-white" />
-                </label>
-                <label className="text-[11px] font-semibold text-slate-500">
-                  Sampai
-                  <input type="date" value={endDate} onChange={e => setEndDate(e.target.value)}
-                    className="block mt-1 border border-slate-300 rounded-lg px-3 py-1.5 text-sm bg-white" />
-                </label>
-              </div>
-            </div>
-
-            <div className="flex gap-1.5">
-              {[
-                { label: 'Hari Ini', days: 1 },
-                { label: '7 Hari', days: 7 },
-                { label: '30 Hari', days: 30 },
-              ].map(p => (
-                <button key={p.label} onClick={() => applyPreset(p.days)}
-                  className="px-3 py-2 rounded-lg border border-slate-300 text-xs font-semibold text-slate-600 hover:bg-slate-50">
-                  {p.label}
-                </button>
-              ))}
-            </div>
-
-            <label className="text-[11px] font-semibold text-slate-500">
-              Rute
-              <select value={route} onChange={e => setRoute(e.target.value)}
-                className="block mt-1 border border-slate-300 rounded-lg px-3 py-1.5 text-sm bg-white min-w-[220px]">
-                <option value="">Semua Rute</option>
-                {routes.map(([key, label]) => <option key={key} value={key}>{label}</option>)}
-              </select>
-            </label>
-
-            <label className="text-[11px] font-semibold text-slate-500">
-              Golongan
-              <select value={golongan} onChange={e => setGolongan(e.target.value)}
-                className="block mt-1 border border-slate-300 rounded-lg px-3 py-1.5 text-sm bg-white min-w-[150px]">
-                <option value="">Semua Golongan</option>
-                {OPERATIONAL_CATEGORIES.map(g => <option key={g} value={g}>{g}</option>)}
-              </select>
-            </label>
-
-            <button onClick={resetFilters}
-              className="px-3.5 py-2 rounded-lg border border-slate-300 text-slate-600 font-semibold text-xs hover:bg-slate-50">
-              Reset
-            </button>
-
-            <span className="ml-auto self-end pb-2 text-[11px] text-slate-400 font-medium">
-              {startDate && endDate ? `${startDate} s/d ${endDate}` : 'Semua tanggal'}
-            </span>
-          </div>
+        <section className="mb-4">
+          {/* Bar filter yang sama persis dengan Laporan Trip & Rekap. */}
+          <ReportFilterBar
+            value={draftFilters}
+            options={options}
+            jenisOptions={vehicleTypes}
+            onChange={patch => setDraftFilters(prev => ({ ...prev, ...patch }))}
+            onApply={() => setFilters(draftFilters)}
+            applying={state === 'loading'}
+          />
         </section>
 
         {rows.length >= 1000 && (
@@ -280,7 +212,7 @@ export default function RecapSheet() {
                 <tfoot>
                   <tr className="bg-slate-800 text-white font-bold">
                     <td colSpan={2} className="px-3 py-3 border border-slate-600 text-left">
-                      {golongan ? `Total ${golongan}` : 'Total All Golongan'}
+                      {filters.golongan ? `Total ${filters.golongan}` : 'Total All Golongan'}
                     </td>
                     <td className="px-3 py-3 border border-slate-600 text-right tabular-nums">{total.empty}</td>
                     <td className="px-3 py-3 border border-slate-600 text-right tabular-nums">{total.loaded}</td>

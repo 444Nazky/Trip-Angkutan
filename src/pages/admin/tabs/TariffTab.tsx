@@ -9,8 +9,12 @@
  *   3. Tarif wilayah flat `region_tariffs` -> cadangan untuk lokal yang masih 0
  *
  * Sel angka bersifat read-only. Nominal hanya bisa diubah lewat tombol pensil
- * di kolom "Aksi", yang membuka panel Edit Tarif. Semua region menulis
- * barisnya sendiri.
+ * di kolom "Aksi", yang membuka panel Edit Tarif.
+ *
+ * Daftar jenis kendaraan tiap region diambil dari baris `region_tariff_rows`
+ * yang benar-benar tersimpan, bukan dari master jenis kendaraan. Jadi tombol
+ * hapus betul-betul mengeluarkan jenis itu dari region; menambahkannya lagi
+ * dilakukan lewat panel "Tambah / Edit Tarif".
  */
 
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -205,11 +209,11 @@ export function TariffTab({ serverState, showToast }: TariffTabProps) {
   }, [reloadRegions, reloadTypes])
 
   /**
-   * Semua jenis kendaraan untuk tabel tarif.
+   * Urutan tampil jenis kendaraan di tabel tarif.
    *
    * Sumbernya master di database (`vehicle_types`). Jenis yang hanya ada di
-   * baris tarif region tapi belum terdaftar di master ikut ditampilkan (supaya
-   * barisnya tidak "hilang"), dengan penanda bahwa jenis itu belum terdaftar.
+   * baris tarif region tapi belum terdaftar di master ikut masuk daftar (supaya
+   * urutannya tetap masuk akal), di urutan paling akhir.
    */
   const allTypes = useMemo(() => {
     const map = new Map<string, { name: string; sort: number }>()
@@ -286,21 +290,33 @@ export function TariffTab({ serverState, showToast }: TariffTabProps) {
     [regions],
   )
 
-  /** Nilai tampil per region: baris region bila ada, selain itu Rp 0. */
+  /**
+   * Baris tarif yang tampil untuk satu region.
+   *
+   * Hanya jenis kendaraan yang punya baris di `region_tariff_rows` yang
+   * ditampilkan. Kalau semua jenis master ditampilkan (seperti dulu), jenis
+   * yang dihapus tetap muncul dengan Rp 0 sehingga tombol hapus terlihat hanya
+   * mereset nominal. Sekarang region benar-benar hanya berisi jenis yang
+   * tersimpan.
+   */
   const cellsFor = useCallback(
     (region: RegionTariffRow): Cell[] => {
-      const overrides = new Map(region.rows?.map((o) => [normalizeType(o.vehicleType), o]) ?? [])
-      return allTypes.map((type) => {
-        const o = overrides.get(normalizeType(type))
-        return {
-          type: o?.vehicleType ?? type,
-          // Baris yang belum tersimpan masih memakai tarif lokal wilayah.
-          lokal: o ? o.lokalTariff : (region.lokal_tariff ?? 0),
-          muatan: o ? o.muatanTariff : 0,
-          kosong: o ? o.kosongTariff : 0,
-          stored: !!o,
-        }
-      })
+      const order = new Map(allTypes.map((t, i) => [normalizeType(t), i]))
+      return (region.rows ?? [])
+        .map((o) => ({
+          type: String(o.vehicleType ?? ''),
+          lokal: Number(o.lokalTariff ?? 0) || 0,
+          muatan: Number(o.muatanTariff ?? 0) || 0,
+          kosong: Number(o.kosongTariff ?? 0) || 0,
+          stored: true,
+        }))
+        .filter((c) => c.type.trim() !== '')
+        .sort(
+          (a, b) =>
+            (order.get(normalizeType(a.type)) ?? 999) -
+              (order.get(normalizeType(b.type)) ?? 999) ||
+            prettyType(a.type).localeCompare(prettyType(b.type)),
+        )
     },
     [allTypes],
   )
@@ -323,7 +339,9 @@ export function TariffTab({ serverState, showToast }: TariffTabProps) {
           ),
         }
       })
-      .filter((g) => g.cells.length > 0)
+      // Region tanpa jenis tersimpan tetap tampil (dengan keterangan) selama
+      // tidak ada filter jenis / pencarian yang menyaringnya.
+      .filter((g) => g.cells.length > 0 || (!filterType && !q))
   }, [orderedRegions, cellsFor, filterRegion, filterType, search])
 
   /** Pilih region awal + buka semua accordion region secara default. */
@@ -447,10 +465,22 @@ export function TariffTab({ serverState, showToast }: TariffTabProps) {
     setForm((f) => ({ ...f, regionId: id, lokal: String(r?.lokal_tariff ?? 0) }))
   }
 
-  /** Hapus baris tarif (region + jenis kendaraan). */
+  /**
+   * Hapus jenis kendaraan dari satu region.
+   *
+   * Baris `region_tariff_rows` benar-benar dihapus di server, jadi jenis itu
+   * hilang dari region (bukan hanya dinolkan). Menambahkannya lagi lewat
+   * panel "Tambah / Edit Tarif".
+   */
   const handleDeleteCell = async (region: RegionTariffRow, cell: Cell) => {
     const label = prettyType(cell.type)
-    if (!confirm(`Hapus tarif "${label}" untuk region ${region.name || region.code}?`)) return
+    if (
+      !confirm(
+        `Hapus kendaraan "${label}" dari region ${region.name || region.code}?\n\n` +
+          'Jenis ini hilang dari region tersebut. Tambahkan lagi lewat panel "Tambah / Edit Tarif" bila diperlukan.',
+      )
+    )
+      return
     setSaving(true)
     try {
       const res = await deleteRegionTariffRow(region.id, cell.type)
@@ -459,7 +489,9 @@ export function TariffTab({ serverState, showToast }: TariffTabProps) {
         return
       }
       await reloadRegions()
-      showToast(`Tarif ${label} dihapus dari region ${region.name || region.code}`)
+      showToast(
+        `${label} dihapus dari region ${region.name || region.code}. Tambahkan lagi lewat panel Tambah / Edit Tarif.`,
+      )
       if (editTarget?.regionId === region.id && normalizeType(editTarget.type) === normalizeType(cell.type)) {
         resetForm()
       }
@@ -851,6 +883,15 @@ export function TariffTab({ serverState, showToast }: TariffTabProps) {
                         </td>
                       </tr>
 
+                      {open && cells.length === 0 && (
+                        <tr>
+                          <td colSpan={6} className="border border-slate-200 px-4 py-6 text-center text-[12px] text-slate-400">
+                            Belum ada jenis kendaraan di region ini. Tambahkan lewat panel{' '}
+                            <b>Tambah / Edit Tarif</b> di samping.
+                          </td>
+                        </tr>
+                      )}
+
                       {open &&
                         cells.map((cell, i) => {
                           const Icon = iconForType(cell.type)
@@ -865,12 +906,6 @@ export function TariffTab({ serverState, showToast }: TariffTabProps) {
                                   <span className="font-medium text-slate-700">
                                     {prettyType(cell.type) || '—'}
                                   </span>
-                                  {cell.stored && (
-                                    <span
-                                      title="Baris tarif region ini tersimpan"
-                                      className="h-1.5 w-1.5 rounded-full bg-blue-500"
-                                    />
-                                  )}
                                 </div>
                               </td>
                               <LockedInternalCell />
