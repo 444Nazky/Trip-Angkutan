@@ -380,7 +380,7 @@ export function ReportsTab({ onServerTripsChange, revealed, onToggleReveal, base
     if (next.startDate && !next.endDate) next = { ...next, endDate: today }
     if (next.endDate && !next.startDate) next = { ...next, startDate: '1970-01-01' }
     setPendingFilters(next)
-    void loadReports(next)
+    // Data TIDAK dimuat di sini — tunggu tombol Terapkan.
   }
 
   // Jenis kendaraan: ambil dari master vehicle_types (semua pilihan sah),
