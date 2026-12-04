@@ -1,15 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { PointerEvent as ReactPointerEvent } from 'react'
-import { LocateFixed } from 'lucide-react'
+import { LocateFixed, Minus, Plus } from 'lucide-react'
 import { loadIndonesiaMap, type IndonesiaMap } from '../../services/offlineMap'
 
 /**
  * Pratinjau peta di halaman Lokasi Aktif yang tetap berguna tanpa internet.
  *
- * Ubin peta (OpenStreetMap) diambil saat perangkat online lalu disimpan di
- * IndexedDB, sehingga area yang pernah dibuka tetap tampil offline. Bila ubin
- * belum pernah tersimpan, peta jatuh ke tampilan grid radar supaya posisi
- * petugas, lingkaran akurasi GPS, dan batas geofence tetap bisa dibaca.
+ * Peta dasar Indonesia (garis pantai + batas provinsi) dibundel di APK, jadi
+ * selalu tampil tanpa internet. Ubin OpenStreetMap lama di IndexedDB hanya
+ * menambah detail bila pernah tersimpan; tidak ada unduhan tile baru.
  */
 export interface MapGeofence {
   lat: number
@@ -28,8 +27,10 @@ interface OfflineMapPreviewProps {
 
 const HEIGHT = 240
 const TILE_SIZE = 256
-const MIN_ZOOM = 11
+// Zoom 3 = seluruh Indonesia muat di layar; zoom 18 = detail titik GPS.
+const MIN_ZOOM = 3
 const MAX_ZOOM = 18
+const INDONESIA_CENTER = { lat: -2.5, lng: 118 }
 
 const images = new Map<string, HTMLImageElement>()
 const objectUrls = new Map<string, string>()
@@ -119,6 +120,35 @@ function chooseZoom(fitMeters: number, lat: number): number {
   return Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, Math.round(raw)))
 }
 
+function clampZoom(zoom: number): number {
+  return Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, zoom))
+}
+
+/**
+ * Proyeksikan seluruh geometri SEKALI per level zoom. Saat pengguna menggeser
+ * peta, gambar hanya digeser (bukan memproyeksikan ulang ribuan titik), jadi
+ * peta tidak pecah/tersendat dan seluruh Indonesia tetap utuh.
+ */
+function buildMapPath(geometries: IndonesiaMap['land'], worldSize: number): Path2D {
+  const path = new Path2D()
+  for (const geometry of geometries) {
+    const polygons = geometry.type === 'Polygon'
+      ? [geometry.coordinates as number[][][]]
+      : geometry.coordinates as number[][][][]
+    for (const polygon of polygons) {
+      for (const ring of polygon) {
+        for (let i = 0; i < ring.length; i += 1) {
+          const point = project(ring[i][0], ring[i][1], worldSize)
+          if (i === 0) path.moveTo(point.x, point.y)
+          else path.lineTo(point.x, point.y)
+        }
+        path.closePath()
+      }
+    }
+  }
+  return path
+}
+
 const SCALE_STEPS = [10, 20, 50, 100, 200, 500, 1000, 2000, 5000]
 
 function pickScale(metersPerPixel: number): { meters: number; pixels: number } {
@@ -142,9 +172,17 @@ export default function OfflineMapPreview({
   const drawRef = useRef<() => void>(() => {})
   const panRef = useRef({ x: 0, y: 0 })
   const dragRef = useRef<{ x: number; y: number; panX: number; panY: number } | null>(null)
+  const mapPathsRef = useRef<{ worldSize: number; land: Path2D; provinces: Path2D } | null>(null)
   const [width, setWidth] = useState(0)
   const [tilesReady, setTilesReady] = useState(0)
   const [map, setMap] = useState<IndonesiaMap | null>(null)
+  const [zoomAdjust, setZoomAdjust] = useState(0)
+
+  const baseZoom = chooseZoom(
+    Math.max((geofence?.radiusMeters ?? 0) * 2.8, (accuracy ?? 0) * 3, 160),
+    lat,
+  )
+  const currentZoom = clampZoom(baseZoom + zoomAdjust)
 
   useEffect(() => {
     let alive = true
@@ -187,9 +225,7 @@ export default function OfflineMapPreview({
     canvas.style.height = `${HEIGHT}px`
     context.setTransform(dpr, 0, 0, dpr, 0, 0)
 
-    const radius = geofence?.radiusMeters ?? 0
-    const fitMeters = Math.max(radius * 2.8, (accuracy ?? 0) * 3, 160)
-    const zoom = chooseZoom(fitMeters, lat)
+    const zoom = clampZoom(baseZoom + zoomAdjust)
     const worldSize = TILE_SIZE * Math.pow(2, zoom)
     const metersPerPixel =
       (156543.03392 * Math.cos((lat * Math.PI) / 180)) / Math.pow(2, zoom)
@@ -222,40 +258,28 @@ export default function OfflineMapPreview({
 
     // Peta dasar vektor Indonesia: selalu ada walau belum pernah online.
     if (map && map.land.length > 0) {
-      const trace = (geometries: IndonesiaMap['land']) => {
-        context.beginPath()
-        for (const geometry of geometries) {
-          const polygons = geometry.type === 'Polygon'
-            ? [geometry.coordinates as number[][][]]
-            : geometry.coordinates as number[][][][]
-          for (const polygon of polygons) {
-            for (const ring of polygon) {
-              for (let i = 0; i < ring.length; i += 1) {
-                const point = project(ring[i][0], ring[i][1], worldSize)
-                const x = point.x - left
-                const y = point.y - top
-                if (i === 0) context.moveTo(x, y)
-                else context.lineTo(x, y)
-              }
-              context.closePath()
-            }
-          }
+      if (!mapPathsRef.current || mapPathsRef.current.worldSize !== worldSize) {
+        mapPathsRef.current = {
+          worldSize,
+          land: buildMapPath(map.land, worldSize),
+          provinces: buildMapPath(map.provinces, worldSize),
         }
       }
-
-      trace(map.land)
+      const paths = mapPathsRef.current
+      context.save()
+      context.translate(-left, -top)
       context.fillStyle = '#e2e8f0'
-      context.fill('evenodd')
+      context.fill(paths.land, 'evenodd')
       context.strokeStyle = '#94a3b8'
       context.lineWidth = 1.2
-      context.stroke()
-
-      if (map.provinces.length > 0) {
-        trace(map.provinces)
+      context.stroke(paths.land)
+      // Batas provinsi terlalu padat saat seluruh Indonesia ditampilkan.
+      if (zoom >= 5 && map.provinces.length > 0) {
         context.strokeStyle = 'rgba(148, 163, 184, 0.55)'
         context.lineWidth = 0.8
-        context.stroke()
+        context.stroke(paths.provinces)
       }
+      context.restore()
     }
 
     const startX = Math.floor(left / TILE_SIZE)
@@ -357,7 +381,7 @@ export default function OfflineMapPreview({
       12,
       scaleY - 5,
     )
-  }, [accuracy, geofence, inside, lat, lng, map, tilesReady, width])
+  }, [accuracy, baseZoom, geofence, inside, lat, lng, map, tilesReady, width, zoomAdjust])
 
   useEffect(() => {
     drawRef.current = draw
@@ -367,6 +391,27 @@ export default function OfflineMapPreview({
   const recenter = () => {
     panRef.current = { x: 0, y: 0 }
     drawRef.current()
+  }
+
+  const changeZoom = (delta: number) => {
+    const next = clampZoom(currentZoom + delta)
+    if (next === currentZoom) return
+    // Jaga titik tengah layar tetap sama saat zoom berubah.
+    const oldCenter = project(lng, lat, TILE_SIZE * Math.pow(2, currentZoom))
+    const newCenter = project(lng, lat, TILE_SIZE * Math.pow(2, next))
+    panRef.current = {
+      x: panRef.current.x + oldCenter.x - newCenter.x,
+      y: panRef.current.y + oldCenter.y - newCenter.y,
+    }
+    setZoomAdjust(next - baseZoom)
+  }
+
+  const showIndonesia = () => {
+    const worldSize = TILE_SIZE * Math.pow(2, MIN_ZOOM)
+    const gps = project(lng, lat, worldSize)
+    const target = project(INDONESIA_CENTER.lng, INDONESIA_CENTER.lat, worldSize)
+    panRef.current = { x: target.x - gps.x, y: target.y - gps.y }
+    setZoomAdjust(MIN_ZOOM - baseZoom)
   }
 
   const onPointerDown = (event: ReactPointerEvent<HTMLCanvasElement>) => {
@@ -408,6 +453,34 @@ export default function OfflineMapPreview({
       <span className="pointer-events-none absolute left-2 top-2 rounded-lg bg-white/85 px-2 py-1 text-[10px] font-bold text-slate-600 backdrop-blur">
         Peta offline
       </span>
+      <button
+        type="button"
+        onClick={showIndonesia}
+        className="absolute right-2 top-2 rounded-lg border border-slate-200 bg-white/90 px-2 py-1 text-[10px] font-bold text-slate-600 shadow-sm backdrop-blur active:bg-slate-100"
+      >
+        Indonesia
+      </button>
+      <div className="absolute bottom-14 right-2 flex flex-col overflow-hidden rounded-xl border border-slate-200 bg-white/90 shadow-sm backdrop-blur">
+        <button
+          type="button"
+          onClick={() => changeZoom(1)}
+          disabled={currentZoom >= MAX_ZOOM}
+          aria-label="Perbesar peta"
+          className="flex h-9 w-9 items-center justify-center text-slate-700 active:bg-slate-100 disabled:text-slate-300"
+        >
+          <Plus size={16} />
+        </button>
+        <span className="h-px bg-slate-200" />
+        <button
+          type="button"
+          onClick={() => changeZoom(-1)}
+          disabled={currentZoom <= MIN_ZOOM}
+          aria-label="Perkecil peta"
+          className="flex h-9 w-9 items-center justify-center text-slate-700 active:bg-slate-100 disabled:text-slate-300"
+        >
+          <Minus size={16} />
+        </button>
+      </div>
       <button
         type="button"
         onClick={recenter}

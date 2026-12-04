@@ -1,8 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { AlertTriangle, CheckCircle2, MapPin, Navigation, RefreshCw, Settings2 } from 'lucide-react'
-import { useApp } from '../store'
 import OfflineMapPreview from './OfflineMapPreview'
-import { regionDisplayName } from '../../services/adminPull'
 import type { MobileScreen } from '../types'
 import {
   getActiveGeofenceSnapshot,
@@ -26,7 +24,6 @@ interface ActiveLocationScreenProps {
  * polling 30 detik atau permintaan GPS baru selesai.
  */
 export default function ActiveLocationScreen({ go }: ActiveLocationScreenProps) {
-  const { officer } = useApp()
   const [gps, setGps] = useState<GpsPosition | null>(null)
   const [snapshot, setSnapshot] = useState<ActiveSnapshot | null>(null)
   const [loading, setLoading] = useState(true)
@@ -225,18 +222,6 @@ export default function ActiveLocationScreen({ go }: ActiveLocationScreenProps) 
           </p>
         </section>
       )}
-
-      <section className="rounded-2xl border border-slate-200 bg-white p-4">
-        <div className="flex items-center gap-2">
-          <MapPin size={14} className="text-slate-500" />
-          <div className="min-w-0 flex-1">
-            <p className="text-xs font-bold text-slate-800">Petugas</p>
-            <p className="text-[11px] text-slate-500">
-              {officer.name} · {regionDisplayName(officer.region, officer.regionName)}
-            </p>
-          </div>
-        </div>
-      </section>
 
       <button
         onClick={() => go('geofence-config')}
