@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { LocateFixed, Minus, Plus } from 'lucide-react'
+import type { PointerEvent as ReactPointerEvent } from 'react'
+import { LocateFixed } from 'lucide-react'
 import { loadIndonesiaMap, type IndonesiaMap } from '../../services/offlineMap'
 
 /**
@@ -9,10 +10,9 @@ import { loadIndonesiaMap, type IndonesiaMap } from '../../services/offlineMap'
  * selalu tampil tanpa internet. Ubin OpenStreetMap lama di IndexedDB hanya
  * menambah detail bila pernah tersimpan; tidak ada unduhan tile baru.
  *
- * Peta SENGAJA TERKUNCI (tidak bisa digeser): data offline ini hanya garis
- * pantai/provinsi, bukan peta jalan. Menggeser di zoom tinggi dulu membuat
- * layar kosong. Zoom +/- tetap jalan, dan tombol "Indonesia" menampilkan
- * seluruh negara.
+ * Tampilan default 100 meter di sekitar petugas. Peta bisa digeser dan
+ * digambar ulang setiap kali digeser, jadi layar tidak kosong saat dipindah.
+ * Tidak ada tombol zoom in/out; tombol pusatkan mengembalikan ke posisi GPS.
  */
 export interface MapGeofence {
   lat: number
@@ -34,7 +34,8 @@ const TILE_SIZE = 256
 // Zoom 3 = seluruh Indonesia muat di layar; zoom 18 = detail titik GPS.
 const MIN_ZOOM = 3
 const MAX_ZOOM = 18
-const INDONESIA_CENTER = { lat: -2.5, lng: 118 }
+/** Tampilan default: area 100 meter di sekitar posisi petugas. */
+const FIT_METERS = 100
 
 const images = new Map<string, HTMLImageElement>()
 const objectUrls = new Map<string, string>()
@@ -124,10 +125,6 @@ function chooseZoom(fitMeters: number, lat: number): number {
   return Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, Math.round(raw)))
 }
 
-function clampZoom(zoom: number): number {
-  return Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, zoom))
-}
-
 /**
  * Proyeksikan seluruh geometri SEKALI per level zoom. Saat pengguna menggeser
  * peta, gambar hanya digeser (bukan memproyeksikan ulang ribuan titik), jadi
@@ -179,19 +176,13 @@ export default function OfflineMapPreview({
   const wrapRef = useRef<HTMLDivElement | null>(null)
   const drawRef = useRef<() => void>(() => {})
   const panRef = useRef({ x: 0, y: 0 })
+  const dragRef = useRef<{ x: number; y: number; panX: number; panY: number } | null>(null)
   const mapPathsRef = useRef<{ worldSize: number; land: Path2D; provinces: Path2D } | null>(null)
   const [width, setWidth] = useState(0)
   const [tilesReady, setTilesReady] = useState(0)
   const [map, setMap] = useState<IndonesiaMap | null>(null)
-  const [zoomAdjust, setZoomAdjust] = useState(0)
 
-  // Tampilan awal sengaja regional (bukan zoom jalan) supaya peta Indonesia
-  // yang dibundel langsung terlihat. Petugas bisa zoom in bila perlu.
-  const baseZoom = Math.min(5, chooseZoom(
-    Math.max((geofence?.radiusMeters ?? 0) * 2.8, (accuracy ?? 0) * 3, 160),
-    lat,
-  ))
-  const currentZoom = clampZoom(baseZoom + zoomAdjust)
+  const zoom = chooseZoom(FIT_METERS, lat)
 
   useEffect(() => {
     let alive = true
@@ -228,13 +219,17 @@ export default function OfflineMapPreview({
     if (!context) return
 
     const dpr = Math.min(window.devicePixelRatio || 1, 2)
-    canvas.width = Math.round(width * dpr)
-    canvas.height = Math.round(HEIGHT * dpr)
+    // Jangan ganti ukuran canvas saat hanya menggeser: mengganti width/height
+    // mengalokasikan ulang buffer dan mengosongkan gambar, yang membuat peta
+    // berkedip/blank di tengah drag. Cukup set saat ukuran memang berubah.
+    const pixelWidth = Math.round(width * dpr)
+    const pixelHeight = Math.round(HEIGHT * dpr)
+    if (canvas.width !== pixelWidth) canvas.width = pixelWidth
+    if (canvas.height !== pixelHeight) canvas.height = pixelHeight
     canvas.style.width = `${width}px`
     canvas.style.height = `${HEIGHT}px`
     context.setTransform(dpr, 0, 0, dpr, 0, 0)
 
-    const zoom = clampZoom(baseZoom + zoomAdjust)
     const worldSize = TILE_SIZE * Math.pow(2, zoom)
     const metersPerPixel =
       (156543.03392 * Math.cos((lat * Math.PI) / 180)) / Math.pow(2, zoom)
@@ -390,7 +385,7 @@ export default function OfflineMapPreview({
       12,
       scaleY - 5,
     )
-  }, [accuracy, baseZoom, geofence, inside, lat, lng, map, tilesReady, width, zoomAdjust])
+  }, [accuracy, geofence, inside, lat, lng, map, tilesReady, width, zoom])
 
   useEffect(() => {
     drawRef.current = draw
@@ -402,66 +397,46 @@ export default function OfflineMapPreview({
     drawRef.current()
   }
 
-  const changeZoom = (delta: number) => {
-    const next = clampZoom(currentZoom + delta)
-    if (next === currentZoom) return
-    // Jaga titik tengah layar tetap sama saat zoom berubah.
-    const oldCenter = project(lng, lat, TILE_SIZE * Math.pow(2, currentZoom))
-    const newCenter = project(lng, lat, TILE_SIZE * Math.pow(2, next))
-    panRef.current = {
-      x: panRef.current.x + oldCenter.x - newCenter.x,
-      y: panRef.current.y + oldCenter.y - newCenter.y,
+  const onPointerDown = (event: ReactPointerEvent<HTMLCanvasElement>) => {
+    dragRef.current = {
+      x: event.clientX,
+      y: event.clientY,
+      panX: panRef.current.x,
+      panY: panRef.current.y,
     }
-    setZoomAdjust(next - baseZoom)
+    event.currentTarget.setPointerCapture(event.pointerId)
   }
 
-  const showIndonesia = () => {
-    const worldSize = TILE_SIZE * Math.pow(2, MIN_ZOOM)
-    const gps = project(lng, lat, worldSize)
-    const target = project(INDONESIA_CENTER.lng, INDONESIA_CENTER.lat, worldSize)
-    panRef.current = { x: target.x - gps.x, y: target.y - gps.y }
-    setZoomAdjust(MIN_ZOOM - baseZoom)
+  const onPointerMove = (event: ReactPointerEvent<HTMLCanvasElement>) => {
+    const drag = dragRef.current
+    if (!drag) return
+    panRef.current = {
+      x: drag.panX + (event.clientX - drag.x),
+      y: drag.panY + (event.clientY - drag.y),
+    }
+    // Gambar ulang setiap gerakan supaya peta ikut bergeser dan tidak blank.
+    drawRef.current()
+  }
+
+  const endDrag = () => {
+    dragRef.current = null
   }
 
   return (
     <div ref={wrapRef} className="relative overflow-hidden rounded-2xl border border-slate-200 bg-slate-100">
       <canvas
         ref={canvasRef}
-        className="block h-[240px] w-full"
+        className="block h-[240px] w-full touch-none"
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={endDrag}
+        onPointerCancel={endDrag}
         aria-label="Pratinjau peta lokasi aktif"
         role="img"
       />
       <span className="pointer-events-none absolute left-2 top-2 rounded-lg bg-white/85 px-2 py-1 text-[10px] font-bold text-slate-600 backdrop-blur">
         Peta offline
       </span>
-      <button
-        type="button"
-        onClick={showIndonesia}
-        className="absolute right-2 top-2 rounded-lg border border-slate-200 bg-white/90 px-2 py-1 text-[10px] font-bold text-slate-600 shadow-sm backdrop-blur active:bg-slate-100"
-      >
-        Indonesia
-      </button>
-      <div className="absolute bottom-14 right-2 flex flex-col overflow-hidden rounded-xl border border-slate-200 bg-white/90 shadow-sm backdrop-blur">
-        <button
-          type="button"
-          onClick={() => changeZoom(1)}
-          disabled={currentZoom >= MAX_ZOOM}
-          aria-label="Perbesar peta"
-          className="flex h-9 w-9 items-center justify-center text-slate-700 active:bg-slate-100 disabled:text-slate-300"
-        >
-          <Plus size={16} />
-        </button>
-        <span className="h-px bg-slate-200" />
-        <button
-          type="button"
-          onClick={() => changeZoom(-1)}
-          disabled={currentZoom <= MIN_ZOOM}
-          aria-label="Perkecil peta"
-          className="flex h-9 w-9 items-center justify-center text-slate-700 active:bg-slate-100 disabled:text-slate-300"
-        >
-          <Minus size={16} />
-        </button>
-      </div>
       <button
         type="button"
         onClick={recenter}
