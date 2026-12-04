@@ -40,6 +40,9 @@
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Ekspor ke Documents/Trip-Angkutan. Android 10+ memakai MediaStore tanpa
+         izin ini; hanya Android 9 ke bawah yang menulis langsung ke folder publik. -->
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <!-- Swafoto diambil lewat kamera depan (getUserMedia di WebView). Plugin

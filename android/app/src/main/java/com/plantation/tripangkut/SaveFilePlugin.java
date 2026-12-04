@@ -1,8 +1,12 @@
 package com.plantation.tripangkut;
 
 import android.app.Activity;
+import android.content.ContentValues;
 import android.content.Intent;
 import android.net.Uri;
+import android.os.Build;
+import android.os.Environment;
+import android.provider.MediaStore;
 import android.provider.OpenableColumns;
 import android.database.Cursor;
 
@@ -46,6 +50,8 @@ public class SaveFilePlugin extends Plugin {
 
     private OutputStream pendingOutput;
     private Uri pendingUri;
+    /** Entri MediaStore yang masih berstatus pending dan harus diaktifkan saat finish. */
+    private Uri pendingMediaUri;
     private String pendingName;
     private long pendingBytes;
 
@@ -81,6 +87,69 @@ public class SaveFilePlugin extends Plugin {
                 clearPending();
                 getActivity().runOnUiThread(() -> call.reject(
                     "Gagal membuka folder backup: " + e.getMessage(), e));
+            }
+        });
+    }
+
+    /**
+     * Mulai menulis ke folder bersama Documents/Trip-Angkutan.
+     *
+     * Android 10+ memakai MediaStore (RELATIVE_PATH Documents/Trip-Angkutan)
+     * sehingga berkas muncul di file manager tanpa izin penyimpanan. Android 9
+     * ke bawah menulis langsung ke direktori publik Documents.
+     */
+    @PluginMethod
+    public void beginDocuments(PluginCall call) {
+        String filename = call.getString("filename");
+        String mimeType = call.getString("mimeType", "application/zip");
+        if (filename == null || filename.trim().isEmpty()) {
+            call.reject("Nama file wajib diisi");
+            return;
+        }
+        String name = filename.trim().replaceAll("[^a-zA-Z0-9._-]", "_");
+        io.execute(() -> {
+            try {
+                closeQuietly();
+                pendingMediaUri = null;
+                OutputStream output;
+                Uri uri;
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    ContentValues values = new ContentValues();
+                    values.put(MediaStore.MediaColumns.DISPLAY_NAME, name);
+                    values.put(MediaStore.MediaColumns.MIME_TYPE, mimeType);
+                    values.put(MediaStore.MediaColumns.RELATIVE_PATH,
+                        Environment.DIRECTORY_DOCUMENTS + "/Trip-Angkutan");
+                    values.put(MediaStore.MediaColumns.IS_PENDING, 1);
+                    uri = getContext().getContentResolver().insert(
+                        MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
+                    if (uri == null) throw new IllegalStateException("Folder Documents tidak bisa dibuka");
+                    output = getContext().getContentResolver().openOutputStream(uri, "w");
+                    if (output == null) throw new IllegalStateException("File tujuan tidak bisa dibuka");
+                    pendingMediaUri = uri;
+                } else {
+                    File dir = new File(
+                        Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOCUMENTS),
+                        "Trip-Angkutan");
+                    if (!dir.exists() && !dir.mkdirs()) {
+                        throw new IllegalStateException("Folder Documents/Trip-Angkutan tidak bisa dibuat");
+                    }
+                    File file = new File(dir, name);
+                    output = new FileOutputStream(file);
+                    uri = Uri.fromFile(file);
+                }
+                pendingOutput = output;
+                pendingUri = uri;
+                pendingName = name;
+                pendingBytes = 0;
+                JSObject ret = new JSObject();
+                ret.put("uri", uri.toString());
+                ret.put("name", name);
+                getActivity().runOnUiThread(() -> call.resolve(ret));
+            } catch (Exception e) {
+                closeQuietly();
+                clearPending();
+                getActivity().runOnUiThread(() -> call.reject(
+                    "Gagal membuka Documents/Trip-Angkutan: " + e.getMessage(), e));
             }
         });
     }
@@ -216,6 +285,15 @@ public class SaveFilePlugin extends Plugin {
                 pendingOutput.close();
                 pendingOutput = null;
 
+                // MediaStore menandai berkas pending supaya tidak terbaca
+                // setengah jadi. Setelah selesai, statusnya dilepas.
+                if (pendingMediaUri != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    ContentValues done = new ContentValues();
+                    done.put(MediaStore.MediaColumns.IS_PENDING, 0);
+                    getContext().getContentResolver().update(pendingMediaUri, done, null, null);
+                    pendingMediaUri = null;
+                }
+
                 JSObject ret = new JSObject();
                 ret.put("bytes", written);
                 ret.put("uri", pendingUri != null ? pendingUri.toString() : "");
@@ -268,6 +346,11 @@ public class SaveFilePlugin extends Plugin {
     }
 
     private void clearPending() {
+        if (pendingMediaUri != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            // Berkas setengah jadi tidak boleh tertinggal di Documents.
+            try { getContext().getContentResolver().delete(pendingMediaUri, null, null); } catch (Exception ignored) { }
+        }
+        pendingMediaUri = null;
         pendingUri = null;
         pendingName = null;
         pendingBytes = 0;

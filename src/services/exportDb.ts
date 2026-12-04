@@ -1,7 +1,7 @@
 import JSZip from 'jszip'
 import { Capacitor } from '@capacitor/core'
 import { dbAll, localDbBackend } from './localDb'
-import { saveBinaryToBackup } from './saveFile'
+import { saveBinaryToDocuments } from './saveFile'
 import { getStoredTariffs } from './masterTariffs'
 import { vehicleTypeKey } from './vehicleTypes'
 import { encryptArchivePayload } from '../../server/api/archiveCrypto'
@@ -376,8 +376,9 @@ export async function exportLocalDatabase(officer: ExportOfficerProfile = {}): P
     }
 
     try {
-      // Langsung ke folder aplikasi /backup — tanpa membuka file manager.
-      const saved = await saveBinaryToBackup(archiveName, base64Chunks(bytes))
+      // Langsung ke Documents/Trip-Angkutan di penyimpanan bersama, tanpa
+      // membuka file manager. Arsip ekspor tidak bercampur dengan berkas lain.
+      const saved = await saveBinaryToDocuments(archiveName, base64Chunks(bytes))
       if (!saved.bytes) {
         return {
           ok: false,

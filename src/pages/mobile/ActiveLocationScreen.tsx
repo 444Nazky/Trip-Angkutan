@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { AlertTriangle, CheckCircle2, MapPin, Navigation, RefreshCw, Settings2 } from 'lucide-react'
 import { useApp } from '../store'
+import OfflineMapPreview from './OfflineMapPreview'
 import { regionDisplayName } from '../../services/adminPull'
 import type { MobileScreen } from '../types'
 import {
@@ -179,7 +180,7 @@ export default function ActiveLocationScreen({ go }: ActiveLocationScreenProps) 
             <div className="flex justify-between gap-3">
               <span className="text-slate-500">Akurasi</span>
               <span className="font-semibold text-slate-800">
-                {gps.accuracy != null ? `${Math.round(gps.accuracy)} m` : '—'}
+                {gps.accuracy != null ? `${Math.round(gps.accuracy)} m` : '-'}
               </span>
             </div>
           </div>
@@ -189,6 +190,41 @@ export default function ActiveLocationScreen({ go }: ActiveLocationScreenProps) 
           </p>
         )}
       </section>
+
+      {gps && (
+        <section className="rounded-2xl border border-slate-200 bg-white p-4">
+          <div className="mb-3 flex items-center gap-2">
+            <MapPin size={14} className="text-slate-500" />
+            <h3 className="text-xs font-bold text-slate-800">Peta Lokasi</h3>
+            <span className={`ml-auto rounded-full px-2 py-0.5 text-[10px] font-bold ${
+              neutral
+                ? 'bg-slate-100 text-slate-600'
+                : active
+                  ? 'bg-emerald-100 text-emerald-700'
+                  : 'bg-amber-100 text-amber-700'
+            }`}>
+              {neutral ? 'Menunggu GPS' : active ? 'Di dalam area' : 'Di luar area'}
+            </span>
+          </div>
+          <OfflineMapPreview
+            lat={gps.lat}
+            lng={gps.lng}
+            accuracy={gps.accuracy}
+            inside={active}
+            geofence={point
+              ? {
+                  lat: point.latitude,
+                  lng: point.longitude,
+                  radiusMeters: point.radiusMeters,
+                  name: point.name,
+                }
+              : null}
+          />
+          <p className="mt-2 text-[10px] text-slate-500">
+            Titik biru = posisi petugas, lingkaran biru = akurasi GPS, lingkaran hijau/merah = batas area tugas.
+          </p>
+        </section>
+      )}
 
       <section className="rounded-2xl border border-slate-200 bg-white p-4">
         <div className="flex items-center gap-2">

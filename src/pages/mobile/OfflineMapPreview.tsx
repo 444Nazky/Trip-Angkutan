@@ -1,0 +1,400 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
+import type { PointerEvent as ReactPointerEvent } from 'react'
+import { LocateFixed } from 'lucide-react'
+
+/**
+ * Pratinjau peta di halaman Lokasi Aktif yang tetap berguna tanpa internet.
+ *
+ * Ubin peta (OpenStreetMap) diambil saat perangkat online lalu disimpan di
+ * IndexedDB, sehingga area yang pernah dibuka tetap tampil offline. Bila ubin
+ * belum pernah tersimpan, peta jatuh ke tampilan grid radar supaya posisi
+ * petugas, lingkaran akurasi GPS, dan batas geofence tetap bisa dibaca.
+ */
+export interface MapGeofence {
+  lat: number
+  lng: number
+  radiusMeters: number
+  name?: string
+}
+
+interface OfflineMapPreviewProps {
+  lat: number
+  lng: number
+  accuracy?: number | null
+  geofence?: MapGeofence | null
+  inside?: boolean
+}
+
+const HEIGHT = 240
+const TILE_SIZE = 256
+const MIN_ZOOM = 11
+const MAX_ZOOM = 18
+
+const tileUrl = (z: number, x: number, y: number) =>
+  `https://tile.openstreetmap.org/${z}/${x}/${y}.png`
+
+const images = new Map<string, HTMLImageElement>()
+const objectUrls = new Map<string, string>()
+const failed = new Set<string>()
+
+let dbPromise: Promise<IDBDatabase | null> | null = null
+
+function tileDb(): Promise<IDBDatabase | null> {
+  if (typeof indexedDB === 'undefined') return Promise.resolve(null)
+  if (!dbPromise) {
+    dbPromise = new Promise(resolve => {
+      try {
+        const request = indexedDB.open('trip-map-tiles', 1)
+        request.onupgradeneeded = () => {
+          const db = request.result
+          if (!db.objectStoreNames.contains('tiles')) db.createObjectStore('tiles')
+        }
+        request.onsuccess = () => resolve(request.result)
+        request.onerror = () => resolve(null)
+        request.onblocked = () => resolve(null)
+      } catch {
+        resolve(null)
+      }
+    })
+  }
+  return dbPromise
+}
+
+async function readCachedTile(key: string): Promise<Blob | null> {
+  const db = await tileDb()
+  if (!db) return null
+  return new Promise(resolve => {
+    try {
+      const request = db.transaction('tiles', 'readonly').objectStore('tiles').get(key)
+      request.onsuccess = () => resolve(request.result instanceof Blob ? request.result : null)
+      request.onerror = () => resolve(null)
+    } catch {
+      resolve(null)
+    }
+  })
+}
+
+function writeCachedTile(key: string, blob: Blob): void {
+  void tileDb().then(db => {
+    if (!db) return
+    try {
+      db.transaction('tiles', 'readwrite').objectStore('tiles').put(blob, key)
+    } catch {
+      // Cache penuh atau mode privat: peta tetap jalan tanpa simpanan.
+    }
+  })
+}
+
+/**
+ * Muat satu ubin: coba jaringan, simpan, lalu pakai simpanan bila offline.
+ * `onReady` dipanggil sekali saat gambar siap digambar.
+ */
+function ensureTile(key: string, url: string, onReady: () => void): void {
+  if (images.has(key) || objectUrls.has(key) || failed.has(key)) return
+  objectUrls.set(key, '') // kunci sementara supaya tidak dimuat ganda
+  void (async () => {
+    let blob: Blob | null = null
+    const online = typeof navigator === 'undefined' || navigator.onLine !== false
+    if (online) {
+      try {
+        const response = await fetch(url, { mode: 'cors' })
+        if (!response.ok) throw new Error(String(response.status))
+        blob = await response.blob()
+        writeCachedTile(key, blob)
+      } catch {
+        blob = null
+      }
+    }
+    if (!blob) blob = await readCachedTile(key)
+    if (!blob) {
+      objectUrls.delete(key)
+      failed.add(key)
+      return
+    }
+    const objectUrl = URL.createObjectURL(blob)
+    objectUrls.set(key, objectUrl)
+    const image = new Image()
+    image.onload = () => {
+      images.set(key, image)
+      onReady()
+    }
+    image.onerror = () => {
+      URL.revokeObjectURL(objectUrl)
+      objectUrls.delete(key)
+      failed.add(key)
+    }
+    image.src = objectUrl
+  })()
+}
+
+function project(lng: number, lat: number, worldSize: number): { x: number; y: number } {
+  const clamped = Math.max(-85, Math.min(85, lat))
+  const sin = Math.sin((clamped * Math.PI) / 180)
+  return {
+    x: ((lng + 180) / 360) * worldSize,
+    y: (0.5 - Math.log((1 + sin) / (1 - sin)) / (4 * Math.PI)) * worldSize,
+  }
+}
+
+function chooseZoom(fitMeters: number, lat: number): number {
+  const metersPerPixel = fitMeters / HEIGHT
+  const raw = Math.log2((156543.03392 * Math.cos((lat * Math.PI) / 180)) / metersPerPixel)
+  return Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, Math.round(raw)))
+}
+
+const SCALE_STEPS = [10, 20, 50, 100, 200, 500, 1000, 2000, 5000]
+
+function pickScale(metersPerPixel: number): { meters: number; pixels: number } {
+  let meters = SCALE_STEPS[0]
+  for (const step of SCALE_STEPS) {
+    meters = step
+    if (step / metersPerPixel >= 56) break
+  }
+  return { meters, pixels: meters / metersPerPixel }
+}
+
+export default function OfflineMapPreview({
+  lat,
+  lng,
+  accuracy,
+  geofence,
+  inside = false,
+}: OfflineMapPreviewProps) {
+  const canvasRef = useRef<HTMLCanvasElement | null>(null)
+  const wrapRef = useRef<HTMLDivElement | null>(null)
+  const drawRef = useRef<() => void>(() => {})
+  const panRef = useRef({ x: 0, y: 0 })
+  const dragRef = useRef<{ x: number; y: number; panX: number; panY: number } | null>(null)
+  const [width, setWidth] = useState(0)
+  const [tilesReady, setTilesReady] = useState(0)
+
+  useEffect(() => {
+    const node = wrapRef.current
+    if (!node) return
+    const update = () => setWidth(node.clientWidth)
+    update()
+    if (typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(update)
+    observer.observe(node)
+    return () => observer.disconnect()
+  }, [])
+
+  useEffect(() => {
+    const retry = () => {
+      failed.clear()
+      setTilesReady(n => n + 1)
+    }
+    window.addEventListener('online', retry)
+    return () => window.removeEventListener('online', retry)
+  }, [])
+
+  const draw = useCallback(() => {
+    const canvas = canvasRef.current
+    if (!canvas || width <= 0) return
+    const context = canvas.getContext('2d')
+    if (!context) return
+
+    const dpr = Math.min(window.devicePixelRatio || 1, 2)
+    canvas.width = Math.round(width * dpr)
+    canvas.height = Math.round(HEIGHT * dpr)
+    canvas.style.width = `${width}px`
+    canvas.style.height = `${HEIGHT}px`
+    context.setTransform(dpr, 0, 0, dpr, 0, 0)
+
+    const radius = geofence?.radiusMeters ?? 0
+    const fitMeters = Math.max(radius * 2.8, (accuracy ?? 0) * 3, 160)
+    const zoom = chooseZoom(fitMeters, lat)
+    const worldSize = TILE_SIZE * Math.pow(2, zoom)
+    const metersPerPixel =
+      (156543.03392 * Math.cos((lat * Math.PI) / 180)) / Math.pow(2, zoom)
+
+    const center = project(lng, lat, worldSize)
+    const pan = panRef.current
+    const left = center.x - width / 2 + pan.x
+    const top = center.y - HEIGHT / 2 + pan.y
+
+    context.clearRect(0, 0, width, HEIGHT)
+    context.fillStyle = '#f8fafc'
+    context.fillRect(0, 0, width, HEIGHT)
+
+    // Grid radar: latar yang selalu ada, sekaligus penanda mode hemat data.
+    context.strokeStyle = 'rgba(148, 163, 184, 0.28)'
+    context.lineWidth = 1
+    const grid = 32
+    for (let x = 0; x <= width; x += grid) {
+      context.beginPath()
+      context.moveTo(x + 0.5, 0)
+      context.lineTo(x + 0.5, HEIGHT)
+      context.stroke()
+    }
+    for (let y = 0; y <= HEIGHT; y += grid) {
+      context.beginPath()
+      context.moveTo(0, y + 0.5)
+      context.lineTo(width, y + 0.5)
+      context.stroke()
+    }
+
+    const startX = Math.floor(left / TILE_SIZE)
+    const endX = Math.floor((left + width) / TILE_SIZE)
+    const startY = Math.floor(top / TILE_SIZE)
+    const endY = Math.floor((top + HEIGHT) / TILE_SIZE)
+    const maxIndex = Math.pow(2, zoom) - 1
+    let drawnTiles = 0
+
+    for (let tx = startX; tx <= endX; tx += 1) {
+      for (let ty = startY; ty <= endY; ty += 1) {
+        if (ty < 0 || ty > maxIndex) continue
+        const wrappedX = ((tx % (maxIndex + 1)) + maxIndex + 1) % (maxIndex + 1)
+        const key = `${zoom}/${wrappedX}/${ty}`
+        const image = images.get(key)
+        if (image) {
+          context.drawImage(
+            image,
+            tx * TILE_SIZE - left,
+            ty * TILE_SIZE - top,
+            TILE_SIZE,
+            TILE_SIZE,
+          )
+          drawnTiles += 1
+        } else if (!failed.has(key)) {
+          ensureTile(key, tileUrl(zoom, wrappedX, ty), () => setTilesReady(n => n + 1))
+        }
+      }
+    }
+
+    if (drawnTiles === 0) {
+      // Tanpa ubin: tambahkan cincin jarak supaya skala tetap terbaca.
+      context.strokeStyle = 'rgba(100, 116, 139, 0.25)'
+      for (let ring = 1; ring <= 3; ring += 1) {
+        context.beginPath()
+        context.arc(width / 2, HEIGHT / 2, ring * 42, 0, Math.PI * 2)
+        context.stroke()
+      }
+    }
+
+    const officerX = center.x - left
+    const officerY = center.y - top
+    const geofenceScreen = geofence
+      ? project(geofence.lng, geofence.lat, worldSize)
+      : null
+    if (geofence && geofenceScreen) {
+      const gx = geofenceScreen.x - left
+      const gy = geofenceScreen.y - top
+      const gr = Math.max(geofence.radiusMeters / metersPerPixel, 3)
+      context.beginPath()
+      context.arc(gx, gy, gr, 0, Math.PI * 2)
+      context.fillStyle = inside ? 'rgba(16, 185, 129, 0.16)' : 'rgba(239, 68, 68, 0.14)'
+      context.fill()
+      context.lineWidth = 2
+      context.strokeStyle = inside ? 'rgba(5, 150, 105, 0.85)' : 'rgba(220, 38, 38, 0.8)'
+      context.stroke()
+      context.beginPath()
+      context.arc(gx, gy, 4, 0, Math.PI * 2)
+      context.fillStyle = inside ? '#059669' : '#dc2626'
+      context.fill()
+    }
+
+    if (accuracy && accuracy > 0) {
+      context.beginPath()
+      context.arc(officerX, officerY, Math.max(accuracy / metersPerPixel, 4), 0, Math.PI * 2)
+      context.fillStyle = 'rgba(37, 99, 235, 0.14)'
+      context.fill()
+      context.strokeStyle = 'rgba(37, 99, 235, 0.45)'
+      context.lineWidth = 1
+      context.stroke()
+    }
+
+    context.save()
+    context.shadowColor = 'rgba(15, 23, 42, 0.35)'
+    context.shadowBlur = 6
+    context.beginPath()
+    context.arc(officerX, officerY, 8, 0, Math.PI * 2)
+    context.fillStyle = '#ffffff'
+    context.fill()
+    context.restore()
+    context.beginPath()
+    context.arc(officerX, officerY, 5, 0, Math.PI * 2)
+    context.fillStyle = '#2563eb'
+    context.fill()
+
+    // Skala jarak di pojok kiri bawah.
+    const scale = pickScale(metersPerPixel)
+    const scaleY = HEIGHT - 14
+    context.strokeStyle = 'rgba(15, 23, 42, 0.55)'
+    context.lineWidth = 2
+    context.beginPath()
+    context.moveTo(12, scaleY)
+    context.lineTo(12 + scale.pixels, scaleY)
+    context.stroke()
+    context.fillStyle = 'rgba(15, 23, 42, 0.75)'
+    context.font = '10px system-ui, sans-serif'
+    context.fillText(
+      scale.meters >= 1000 ? `${scale.meters / 1000} km` : `${scale.meters} m`,
+      12,
+      scaleY - 5,
+    )
+  }, [accuracy, geofence, inside, lat, lng, tilesReady, width])
+
+  useEffect(() => {
+    drawRef.current = draw
+    draw()
+  }, [draw])
+
+  const recenter = () => {
+    panRef.current = { x: 0, y: 0 }
+    drawRef.current()
+  }
+
+  const onPointerDown = (event: ReactPointerEvent<HTMLCanvasElement>) => {
+    dragRef.current = {
+      x: event.clientX,
+      y: event.clientY,
+      panX: panRef.current.x,
+      panY: panRef.current.y,
+    }
+    event.currentTarget.setPointerCapture(event.pointerId)
+  }
+
+  const onPointerMove = (event: ReactPointerEvent<HTMLCanvasElement>) => {
+    const drag = dragRef.current
+    if (!drag) return
+    panRef.current = {
+      x: drag.panX + (event.clientX - drag.x),
+      y: drag.panY + (event.clientY - drag.y),
+    }
+    drawRef.current()
+  }
+
+  const endDrag = () => {
+    dragRef.current = null
+  }
+
+  return (
+    <div ref={wrapRef} className="relative overflow-hidden rounded-2xl border border-slate-200 bg-slate-100">
+      <canvas
+        ref={canvasRef}
+        className="block h-[240px] w-full touch-none"
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={endDrag}
+        onPointerCancel={endDrag}
+        aria-label="Pratinjau peta lokasi aktif"
+        role="img"
+      />
+      <span className="pointer-events-none absolute left-2 top-2 rounded-lg bg-white/85 px-2 py-1 text-[10px] font-bold text-slate-600 backdrop-blur">
+        Peta offline
+      </span>
+      <button
+        type="button"
+        onClick={recenter}
+        aria-label="Pusatkan ke posisi petugas"
+        className="absolute bottom-2 right-2 flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white/90 text-slate-700 shadow-sm backdrop-blur active:bg-slate-100"
+      >
+        <LocateFixed size={16} />
+      </button>
+      <span className="pointer-events-none absolute bottom-1 left-14 text-[9px] text-slate-500">
+        © OpenStreetMap
+      </span>
+    </div>
+  )
+}
