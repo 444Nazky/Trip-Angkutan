@@ -8,6 +8,12 @@ interface EndpointTabProps {
 export function EndpointTab({ showToast }: EndpointTabProps) {
   return (
     <div className="space-y-6">
+      <div>
+        <h3 className="text-lg font-black text-[var(--admin-text)]">Pengaturan</h3>
+        <p className="mt-0.5 text-[12px] text-[var(--admin-text-muted)]">
+          Atur batas umur draft trip dan endpoint server yang dipakai dashboard.
+        </p>
+      </div>
       <AppSettingsPanel showToast={showToast} />
       <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm">
         <EndpointPicker onApplied={() => showToast('Endpoint diterapkan')} />

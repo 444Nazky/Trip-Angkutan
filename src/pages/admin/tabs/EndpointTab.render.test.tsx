@@ -83,6 +83,8 @@ describe('tab Endpoint — pemilih endpoint', () => {
       await new Promise(r => setTimeout(r, 0))
     })
 
+    expect(container.textContent).toContain('Pengaturan')
+    expect(container.textContent).toContain('Atur batas umur draft trip dan endpoint server yang dipakai dashboard.')
     expect(container.textContent).toContain('Pilih Endpoint')
     expect(container.textContent).toContain('Simpan & Terapkan')
     expect(container.textContent).not.toContain('Statistik Server Port 3000')
