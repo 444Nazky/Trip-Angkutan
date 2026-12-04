@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import type { PointerEvent as ReactPointerEvent } from 'react'
 import { LocateFixed, Minus, Plus } from 'lucide-react'
 import { loadIndonesiaMap, type IndonesiaMap } from '../../services/offlineMap'
 
@@ -9,6 +8,11 @@ import { loadIndonesiaMap, type IndonesiaMap } from '../../services/offlineMap'
  * Peta dasar Indonesia (garis pantai + batas provinsi) dibundel di APK, jadi
  * selalu tampil tanpa internet. Ubin OpenStreetMap lama di IndexedDB hanya
  * menambah detail bila pernah tersimpan; tidak ada unduhan tile baru.
+ *
+ * Peta SENGAJA TERKUNCI (tidak bisa digeser): data offline ini hanya garis
+ * pantai/provinsi, bukan peta jalan. Menggeser di zoom tinggi dulu membuat
+ * layar kosong. Zoom +/- tetap jalan, dan tombol "Indonesia" menampilkan
+ * seluruh negara.
  */
 export interface MapGeofence {
   lat: number
@@ -171,17 +175,18 @@ export default function OfflineMapPreview({
   const wrapRef = useRef<HTMLDivElement | null>(null)
   const drawRef = useRef<() => void>(() => {})
   const panRef = useRef({ x: 0, y: 0 })
-  const dragRef = useRef<{ x: number; y: number; panX: number; panY: number } | null>(null)
   const mapPathsRef = useRef<{ worldSize: number; land: Path2D; provinces: Path2D } | null>(null)
   const [width, setWidth] = useState(0)
   const [tilesReady, setTilesReady] = useState(0)
   const [map, setMap] = useState<IndonesiaMap | null>(null)
   const [zoomAdjust, setZoomAdjust] = useState(0)
 
-  const baseZoom = chooseZoom(
+  // Tampilan awal sengaja regional (bukan zoom jalan) supaya peta Indonesia
+  // yang dibundel langsung terlihat. Petugas bisa zoom in bila perlu.
+  const baseZoom = Math.min(5, chooseZoom(
     Math.max((geofence?.radiusMeters ?? 0) * 2.8, (accuracy ?? 0) * 3, 160),
     lat,
-  )
+  ))
   const currentZoom = clampZoom(baseZoom + zoomAdjust)
 
   useEffect(() => {
@@ -414,39 +419,11 @@ export default function OfflineMapPreview({
     setZoomAdjust(MIN_ZOOM - baseZoom)
   }
 
-  const onPointerDown = (event: ReactPointerEvent<HTMLCanvasElement>) => {
-    dragRef.current = {
-      x: event.clientX,
-      y: event.clientY,
-      panX: panRef.current.x,
-      panY: panRef.current.y,
-    }
-    event.currentTarget.setPointerCapture(event.pointerId)
-  }
-
-  const onPointerMove = (event: ReactPointerEvent<HTMLCanvasElement>) => {
-    const drag = dragRef.current
-    if (!drag) return
-    panRef.current = {
-      x: drag.panX + (event.clientX - drag.x),
-      y: drag.panY + (event.clientY - drag.y),
-    }
-    drawRef.current()
-  }
-
-  const endDrag = () => {
-    dragRef.current = null
-  }
-
   return (
     <div ref={wrapRef} className="relative overflow-hidden rounded-2xl border border-slate-200 bg-slate-100">
       <canvas
         ref={canvasRef}
-        className="block h-[240px] w-full touch-none"
-        onPointerDown={onPointerDown}
-        onPointerMove={onPointerMove}
-        onPointerUp={endDrag}
-        onPointerCancel={endDrag}
+        className="block h-[240px] w-full"
         aria-label="Pratinjau peta lokasi aktif"
         role="img"
       />

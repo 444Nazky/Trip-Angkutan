@@ -1,9 +1,14 @@
+import indonesiaRaw from '../data/indonesia.json'
+
 /**
  * Peta dasar Indonesia yang dibundel di APK.
  *
  * Sumber: Natural Earth 1:10m (public domain), disederhanakan. Isinya garis
  * pantai/pulau + batas provinsi — cukup untuk layar Lokasi Aktif tanpa
  * internet, dan jauh lebih kecil daripada ubin raster seluruh Indonesia.
+ *
+ * Data diimpor langsung ke bundle (bukan fetch saat runtime) supaya peta
+ * selalu muncul di WebView native, termasuk saat offline.
  */
 export type MapPosition = [number, number]
 
@@ -39,17 +44,9 @@ export function parseIndonesiaMap(raw: unknown): IndonesiaMap {
   return { land, provinces }
 }
 
-let loadPromise: Promise<IndonesiaMap> | null = null
+let cached: IndonesiaMap | null = null
 
 export function loadIndonesiaMap(): Promise<IndonesiaMap> {
-  if (!loadPromise) {
-    loadPromise = fetch('/assets/offline/indonesia.geojson')
-      .then(response => {
-        if (!response.ok) throw new Error(`Peta offline ${response.status}`)
-        return response.json()
-      })
-      .then(parseIndonesiaMap)
-      .catch(() => ({ land: [], provinces: [] }))
-  }
-  return loadPromise
+  if (!cached) cached = parseIndonesiaMap(indonesiaRaw)
+  return Promise.resolve(cached)
 }
