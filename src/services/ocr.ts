@@ -1,4 +1,4 @@
-import { createWorker } from 'tesseract.js'
+import { createWorker, OEM } from 'tesseract.js'
 
 
 
@@ -115,7 +115,13 @@ export async function readPlateFromImage(image: Blob | string): Promise<string> 
     processedSrc = src
   }
 
-  const worker = await createWorker('eng')
+  // Semua berkas OCR dibundel di APK: pindaian plat tetap jalan tanpa data.
+  const worker = await createWorker('eng', OEM.LSTM_ONLY, {
+    workerPath: '/assets/tesseract/worker.min.js',
+    corePath: '/assets/tesseract/tesseract-core-lstm.wasm.js',
+    langPath: '/assets/tesseract',
+    gzip: false,
+  })
   try {
     const { data } = await worker.recognize(processedSrc)
 

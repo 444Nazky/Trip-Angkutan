@@ -3,7 +3,7 @@
 // Design System v2.0
 // ═══════════════════════════════════════════════════════════
 
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+// Font Inter dibundel lewat @font-face di src/index.css (tanpa CDN).
 
 // ── Reset & Base ──
 *, *::before, *::after {

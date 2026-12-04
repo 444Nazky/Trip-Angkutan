@@ -3,6 +3,8 @@ import { AlertCircle, ArrowLeftRight, CheckCircle, Database, Download, Lock, Ref
 import { appUpdate } from '../../services/appUpdate'
 import { useAppUpdate } from '../../components/UpdateNotifier'
 import { exportLocalDatabase } from '../../services/exportDb'
+import { checkStorageAccess } from '../../services/storagePermission'
+import { askStoragePermission } from '../../components/StoragePermissionPrompt'
 import { regionDisplayName } from '../../services/adminPull'
 import { useApp } from '../store'
 import type { MobileScreen } from '../types'
@@ -77,6 +79,11 @@ export default function ProfileScreen({ go }: ProfileScreenProps) {
     setExportMessage('')
     setExportFailed(false)
     try {
+      // Izin folder diminta tepat saat ekspor; kalau ditolak, ekspor tetap
+      // dicoba lewat MediaStore (Android 10+).
+      if (!(await checkStorageAccess()).granted) {
+        await askStoragePermission()
+      }
       const result = await exportLocalDatabase({ id: String(officer.id ?? ''), name: officer.name })
       setExportFailed(!result.ok)
       if (result.ok) {

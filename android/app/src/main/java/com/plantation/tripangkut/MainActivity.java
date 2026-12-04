@@ -14,6 +14,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(ApkInstallerPlugin.class);
         registerPlugin(NativeBiometricPlugin.class);
         registerPlugin(SaveFilePlugin.class);
+        registerPlugin(StoragePermissionPlugin.class);
         super.onCreate(savedInstanceState);
     }
 }

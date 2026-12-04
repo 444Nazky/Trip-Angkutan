@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { PointerEvent as ReactPointerEvent } from 'react'
 import { LocateFixed } from 'lucide-react'
+import { loadIndonesiaMap, type IndonesiaMap } from '../../services/offlineMap'
 
 /**
  * Pratinjau peta di halaman Lokasi Aktif yang tetap berguna tanpa internet.
@@ -29,9 +30,6 @@ const HEIGHT = 240
 const TILE_SIZE = 256
 const MIN_ZOOM = 11
 const MAX_ZOOM = 18
-
-const tileUrl = (z: number, x: number, y: number) =>
-  `https://tile.openstreetmap.org/${z}/${x}/${y}.png`
 
 const images = new Map<string, HTMLImageElement>()
 const objectUrls = new Map<string, string>()
@@ -74,38 +72,17 @@ async function readCachedTile(key: string): Promise<Blob | null> {
   })
 }
 
-function writeCachedTile(key: string, blob: Blob): void {
-  void tileDb().then(db => {
-    if (!db) return
-    try {
-      db.transaction('tiles', 'readwrite').objectStore('tiles').put(blob, key)
-    } catch {
-      // Cache penuh atau mode privat: peta tetap jalan tanpa simpanan.
-    }
-  })
-}
-
 /**
- * Muat satu ubin: coba jaringan, simpan, lalu pakai simpanan bila offline.
+ * Muat satu ubin DARI CACHE saja (tanpa jaringan). Peta dasar sudah dibundel
+ * sebagai vektor Indonesia; ubin lama yang pernah tersimpan hanya menambah
+ * detail. Jadi layar Lokasi Aktif tidak memakai kuota data saat dibuka.
  * `onReady` dipanggil sekali saat gambar siap digambar.
  */
-function ensureTile(key: string, url: string, onReady: () => void): void {
+function ensureTile(key: string, onReady: () => void): void {
   if (images.has(key) || objectUrls.has(key) || failed.has(key)) return
   objectUrls.set(key, '') // kunci sementara supaya tidak dimuat ganda
   void (async () => {
-    let blob: Blob | null = null
-    const online = typeof navigator === 'undefined' || navigator.onLine !== false
-    if (online) {
-      try {
-        const response = await fetch(url, { mode: 'cors' })
-        if (!response.ok) throw new Error(String(response.status))
-        blob = await response.blob()
-        writeCachedTile(key, blob)
-      } catch {
-        blob = null
-      }
-    }
-    if (!blob) blob = await readCachedTile(key)
+    const blob = await readCachedTile(key)
     if (!blob) {
       objectUrls.delete(key)
       failed.add(key)
@@ -167,6 +144,15 @@ export default function OfflineMapPreview({
   const dragRef = useRef<{ x: number; y: number; panX: number; panY: number } | null>(null)
   const [width, setWidth] = useState(0)
   const [tilesReady, setTilesReady] = useState(0)
+  const [map, setMap] = useState<IndonesiaMap | null>(null)
+
+  useEffect(() => {
+    let alive = true
+    void loadIndonesiaMap().then(data => {
+      if (alive) setMap(data)
+    })
+    return () => { alive = false }
+  }, [])
 
   useEffect(() => {
     const node = wrapRef.current
@@ -234,6 +220,44 @@ export default function OfflineMapPreview({
       context.stroke()
     }
 
+    // Peta dasar vektor Indonesia: selalu ada walau belum pernah online.
+    if (map && map.land.length > 0) {
+      const trace = (geometries: IndonesiaMap['land']) => {
+        context.beginPath()
+        for (const geometry of geometries) {
+          const polygons = geometry.type === 'Polygon'
+            ? [geometry.coordinates as number[][][]]
+            : geometry.coordinates as number[][][][]
+          for (const polygon of polygons) {
+            for (const ring of polygon) {
+              for (let i = 0; i < ring.length; i += 1) {
+                const point = project(ring[i][0], ring[i][1], worldSize)
+                const x = point.x - left
+                const y = point.y - top
+                if (i === 0) context.moveTo(x, y)
+                else context.lineTo(x, y)
+              }
+              context.closePath()
+            }
+          }
+        }
+      }
+
+      trace(map.land)
+      context.fillStyle = '#e2e8f0'
+      context.fill('evenodd')
+      context.strokeStyle = '#94a3b8'
+      context.lineWidth = 1.2
+      context.stroke()
+
+      if (map.provinces.length > 0) {
+        trace(map.provinces)
+        context.strokeStyle = 'rgba(148, 163, 184, 0.55)'
+        context.lineWidth = 0.8
+        context.stroke()
+      }
+    }
+
     const startX = Math.floor(left / TILE_SIZE)
     const endX = Math.floor((left + width) / TILE_SIZE)
     const startY = Math.floor(top / TILE_SIZE)
@@ -257,7 +281,7 @@ export default function OfflineMapPreview({
           )
           drawnTiles += 1
         } else if (!failed.has(key)) {
-          ensureTile(key, tileUrl(zoom, wrappedX, ty), () => setTilesReady(n => n + 1))
+          ensureTile(key, () => setTilesReady(n => n + 1))
         }
       }
     }
@@ -333,7 +357,7 @@ export default function OfflineMapPreview({
       12,
       scaleY - 5,
     )
-  }, [accuracy, geofence, inside, lat, lng, tilesReady, width])
+  }, [accuracy, geofence, inside, lat, lng, map, tilesReady, width])
 
   useEffect(() => {
     drawRef.current = draw

@@ -1,8 +1,10 @@
 package com.plantation.tripangkut;
 
+import android.Manifest;
 import android.app.Activity;
 import android.content.ContentValues;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Environment;
@@ -11,6 +13,7 @@ import android.provider.OpenableColumns;
 import android.database.Cursor;
 
 import androidx.activity.result.ActivityResult;
+import androidx.core.content.ContextCompat;
 
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
@@ -113,20 +116,9 @@ public class SaveFilePlugin extends Plugin {
                 pendingMediaUri = null;
                 OutputStream output;
                 Uri uri;
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                    ContentValues values = new ContentValues();
-                    values.put(MediaStore.MediaColumns.DISPLAY_NAME, name);
-                    values.put(MediaStore.MediaColumns.MIME_TYPE, mimeType);
-                    values.put(MediaStore.MediaColumns.RELATIVE_PATH,
-                        Environment.DIRECTORY_DOCUMENTS + "/Trip-Angkutan");
-                    values.put(MediaStore.MediaColumns.IS_PENDING, 1);
-                    uri = getContext().getContentResolver().insert(
-                        MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
-                    if (uri == null) throw new IllegalStateException("Folder Documents tidak bisa dibuka");
-                    output = getContext().getContentResolver().openOutputStream(uri, "w");
-                    if (output == null) throw new IllegalStateException("File tujuan tidak bisa dibuka");
-                    pendingMediaUri = uri;
-                } else {
+                if (canWritePublicStorage()) {
+                    // Izin folder sudah diberikan: tulis langsung supaya folder
+                    // Documents/Trip-Angkutan pasti ada (bukan di Downloads).
                     File dir = new File(
                         Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOCUMENTS),
                         "Trip-Angkutan");
@@ -136,6 +128,25 @@ public class SaveFilePlugin extends Plugin {
                     File file = new File(dir, name);
                     output = new FileOutputStream(file);
                     uri = Uri.fromFile(file);
+                } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    // Tanpa izin folder: MediaStore tetap boleh menulis ke
+                    // Documents lewat koleksi Files (Downloads menolak RELATIVE_PATH
+                    // Documents/... di sebagian perangkat).
+                    ContentValues values = new ContentValues();
+                    values.put(MediaStore.MediaColumns.DISPLAY_NAME, name);
+                    values.put(MediaStore.MediaColumns.MIME_TYPE, mimeType);
+                    values.put(MediaStore.MediaColumns.RELATIVE_PATH,
+                        Environment.DIRECTORY_DOCUMENTS + "/Trip-Angkutan");
+                    values.put(MediaStore.MediaColumns.IS_PENDING, 1);
+                    uri = getContext().getContentResolver().insert(
+                        MediaStore.Files.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY), values);
+                    if (uri == null) throw new IllegalStateException("Folder Documents tidak bisa dibuka");
+                    output = getContext().getContentResolver().openOutputStream(uri, "w");
+                    if (output == null) throw new IllegalStateException("File tujuan tidak bisa dibuka");
+                    pendingMediaUri = uri;
+                } else {
+                    throw new IllegalStateException(
+                        "Izin akses folder belum diberikan. Buka Profil lalu izinkan akses penyimpanan.");
                 }
                 pendingOutput = output;
                 pendingUri = uri;
@@ -332,6 +343,16 @@ public class SaveFilePlugin extends Plugin {
             // Nama dari file manager bersifat opsional.
         }
         return displayName;
+    }
+
+    /** True bila aplikasi boleh menulis langsung ke Documents publik. */
+    private boolean canWritePublicStorage() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            return Environment.isExternalStorageManager();
+        }
+        return ContextCompat.checkSelfPermission(
+            getContext(), Manifest.permission.WRITE_EXTERNAL_STORAGE
+        ) == PackageManager.PERMISSION_GRANTED;
     }
 
     private void closeQuietly() {

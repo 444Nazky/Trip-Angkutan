@@ -84,20 +84,22 @@ export async function getAppVersion(req: Request, url: URL): Promise<Response> {
       return json({ latestVersion: current, updateAvailable: false, downloadUrl: null, releaseNotes: null });
     }
 
-    const updateAvailable = compareVersionFilter(compareVersionsNoStamp(current), latest.version) === 1;
     const releaseNotes = latest.release_notes || "Update tersedia";
     // Jangan janjikan unduhan kalau berkas APK-nya tidak ada di penyimpanan:
-    // perangkat akan mengunduh 404 lalu menampilkan "update gagal".
+    // perangkat akan mengunduh 404 lalu menampilkan "update gagal". Lebih baik
+    // tidak menawarkan pembaruan sampai berkas benar-benar tersedia.
     const apkAvailable = await db.storage.from(APK_BUCKET).exists(`app-${latest.version}.apk`);
-    const downloadUrl = latest.download_url
-      ? absoluteUrl(req, latest.download_url)
-      : absoluteUrl(req, storagePublicUrl(APK_BUCKET, `app-${latest.version}.apk`));
+    const updateAvailable = apkAvailable
+      && compareVersionFilter(compareVersionsNoStamp(current), latest.version) === 1;
+    const downloadUrl = apkAvailable
+      ? absoluteUrl(req, latest.download_url || storagePublicUrl(APK_BUCKET, `app-${latest.version}.apk`))
+      : null;
 
     return json({
       latestVersion: latest.version,
       updateAvailable,
       isForceUpdate: isForce(latest),
-      downloadUrl: withApkHash(downloadUrl, latest.apk_hash),
+      downloadUrl: downloadUrl ? withApkHash(downloadUrl, latest.apk_hash) : null,
       releaseNotes,
       apkSize: latest.apk_size ?? null,
       apkHash: latest.apk_hash ?? null,

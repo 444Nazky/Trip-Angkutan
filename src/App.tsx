@@ -10,6 +10,7 @@ import { checkAndRequestLocationOnStartup } from "./services/permission"
 import { api } from "./services/api"
 import { ensureAdminSession, setAdminCredentials } from "./services/auth"
 import { appUpdate } from "./services/appUpdate"
+import StoragePermissionPrompt from "./components/StoragePermissionPrompt"
 
 function Shell() {
   const { loggedIn, login, logout, userType } = useApp()
@@ -82,6 +83,7 @@ function Shell() {
       ) : (
         <MobileApp />
       )}
+      <StoragePermissionPrompt />
     </div>
   )
 }
