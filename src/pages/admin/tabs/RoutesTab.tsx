@@ -1,8 +1,9 @@
-import React, { useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { MapPin, Plus, Pencil, Trash2, X, GripVertical, Search } from 'lucide-react'
 import { fetchRoutes, fetchDermagas, createRoute, updateRoute, deleteRoute, reorderRoutes } from '../../../services/dermagas'
 import { fetchGeofenceRules, createGeofenceRule, updateGeofenceRule, deleteGeofenceRule } from '../../../services/geofences'
+import { isShortMapsLink, parseMapsUrl, resolveMapsShortLink, type ParsedGeo } from '../../../services/geo'
 import type { RouteRow, RouteDermaga, RouteFormState, GeofencePoint } from '../components/types'
 import { emptyRouteForm } from '../components/types'
 
@@ -31,6 +32,14 @@ export function RoutesTab({ showToast }: RoutesTabProps) {
   const [geofencePoints, setGeofencePoints] = useState<GeofencePoint[]>([])
   const [activeGeofence, setActiveGeofence] = useState<GeofencePoint | null>(null)
   const [currentRouteForGeofence, setCurrentRouteForGeofence] = useState<RouteRow | null>(null)
+  /** Link Google Maps untuk mengisi lat/lng otomatis (tanpa preview peta). */
+  const [mapsLink, setMapsLink] = useState('')
+  const [resolvingLink, setResolvingLink] = useState(false)
+  const resolveTimer = useRef<number | null>(null)
+
+  useEffect(() => () => {
+    if (resolveTimer.current !== null) window.clearTimeout(resolveTimer.current)
+  }, [])
 
   /**
    * Kelompokkan rute berdasarkan Region → Dermaga
@@ -162,16 +171,17 @@ export function RoutesTab({ showToast }: RoutesTabProps) {
     showToast('Urutan rute disimpan')
   }
 
-  /** Titik koordinat milik ASAL rute (mis. SJRE untuk SJRE–SBDZ). */
+  /**
+   * Titik koordinat milik RUTE INI (arah), bukan digabung per asal.
+   * Contoh: SJRE–SBDZ dan SBDZ–SJRE punya titik masing-masing.
+   */
   const loadGeofencePoints = async (r: RouteRow) => {
     const all = await fetchGeofenceRules()
     if (!all) return
-    const origin = r.route_from.trim().toUpperCase()
+    const routeCode = `${r.route_from}-${r.route_to}`.trim().toUpperCase()
     const points = all.filter(p => {
       if (p.dermagaId && p.dermagaId !== r.dermaga_id) return false
-      const codes = p.allowedRouteCodes.map(c => c.trim().toUpperCase())
-      return codes.some(c => c.startsWith(`${origin}-`))
-        || p.locationName.toUpperCase().includes(origin)
+      return p.allowedRouteCodes.some(c => c.trim().toUpperCase() === routeCode)
     })
     const mapped: GeofencePoint[] = points.slice(0, 1).map(p => ({
       id: p.id,
@@ -188,6 +198,7 @@ export function RoutesTab({ showToast }: RoutesTabProps) {
   const openGeofencePanel = async (r: RouteRow) => {
     setShowGeofencePanel(true)
     setActiveGeofence(null)
+    setMapsLink('')
     setCurrentRouteForGeofence(r)
     await loadGeofencePoints(r)
   }
@@ -196,11 +207,11 @@ export function RoutesTab({ showToast }: RoutesTabProps) {
     setShowGeofencePanel(false)
     setActiveGeofence(null)
     setGeofencePoints([])
+    setMapsLink('')
     setCurrentRouteForGeofence(null)
   }
 
-  // Hanya SATU titik per asal rute: SJRE–SBDZ dan SBDZ–SJRE memakai
-  // koordinat SJRE yang sama, bukan dua titik terpisah.
+  // Satu titik per RUTE (arah). Rute sebaliknya mengatur titiknya sendiri.
   const startAddGeofence = () => {
     const origin = currentRouteForGeofence?.route_from?.trim().toUpperCase() ?? ''
     setActiveGeofence({
@@ -212,14 +223,91 @@ export function RoutesTab({ showToast }: RoutesTabProps) {
       radiusMeters: '100',
       description: '',
     })
+    setMapsLink('')
   }
 
   const startEditGeofence = (point: GeofencePoint) => {
     setActiveGeofence({ ...point, pointType: 'start' })
+    setMapsLink('')
   }
 
   const cancelGeofenceEdit = () => {
     setActiveGeofence(null)
+    setMapsLink('')
+  }
+
+  /** Ambil koordinat dari link Maps penuh maupun short link. */
+  const extractCoordsFromMapsLink = async (raw: string): Promise<ParsedGeo | null> => {
+    const trimmed = raw.trim()
+    if (!trimmed) return null
+    let candidate = trimmed
+
+    if (isShortMapsLink(trimmed)) {
+      setResolvingLink(true)
+      const resolved = await resolveMapsShortLink(trimmed)
+      setResolvingLink(false)
+      if (!resolved) {
+        showToast('Short link gagal dibuka. Copy URL penuh dari Google Maps.', 'error')
+        return null
+      }
+      candidate = resolved
+    }
+
+    return parseMapsUrl(candidate)
+  }
+
+  const applyParsedCoords = (parsed: ParsedGeo) => {
+    setActiveGeofence(prev => {
+      if (!prev) return null
+      // Radius yang sudah diisi admin dipertahankan; hanya koordinat yang
+      // berubah mengikuti link.
+      const radius = prev.radiusMeters.trim() ? prev.radiusMeters : '100'
+      return {
+        ...prev,
+        latitude: String(parsed.latitude),
+        longitude: String(parsed.longitude),
+        radiusMeters: radius,
+      }
+    })
+    showToast('Latitude & longitude terisi dari link Google Maps')
+  }
+
+  const handleMapsLinkChanged = (value: string) => {
+    setMapsLink(value)
+    if (resolveTimer.current !== null) {
+      window.clearTimeout(resolveTimer.current)
+      resolveTimer.current = null
+    }
+    const raw = value.trim()
+    if (!raw || !activeGeofence) return
+
+    if (!isShortMapsLink(raw)) {
+      const quick = parseMapsUrl(raw)
+      if (quick) {
+        applyParsedCoords(quick)
+        return
+      }
+    }
+
+    if (/^https?:\/\//i.test(raw)) {
+      resolveTimer.current = window.setTimeout(() => {
+        resolveTimer.current = null
+        void extractCoordsFromMapsLink(raw).then(parsed => {
+          if (parsed) applyParsedCoords(parsed)
+        })
+      }, 500)
+    }
+  }
+
+  const handleMapsLinkGeofence = async () => {
+    const raw = mapsLink.trim()
+    if (!raw || !activeGeofence) return
+    const parsed = await extractCoordsFromMapsLink(raw)
+    if (!parsed) {
+      showToast('Koordinat tidak ditemukan di link. Coba paste URL penuh.', 'error')
+      return
+    }
+    applyParsedCoords(parsed)
   }
 
   const saveGeofencePoint = async () => {
@@ -255,15 +343,11 @@ export function RoutesTab({ showToast }: RoutesTabProps) {
       return
     }
 
-    // Titik disimpan untuk ASAL rute ini dan dipakai kedua arah (SJRE–SBDZ
-    // dan SBDZ–SJRE), jadi admin tidak mengatur koordinat berkali-kali.
-    const origin = currentRouteForGeofence.route_from.trim().toUpperCase()
-    const allowedRouteCodes = [...new Set(
-      routeRows
-        .filter(r => r.route_from.trim().toUpperCase() === origin)
-        .flatMap(r => [`${r.route_from}-${r.route_to}`, `${r.route_to}-${r.route_from}`]),
-    )]
-    if (!allowedRouteCodes.length) allowedRouteCodes.push(`${currentRouteForGeofence.route_from}-${currentRouteForGeofence.route_to}`)
+    // Titik disimpan untuk RUTE INI saja (arah), bukan digabung dengan rute
+    // sebaliknya. SJRE–SBDZ dan SBDZ–SJRE punya koordinat masing-masing.
+    const routeCode = `${currentRouteForGeofence.route_from}-${currentRouteForGeofence.route_to}`
+      .trim()
+      .toUpperCase()
     const data = {
       locationName: locationName.trim(),
       pointType: 'start' as const,
@@ -272,7 +356,7 @@ export function RoutesTab({ showToast }: RoutesTabProps) {
       radiusMeters: Number(rad),
       description: description.trim(),
       dermagaId: currentRouteForGeofence.dermaga_id ?? null,
-      allowedRouteCodes,
+      allowedRouteCodes: [routeCode],
       allowedDirections: [],
     }
 
@@ -292,6 +376,7 @@ export function RoutesTab({ showToast }: RoutesTabProps) {
 
     showToast(id ? 'Titik koordinat diperbarui' : 'Titik koordinat ditambahkan')
     setActiveGeofence(null)
+    setMapsLink('')
     await loadGeofencePoints(currentRouteForGeofence)
   }
 
@@ -507,15 +592,15 @@ export function RoutesTab({ showToast }: RoutesTabProps) {
             <div className="flex-1 overflow-y-auto p-6 space-y-4">
 
               <p className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-[11px] leading-snug text-slate-600">
-                Satu titik koordinat untuk <span className="font-bold text-slate-800">asal rute</span>.
-                Rute SJRE–SBDZ dan SBDZ–SJRE memakai koordinat SJRE yang sama.
+                Satu titik koordinat khusus untuk <span className="font-bold text-slate-800">rute ini</span>.
+                Rute sebaliknya mengatur titiknya sendiri — tidak digabung.
               </p>
 
               {([
                 {
                   role: 'start' as const,
-                  title: 'Set Titik Kordinat',
-                  hint: 'Koordinat asal rute, dipakai untuk kedua arah.',
+                  title: 'Titik Rute',
+                  hint: `Khusus ${currentRouteForGeofence?.route_from ?? 'asal'} → ${currentRouteForGeofence?.route_to ?? 'tujuan'}.`,
                   point: startSlotPoint,
                 },
               ]).map(slot => (
@@ -606,6 +691,37 @@ export function RoutesTab({ showToast }: RoutesTabProps) {
                     {activeGeofence.id ? 'Edit ' : 'Tambah '}Set Titik Kordinat
                   </h4>
 
+                  <div>
+                    <label className="text-xs font-semibold text-slate-600 block mb-1">
+                      Link Google Maps <span className="font-normal text-slate-400">(opsional)</span>
+                    </label>
+                    <input
+                      value={mapsLink}
+                      onChange={e => handleMapsLinkChanged(e.target.value)}
+                      onPaste={e => {
+                        const text = e.clipboardData.getData('text')
+                        if (text) {
+                          e.preventDefault()
+                          handleMapsLinkChanged(text)
+                        }
+                      }}
+                      onKeyDown={e => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault()
+                          void handleMapsLinkGeofence()
+                        }
+                      }}
+                      onBlur={() => {
+                        if (mapsLink.trim()) void handleMapsLinkGeofence()
+                      }}
+                      placeholder="Isi dengan link maps"
+                      className="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    />
+                    <p className="text-[10px] text-slate-400 mt-1">
+                      {resolvingLink ? 'Memproses link...' : 'Latitude & longitude terisi otomatis dari link.'}
+                    </p>
+                  </div>
+
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                       <label className="text-xs font-semibold text-slate-600 block mb-1">Latitude</label>
@@ -640,8 +756,10 @@ export function RoutesTab({ showToast }: RoutesTabProps) {
                   </div>
 
                   <div className="rounded-xl border border-blue-200 bg-blue-50 px-3 py-2.5 text-[11px] leading-snug text-blue-800">
-                    <p className="font-bold">Titik Koordinat Asal</p>
-                    <p className="mt-0.5">Dipakai saat petugas memulai trip dari {currentRouteForGeofence?.route_from ?? 'asal rute'}.</p>
+                    <p className="font-bold">Titik Koordinat Rute Ini</p>
+                    <p className="mt-0.5">
+                      Dipakai saat petugas memulai trip rute {currentRouteForGeofence?.route_from ?? 'asal'} → {currentRouteForGeofence?.route_to ?? 'tujuan'}.
+                    </p>
                   </div>
 
                   <div>                      <label className="text-xs font-semibold text-slate-600 block mb-1">Radius (meter) <span className="font-normal text-slate-400">— bawaan 100</span></label>
@@ -700,7 +818,7 @@ export function RoutesTab({ showToast }: RoutesTabProps) {
                     <Plus size={16} /> Set Titik Kordinat
                   </button>
                   <p className="text-center text-[10px] text-slate-400 mt-2">
-                    Satu koordinat per asal rute. Klik pensil untuk mengubah.
+                    Satu koordinat per rute (arah). Klik pensil untuk mengubah.
                   </p>
                 </>
               )}
