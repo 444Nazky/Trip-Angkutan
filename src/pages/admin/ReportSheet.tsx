@@ -1,6 +1,6 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { Calendar, Download, ExternalLink, Image as ImageIcon, MapPin, RefreshCw, Table2, X } from 'lucide-react'
+import { Calendar, ChevronLeft, ChevronRight, Download, ExternalLink, Image as ImageIcon, MapPin, RefreshCw, Table2, X } from 'lucide-react'
 import { ensureAdminSession } from '../../services/auth'
 import {
   fetchTripReports,
@@ -192,6 +192,7 @@ export default function ReportSheet() {
   const [state, setState] = useState<LoadState>('loading')
   const [lastSync, setLastSync] = useState('')
   const alive = useRef(true)
+  const tableScrollRef = useRef<HTMLDivElement | null>(null)
 
   const load = useCallback(async (f: ReportFilters) => {
     setState(s => (s === 'ready' ? s : 'loading'))
@@ -205,6 +206,21 @@ export default function ReportSheet() {
     if (opts) setOptions(opts)
     setState('ready')
     setLastSync(new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' }))
+  }, [])
+
+  // Alt + scroll = geser tabel ke samping. Scroll biasa tetap vertikal.
+  useEffect(() => {
+    const el = tableScrollRef.current
+    if (!el) return
+    const onWheel = (event: WheelEvent) => {
+      if (!event.altKey) return
+      const delta = Math.abs(event.deltaY) >= Math.abs(event.deltaX) ? event.deltaY : event.deltaX
+      if (!delta) return
+      event.preventDefault()
+      el.scrollLeft += delta
+    }
+    el.addEventListener('wheel', onWheel, { passive: false })
+    return () => el.removeEventListener('wheel', onWheel)
   }, [])
 
   useEffect(() => {
@@ -366,6 +382,15 @@ export default function ReportSheet() {
     ]
   }
 
+  const scrollTable = (direction: -1 | 1) => {
+    const el = tableScrollRef.current
+    if (!el) return
+    el.scrollBy({
+      left: direction * Math.max(280, Math.round(el.clientWidth * 0.8)),
+      behavior: 'smooth',
+    })
+  }
+
   return (
     <div className="min-h-screen bg-slate-50 text-slate-800">
 
@@ -426,7 +451,7 @@ export default function ReportSheet() {
 
       <main className="p-5">
         <div className="bg-white border border-slate-200 shadow-sm rounded-2xl overflow-hidden">
-          <div className="overflow-auto max-h-[calc(100vh-220px)]">
+          <div ref={tableScrollRef} className="overflow-auto max-h-[calc(100vh-220px)]">
             <table className="w-full border-collapse text-[13px] min-w-[1900px]">
               <thead className="sticky top-0 z-10">
                 <tr className="bg-slate-100 text-[10px] uppercase tracking-wide text-slate-500">
@@ -552,6 +577,27 @@ export default function ReportSheet() {
           <ExternalLink size={12} />
         </p>
       </main>
+
+      {/* Tombol geser mengikuti layar (sticky) supaya admin tidak perlu tahu Alt+scroll. */}
+      <div className="fixed bottom-5 left-1/2 z-40 flex -translate-x-1/2 items-center gap-2 rounded-2xl border border-slate-200 bg-white/95 px-2 py-1.5 shadow-xl backdrop-blur">
+        <button
+          type="button"
+          onClick={() => scrollTable(-1)}
+          aria-label="Geser tabel ke kiri"
+          className="flex h-9 w-9 items-center justify-center rounded-xl text-slate-700 hover:bg-slate-100 active:bg-slate-200"
+        >
+          <ChevronLeft size={18} />
+        </button>
+        <span className="px-1 text-[10px] font-semibold text-slate-500">Alt + scroll</span>
+        <button
+          type="button"
+          onClick={() => scrollTable(1)}
+          aria-label="Geser tabel ke kanan"
+          className="flex h-9 w-9 items-center justify-center rounded-xl text-slate-700 hover:bg-slate-100 active:bg-slate-200"
+        >
+          <ChevronRight size={18} />
+        </button>
+      </div>
     </div>
   )
 }
