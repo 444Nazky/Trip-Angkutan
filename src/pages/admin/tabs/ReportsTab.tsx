@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useMemo, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { Camera, ChevronRight, ExternalLink, Eye, EyeOff, Table2, Calendar } from 'lucide-react'
-import { fetchTrips, fetchTripReports, fetchReportFilters, fetchTripCancellations, formatReportDateTime, dayKeyWib, vehicleUnitLabel, reportGolongan, tarifSourceLabel, type BackendTrip, type ReportTrip, type ReportFilters, type TripCancellation, type ReportDermagaOption, type ReportRouteOption } from '../../../services/trips'
+import { fetchTrips, fetchTripReports, fetchReportFilters, fetchTripCancellations, formatReportDateTime, dayKeyWib, vehicleUnitLabel, reportGolongan, type BackendTrip, type ReportTrip, type ReportFilters, type TripCancellation, type ReportDermagaOption, type ReportRouteOption } from '../../../services/trips'
 import { CurrencyDisplay } from '../components/CurrencyDisplay'
 import { ReportFilterBar } from '../components/ReportFilterBar'
 import { PhotoViewer, resolvePhotoUrl } from '../components/PhotoViewer'
@@ -791,7 +791,6 @@ export function ReportsTab({ onServerTripsChange, revealed, onToggleReveal, base
                         </td>
                         <td className="px-3 py-2.5 text-right whitespace-nowrap text-[var(--admin-text-soft)]">
                           <CurrencyDisplay revealed={revealed} onToggleReveal={onToggleReveal} amount={vehicle.tariff_amount || 0} />
-                          <span className="block text-[9px] font-normal text-[var(--admin-text-faint)]">{tarifSourceLabel(vehicle.tarif_source)}</span>
                         </td>
                         <td className="px-4 py-2.5">
                           {(() => {

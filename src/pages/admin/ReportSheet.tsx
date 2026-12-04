@@ -12,7 +12,6 @@ import {
   reportTujuan,
   reportRentang,
   reportGolongan,
-  tarifSourceLabel,
   type ReportTrip,
   type ReportVehicle,
   type ReportFilters,
@@ -526,7 +525,6 @@ export default function ReportSheet() {
                           </td>
                           <td className="px-3 py-2 border border-slate-200 text-right">
                             <span className="block font-bold text-slate-900 tabular-nums">{fmtRp(r.tarif)}</span>
-                            <span className="block text-[10px] text-slate-400">{tarifSourceLabel(v.tarif_source)}</span>
                           </td>
                           <td className="px-3 py-2 border border-slate-200 text-center">
                             <div className="flex flex-col items-center gap-1">
@@ -572,10 +570,6 @@ export default function ReportSheet() {
             </table>
           </div>
         </div>
-
-        <p className="text-[11px] text-slate-400 mt-3 flex items-center gap-1.5">
-          <ExternalLink size={12} />
-        </p>
       </main>
 
       {/* Tombol geser mengikuti layar (sticky) supaya admin tidak perlu tahu Alt+scroll. */}
