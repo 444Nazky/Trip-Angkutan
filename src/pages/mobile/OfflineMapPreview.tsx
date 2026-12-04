@@ -36,6 +36,8 @@ const MIN_ZOOM = 3
 const MAX_ZOOM = 18
 /** Tampilan default: area 100 meter di sekitar posisi petugas. */
 const FIT_METERS = 100
+/** Angka skala yang ditampilkan di pojok peta (100 m, bukan 50 m). */
+const PREFERRED_SCALE_METERS = 100
 
 const images = new Map<string, HTMLImageElement>()
 const objectUrls = new Map<string, string>()
@@ -369,8 +371,13 @@ export default function OfflineMapPreview({
     context.fillStyle = '#2563eb'
     context.fill()
 
-    // Skala jarak di pojok kiri bawah.
-    const scale = pickScale(metersPerPixel)
+    // Skala jarak di pojok kiri bawah. Tampilkan 100 m selama batangnya muat;
+    // pickScale() hanya dipakai sebagai cadangan di layar yang sangat sempit.
+    const maxScalePixels = Math.max(0, width - 16)
+    const preferredPixels = PREFERRED_SCALE_METERS / metersPerPixel
+    const scale = preferredPixels >= 56 && preferredPixels <= maxScalePixels
+      ? { meters: PREFERRED_SCALE_METERS, pixels: preferredPixels }
+      : pickScale(metersPerPixel)
     const scaleY = HEIGHT - 14
     context.strokeStyle = 'rgba(15, 23, 42, 0.55)'
     context.lineWidth = 2

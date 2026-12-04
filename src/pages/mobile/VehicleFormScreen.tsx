@@ -1,8 +1,15 @@
-import { useEffect, useMemo, useState, useRef } from 'react'
-import { ChevronLeft, Camera, Check, Ban } from 'lucide-react'
+import { useCallback, useEffect, useMemo, useState, useRef } from 'react'
+import { ChevronLeft, Camera, Check, Ban, Search, X, RefreshCw } from 'lucide-react'
 import { golonganFor, unitLabel, useApp, vehicleTariff } from '../store'
-import { checkPlate, fetchPlates, type PlateCheck, type PlateRecord } from '../../services/plates'
+import { checkPlate, type PlateCheck } from '../../services/plates'
+import {
+  getOfflineMaster,
+  normalizePlateKey,
+  pullOfflineMaster,
+  type OfflinePlate,
+} from '../../services/offlineMaster'
 import MobileModal from '../../components/MobileModal'
+import { internalPlatesFrom, isRegisteredInternalPlate } from '../../utils/internalPlate'
 import type { MobileScreen } from '../types'
 import {
   formatPlateNumber,
@@ -21,6 +28,16 @@ interface VehicleFormScreenProps {
 
 const TYPE_PLACEHOLDER = 'Pilih jenis kendaraan'
 const CATEGORY_PLACEHOLDER = 'Pilih kategori'
+
+/**
+ * Contoh nomor plat untuk kategori yang tidak diverifikasi ke master admin.
+ * Plat internal sengaja TIDAK punya dummy: kategori Internal wajib cocok
+ * dengan daftar yang terdaftar di dashboard admin.
+ */
+const DUMMY_PLATES: Partial<Record<'Internal' | 'Lokal' | 'Eksternal', string[]>> = {
+  Eksternal: ['KB 9999 EXT'],
+  Lokal: ['KB 9998 LKL', 'KB 9999 LKL'],
+}
 
 
 
@@ -46,17 +63,32 @@ export default function VehicleFormScreen({ go }: VehicleFormScreenProps) {
   const [check, setCheck] = useState<PlateCheck | null>(null)
   const [plateError, setPlateError] = useState('')
   const [showModal, setShowModal] = useState(false)
-  const [masterPlates, setMasterPlates] = useState<PlateRecord[]>([])
+  const [platePickerOpen, setPlatePickerOpen] = useState(false)
+  const [plateSearch, setPlateSearch] = useState('')
+  const [syncingMaster, setSyncingMaster] = useState(false)
+  const [offlinePlates, setOfflinePlates] = useState<OfflinePlate[]>([])
+  const [masterState, setMasterState] = useState<'loading' | 'ready' | 'empty'>('loading')
 
-  // Daftar no pol internal untuk kategori Lokal/Internal (dari master admin).
-  useEffect(() => {
-    let alive = true
-    void fetchPlates().then(rows => { if (alive) setMasterPlates(rows ?? []) }).catch(() => { /* offline: pakai dummy */ })
-    return () => { alive = false }
+  const lastValueRef = useRef(plate)
+
+  const loadMasterPlates = useCallback(() => {
+    const pack = getOfflineMaster()
+    setOfflinePlates(pack?.plates ?? [])
+    setMasterState(pack ? 'ready' : 'empty')
   }, [])
 
-  const plateInputRef = useRef<HTMLInputElement>(null)
-  const lastValueRef = useRef(plate)
+  // Tarik paket master (region + plat + tarif) dari server. Ini sumber data
+  // yang sama dengan dashboard admin, tapi lewat endpoint khusus petugas.
+  // TTL internal mencegah request berulang saat form dibuka berkali-kali.
+  useEffect(() => {
+    let alive = true
+    void (async () => {
+      await pullOfflineMaster().catch(() => null)
+      if (!alive) return
+      loadMasterPlates()
+    })()
+    return () => { alive = false }
+  }, [loadMasterPlates])
 
   /**
    * Pilihan jenis kendaraan.
@@ -75,21 +107,48 @@ export default function VehicleFormScreen({ go }: VehicleFormScreenProps) {
     return tariffs.map((t) => t.type).filter(Boolean)
   }, [masterTypes, tariffs])
   const categories = ['Internal', 'Eksternal', 'Lokal']
-  const DUMMY_PLATES: Record<string, string[]> = {
-    Eksternal: ['KB 9999 EXT'],
-    Lokal: ['KB 9998 LKL', 'KB 9999 LKL'],
-    Internal: ['KB 9997 INT', 'KB 9999 INT'],
-  }
-  const internalPlates = masterPlates.filter(p => p.status === 'internal').map(p => p.plate)
-  const plateOptions = category === 'Lokal'
-    ? [...internalPlates, ...(DUMMY_PLATES['Lokal'] ?? [])]
-    : category === 'Internal'
-      ? [...internalPlates, ...(DUMMY_PLATES['Internal'] ?? [])]
-      : category === 'Eksternal'
-        ? [...(DUMMY_PLATES['Eksternal'] ?? [])]
-        : []
+  const platesByStatus = useMemo(() => {
+    const grouped: Record<'internal' | 'lokal' | 'eksternal', string[]> = {
+      internal: [],
+      lokal: [],
+      eksternal: [],
+    }
+    for (const row of offlinePlates) grouped[row.status].push(row.plate)
+    return grouped
+  }, [offlinePlates])
+  const internalPlates = useMemo(() => internalPlatesFrom(offlinePlates), [offlinePlates])
+  const plateOptions = useMemo(() => {
+    const base = category === 'Lokal'
+      ? [...platesByStatus.internal, ...platesByStatus.lokal, ...(DUMMY_PLATES.Lokal ?? [])]
+      : category === 'Internal'
+        ? [...platesByStatus.internal]
+        : category === 'Eksternal'
+          ? [...platesByStatus.eksternal, ...(DUMMY_PLATES.Eksternal ?? [])]
+          : []
+    return Array.from(new Set(base.map(value => value.toUpperCase())))
+      .sort((a, b) => a.localeCompare(b))
+  }, [category, platesByStatus])
+  const filteredPlateOptions = useMemo(() => {
+    const query = normalizePlateKey(plateSearch)
+    if (!query) return plateOptions
+    return plateOptions.filter(value => normalizePlateKey(value).includes(query))
+  }, [plateOptions, plateSearch])
 
-  const plateOk = PLATE_REGEX_STRICT.test(plate.trim())
+  const isInternalCategory = category === 'Internal'
+  const plateFormatOk = PLATE_REGEX_STRICT.test(plate.trim())
+  const internalPlateRegistered = !isInternalCategory
+    || isRegisteredInternalPlate(plate, offlinePlates)
+  const internalPlateError = isInternalCategory && plateFormatOk && !internalPlateRegistered
+    ? masterState === 'loading'
+      ? 'Sedang memuat data plat internal...'
+      : masterState === 'empty'
+        ? 'Data plat internal belum tersedia. Sambungkan server lalu sinkronkan.'
+        : internalPlates.length === 0
+          ? 'Belum ada nomor plat internal terdaftar di dashboard.'
+          : 'Nomor plat tidak terdaftar sebagai kendaraan internal di dashboard.'
+    : ''
+  const plateOk = plateFormatOk && internalPlateRegistered
+
   const typeOk = !!vehicleType && vehicleType !== TYPE_PLACEHOLDER
   const categoryOk = !!category && category !== CATEGORY_PLACEHOLDER
   const isFormComplete = !!photoTaken && plateOk && typeOk && categoryOk
@@ -102,6 +161,13 @@ export default function VehicleFormScreen({ go }: VehicleFormScreenProps) {
 
   const runCheck = async (p: string) => {
     if (!p.trim()) return
+    // Kategori Internal wajib cocok dengan master admin. Jangan tampilkan
+    // status server yang bisa menyesatkan bila plat tidak terdaftar.
+    if (isInternalCategory && internalPlates.length > 0 && !isRegisteredInternalPlate(p, offlinePlates)) {
+      setPlateError('Nomor plat tidak terdaftar sebagai kendaraan internal di dashboard.')
+      setCheck(null)
+      return
+    }
     setPlateError('')
     const res = await checkPlate(p, null)
     setCheck(res || null)
@@ -152,7 +218,42 @@ export default function VehicleFormScreen({ go }: VehicleFormScreenProps) {
       setPlateError(result.error || 'Format no. polisi tidak valid')
       return false
     }
+    if (isInternalCategory) {
+      if (masterState === 'loading') {
+        setPlateError('Sedang memuat data plat internal. Coba lagi sebentar.')
+        return false
+      }
+      if (masterState === 'empty') {
+        setPlateError('Data plat internal belum tersedia. Sambungkan server lalu sinkronkan.')
+        return false
+      }
+      if (internalPlates.length === 0) {
+        setPlateError('Belum ada nomor plat internal terdaftar di dashboard.')
+        return false
+      }
+      if (!isRegisteredInternalPlate(plate, offlinePlates)) {
+        setPlateError('Nomor plat tidak terdaftar sebagai kendaraan internal di dashboard.')
+        return false
+      }
+    }
+    setPlateError('')
     return true
+  }
+
+  const syncMasterPlates = async () => {
+    setSyncingMaster(true)
+    await pullOfflineMaster({ force: true }).catch(() => null)
+    loadMasterPlates()
+    setSyncingMaster(false)
+  }
+
+  const choosePlate = (value: string) => {
+    const formatted = formatPlateNumber(sanitizePlateInput(value))
+    lastValueRef.current = formatted
+    setField({ plate: formatted })
+    setPlateError('')
+    setPlatePickerOpen(false)
+    void runCheck(formatted)
   }
 
   useEffect(() => {
@@ -271,7 +372,11 @@ export default function VehicleFormScreen({ go }: VehicleFormScreenProps) {
             <select
               id="v-category"
               value={categoryOk ? category : ''}
-              onChange={e => setField({ category: e.target.value })}
+              onChange={e => {
+                setPlateError('')
+                setCheck(null)
+                setField({ category: e.target.value })
+              }}
               disabled={draftLocked}
               className={`w-full appearance-none bg-slate-50 border rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:border-blue-500 ${
                 categoryOk ? 'border-slate-200 text-slate-900' : 'border-slate-300 text-slate-400'
@@ -378,19 +483,17 @@ export default function VehicleFormScreen({ go }: VehicleFormScreenProps) {
 
         {/* No. Polisi */}
         <div className="px-4 py-3.5">
-          <label className="text-[13px] font-medium text-slate-600 block mb-2">
+          <label htmlFor="v-plate" className="text-[13px] font-medium text-slate-600 block mb-2">
             No. Polisi <span className="text-red-500">*</span>
           </label>
           <div className="flex gap-2">
             <input
-              ref={plateInputRef}
+              id="v-plate"
               value={plate}
-              list={plateOptions.length ? 'plate-options' : undefined}
               onChange={handlePlateChange}
               disabled={draftLocked}
               onBlur={() => {
-                void validatePlateInput()
-                if (plate.trim()) void runCheck(plate)
+                if (validatePlateInput() && plate.trim()) void runCheck(plate)
               }}
               placeholder="B 1234 XY"
               maxLength={11}
@@ -399,18 +502,34 @@ export default function VehicleFormScreen({ go }: VehicleFormScreenProps) {
               spellCheck={false}
               className="min-w-0 flex-1 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2.5 text-sm font-mono font-bold tracking-wider text-slate-900 placeholder:font-normal placeholder:tracking-normal placeholder:text-slate-400 focus:outline-none focus:border-blue-500"
             />
+            <button
+              type="button"
+              onClick={() => { setPlateSearch(''); setPlatePickerOpen(true) }}
+              disabled={draftLocked || !categoryOk}
+              aria-label="Cari nomor plat tersedia"
+              title={categoryOk ? 'Cari nomor plat tersedia' : 'Pilih kategori dulu'}
+              className="flex w-11 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100 disabled:cursor-not-allowed disabled:text-slate-300"
+            >
+              <Search size={17} />
+            </button>
           </div>
-          {plateOptions.length > 0 && (
-            <datalist id="plate-options">
-              {plateOptions.map(p => <option key={p} value={p} />)}
-            </datalist>
+          {isInternalCategory && !plateError && !internalPlateError && (
+            <p className="mt-1 text-[10px] text-slate-400">
+              {masterState === 'loading'
+                ? 'Memuat data plat internal...'
+                : masterState === 'empty'
+                  ? 'Data plat internal belum tersedia. Sambungkan server lalu sinkronkan.'
+                  : `${internalPlates.length} plat internal terdaftar di dashboard.`}
+            </p>
           )}
           {category === 'Lokal' && (
             <p className="mt-1 text-[10px] text-slate-400">
               Cari no pol internal yang terdaftar, atau pilih dummy LKL.
             </p>
           )}
-          {plateError && <p className="text-xs text-red-500 mt-1">{plateError}</p>}
+          {(plateError || internalPlateError) && (
+            <p className="text-xs text-red-500 mt-1">{plateError || internalPlateError}</p>
+          )}
           {check?.found && (
             <div className="mt-2 flex items-center gap-1.5 text-xs text-slate-500">
               <span className={`font-medium ${
@@ -445,9 +564,11 @@ export default function VehicleFormScreen({ go }: VehicleFormScreenProps) {
               ? 'Pilih Jenis Kendaraan'
               : !photoTaken
                 ? 'Ambil Foto Kendaraan'
-                : !plateOk
+                : !plateFormatOk
                   ? 'Isi No. Polisi'
-                  : isEditing ? 'Perbarui Kendaraan' : 'Simpan Kendaraan'}
+                  : !internalPlateRegistered
+                    ? 'Verifikasi No. Polisi Internal'
+                    : isEditing ? 'Perbarui Kendaraan' : 'Simpan Kendaraan'}
       </button>
       {isEditing && (
         <button
@@ -508,6 +629,91 @@ export default function VehicleFormScreen({ go }: VehicleFormScreenProps) {
           Batal & Kembali ke Ringkasan
         </button>
       )}
+
+      {/* Pencarian nomor plat — tombol terpisah di samping input */}
+      <MobileModal
+        open={platePickerOpen}
+        onClose={() => setPlatePickerOpen(false)}
+        panelClassName="max-w-md rounded-2xl bg-white p-5 shadow-2xl"
+        labelledBy="plate-picker-title"
+      >
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <h3 id="plate-picker-title" className="text-[15px] font-bold text-slate-900">Cari Nomor Polisi</h3>
+            <p className="mt-0.5 text-[11px] text-slate-500">
+              Kategori: {category || '-'}
+              {isInternalCategory ? ` · ${internalPlates.length} plat internal tersinkron` : ''}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setPlatePickerOpen(false)}
+            aria-label="Tutup pencarian nomor plat"
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+          >
+            <X size={17} />
+          </button>
+        </div>
+
+        <div className="relative mt-3">
+          <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+          <input
+            value={plateSearch}
+            onChange={e => setPlateSearch(e.target.value)}
+            placeholder="Cari nomor plat..."
+            autoFocus
+            className="w-full rounded-lg border border-slate-200 bg-slate-50 py-2.5 pl-9 pr-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none"
+          />
+        </div>
+
+        <div className="mt-3 max-h-64 divide-y divide-slate-100 overflow-y-auto rounded-xl border border-slate-200">
+          {filteredPlateOptions.length === 0 ? (
+            <p className="px-3 py-6 text-center text-[12px] text-slate-500">
+              {!categoryOk
+                ? 'Pilih kategori kendaraan dulu.'
+                : category === 'Internal' && internalPlates.length === 0
+                  ? 'Belum ada plat internal tersinkron. Tekan Sinkronkan.'
+                  : 'Tidak ada nomor plat yang cocok.'}
+            </p>
+          ) : (
+            filteredPlateOptions.map(value => {
+              const dummy = (DUMMY_PLATES[category as keyof typeof DUMMY_PLATES] ?? []).includes(value)
+              return (
+                <button
+                  key={value}
+                  type="button"
+                  onClick={() => choosePlate(value)}
+                  className="flex w-full items-center justify-between gap-3 px-3 py-2.5 text-left hover:bg-slate-50"
+                >
+                  <span className="font-mono text-[13px] font-bold tracking-wide text-slate-800">{value}</span>
+                  <span className={`text-[10px] font-semibold ${dummy ? 'text-amber-600' : 'text-emerald-600'}`}>
+                    {dummy ? 'default' : 'terdaftar'}
+                  </span>
+                </button>
+              )
+            })
+          )}
+        </div>
+
+        <div className="mt-4 flex items-center justify-between gap-2">
+          <button
+            type="button"
+            onClick={() => void syncMasterPlates()}
+            disabled={syncingMaster}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-[11px] font-semibold text-slate-600 hover:bg-slate-50 disabled:text-slate-400"
+          >
+            <RefreshCw size={13} className={syncingMaster ? 'animate-spin' : ''} />
+            {syncingMaster ? 'Menyinkronkan...' : 'Sinkronkan'}
+          </button>
+          <button
+            type="button"
+            onClick={() => setPlatePickerOpen(false)}
+            className="rounded-lg bg-slate-900 px-4 py-2 text-[11px] font-semibold text-white hover:bg-slate-800"
+          >
+            Tutup
+          </button>
+        </div>
+      </MobileModal>
 
       {/* Modal Konfirmasi */}
       <MobileModal
