@@ -12,14 +12,14 @@
     "semantic_hash": ""
   },
   "android/app/build.gradle": {
-    "mtime": 1795570681.0453382,
-    "seen": 1795570970.8218658,
-    "ast_hash": "5aecef06e075caff8ca5400fc2445fe7",
+    "mtime": 1796352501.3875933,
+    "seen": 1796355188.7383127,
+    "ast_hash": "b892798d427fee30a1e8af7f20af0327",
     "semantic_hash": ""
   },
   "android/app/capacitor.build.gradle": {
-    "mtime": 1795570702.0980432,
-    "seen": 1795570970.8218691,
+    "mtime": 1796287961.2798834,
+    "seen": 1796355188.738314,
     "ast_hash": "99bf91e0d80f1fa29ad033820065c2b4",
     "semantic_hash": ""
   },
@@ -54,8 +54,8 @@
     "semantic_hash": ""
   },
   "android/capacitor.settings.gradle": {
-    "mtime": 1795570702.0980432,
-    "seen": 1795570970.8218877,
+    "mtime": 1796287961.2798834,
+    "seen": 1796355188.7385259,
     "ast_hash": "92ba87dd5c2d881d616a4f9915b99b61",
     "semantic_hash": ""
   },
@@ -96,9 +96,9 @@
     "semantic_hash": ""
   },
   "package.json": {
-    "mtime": 1795570681.0273376,
-    "seen": 1795570970.8219237,
-    "ast_hash": "473c70561c01326530d2fa454be76ea0",
+    "mtime": 1796352501.387464,
+    "seen": 1796355188.738904,
+    "ast_hash": "be5e2b90799641e81fcb208a43dd61ce",
     "semantic_hash": ""
   },
   "postcss.config.js": {
@@ -144,9 +144,9 @@
     "semantic_hash": ""
   },
   "src/components/ServerSettingsModal.tsx": {
-    "mtime": 1794554951.6653876,
-    "seen": 1795570970.8220685,
-    "ast_hash": "af969c0a906f4523b81eea749e4096f4",
+    "mtime": 1796001263.296808,
+    "seen": 1796355188.7405996,
+    "ast_hash": "1f8463715f0c44122440718caa74abf6",
     "semantic_hash": ""
   },
   "src/components/SideloadingHelper.tsx": {
@@ -186,21 +186,21 @@
     "semantic_hash": ""
   },
   "src/pages/LoginPage.tsx": {
-    "mtime": 1794551918.5293584,
-    "seen": 1795570970.8220847,
-    "ast_hash": "efa35ed319c90ead03ff15a866629460",
+    "mtime": 1796351073.4467223,
+    "seen": 1796355188.740736,
+    "ast_hash": "8b1f04979b4030b71bb712e2ccde5e5f",
     "semantic_hash": ""
   },
   "src/pages/admin/AdminDashboard.tsx": {
-    "mtime": 1795511510.75384,
-    "seen": 1795570970.8220863,
-    "ast_hash": "d49316fb47ed1077e2351f75236275cc",
+    "mtime": 1796001206.3648002,
+    "seen": 1796355188.7407374,
+    "ast_hash": "73c3b49d4877675d94ffe01b05810710",
     "semantic_hash": ""
   },
   "src/pages/admin/ReportSheet.tsx": {
-    "mtime": 1795154706.9654872,
-    "seen": 1795570970.8220904,
-    "ast_hash": "aa771f6bfc7910aeb32a7aa58bc327ec",
+    "mtime": 1796351187.4044487,
+    "seen": 1796355188.7407398,
+    "ast_hash": "557a92dd38c2efd3d0c41c5dd0cc0b8c",
     "semantic_hash": ""
   },
   "src/pages/admin/components/CurrencyDisplay.tsx": {
@@ -222,39 +222,39 @@
     "semantic_hash": ""
   },
   "src/pages/admin/tabs/OfficersTab.tsx": {
-    "mtime": 1795511510.7552583,
-    "seen": 1795570970.8221302,
-    "ast_hash": "0552d848e58612b7a12adb916e3da023",
+    "mtime": 1796354151.7564783,
+    "seen": 1796355188.741045,
+    "ast_hash": "f6bd00e1ff8365b6bc649ef84b383918",
     "semantic_hash": ""
   },
   "src/pages/admin/tabs/PlatesTab.tsx": {
-    "mtime": 1794966065.6944356,
-    "seen": 1795570970.822132,
-    "ast_hash": "6ba6d7402b363b73eb116c3d6b447a12",
+    "mtime": 1796287660.9572935,
+    "seen": 1796355188.7410464,
+    "ast_hash": "d1753142ff1474f56286e5dd14d450b1",
     "semantic_hash": ""
   },
   "src/pages/admin/tabs/ReportsTab.tsx": {
-    "mtime": 1795154706.9612362,
-    "seen": 1795570970.8221397,
-    "ast_hash": "cffef9448c38f14005a722a40672d312",
+    "mtime": 1796351187.4032657,
+    "seen": 1796355188.7411027,
+    "ast_hash": "9ce870f899757000161e294361ffbd73",
     "semantic_hash": ""
   },
   "src/pages/admin/tabs/RoutesTab.tsx": {
-    "mtime": 1794975138.9991376,
-    "seen": 1795570970.822144,
-    "ast_hash": "abc5b70e0494d7fdffd663252ca87580",
+    "mtime": 1796287929.9740198,
+    "seen": 1796355188.7411048,
+    "ast_hash": "baa39a7ecd64d3fe5f3ae54d0a4c76fb",
     "semantic_hash": ""
   },
   "src/pages/admin/tabs/SettingsTab.tsx": {
-    "mtime": 1793586323.1939752,
-    "seen": 1795570970.8221457,
-    "ast_hash": "c23d6593174162a0c2310c60c230a8fe",
+    "mtime": 1796351187.4047296,
+    "seen": 1796355188.7411056,
+    "ast_hash": "358f6c4e97539e36cfcb197fb95fc963",
     "semantic_hash": ""
   },
   "src/pages/admin/tabs/TariffTab.tsx": {
-    "mtime": 1795154706.9782448,
-    "seen": 1795570970.8221488,
-    "ast_hash": "4297bfd10191474feab82fe86237fde3",
+    "mtime": 1796351187.4039264,
+    "seen": 1796355188.7411077,
+    "ast_hash": "ab9345338e9284060be8f91c1f6596a6",
     "semantic_hash": ""
   },
   "src/pages/data.ts": {
@@ -264,9 +264,9 @@
     "semantic_hash": ""
   },
   "src/pages/mobile/CameraScreen.tsx": {
-    "mtime": 1794986524.9071352,
-    "seen": 1795570970.822155,
-    "ast_hash": "7cdef230b063422a56724755bb5335f8",
+    "mtime": 1796287323.6482503,
+    "seen": 1796355188.7411344,
+    "ast_hash": "057216821fe1240729b00188e6f3df52",
     "semantic_hash": ""
   },
   "src/pages/mobile/DermagaSelectScreen.tsx": {
@@ -282,27 +282,27 @@
     "semantic_hash": ""
   },
   "src/pages/mobile/GeofenceConfigScreen.tsx": {
-    "mtime": 1795051947.1326125,
-    "seen": 1795570970.822164,
-    "ast_hash": "f07059de7df2791fcb0a1b853ea2163a",
+    "mtime": 1796001165.8884683,
+    "seen": 1796355188.7412395,
+    "ast_hash": "3da5b652d02cf86bd8743fc00ec9fdda",
     "semantic_hash": ""
   },
   "src/pages/mobile/HistoryDetailScreen.tsx": {
-    "mtime": 1794985812.6805844,
-    "seen": 1795570970.8221686,
-    "ast_hash": "6682f549e4e4da46679de46d09296197",
+    "mtime": 1796351033.972345,
+    "seen": 1796355188.7412665,
+    "ast_hash": "59594a5c819da42198974c1fb1d77db6",
     "semantic_hash": ""
   },
   "src/pages/mobile/HistoryScreen.tsx": {
-    "mtime": 1794976435.8357558,
-    "seen": 1795570970.8221724,
-    "ast_hash": "0e5ac17d1abfe01838ae8ce876727dcf",
+    "mtime": 1796351133.7542617,
+    "seen": 1796355188.7412686,
+    "ast_hash": "796784ad5f8629597f1ddb233a37ce33",
     "semantic_hash": ""
   },
   "src/pages/mobile/HomeScreen.tsx": {
-    "mtime": 1795154693.4082317,
-    "seen": 1795570970.8221765,
-    "ast_hash": "5344e702fc30c1112040300612fe4d0c",
+    "mtime": 1796351142.7325792,
+    "seen": 1796355188.7412715,
+    "ast_hash": "832afeefa5457b6b125729b9b3f82ffc",
     "semantic_hash": ""
   },
   "src/pages/mobile/MobileApp.tsx": {
@@ -318,9 +318,9 @@
     "semantic_hash": ""
   },
   "src/pages/mobile/OfficerSwitchScreen.tsx": {
-    "mtime": 1795510025.7516632,
-    "seen": 1795570970.822182,
-    "ast_hash": "83ac49aab9519fdc490ea250bac48108",
+    "mtime": 1796351119.181475,
+    "seen": 1796355188.741323,
+    "ast_hash": "797fca2fb642eaf876804a902b31dc5d",
     "semantic_hash": ""
   },
   "src/pages/mobile/PinVerifyScreen.tsx": {
@@ -330,39 +330,39 @@
     "semantic_hash": ""
   },
   "src/pages/mobile/ProfileScreen.tsx": {
-    "mtime": 1795510025.7536633,
-    "seen": 1795570970.8221874,
-    "ast_hash": "5d2d45c414f1097a4653dc7b7d571980",
+    "mtime": 1796351119.1817207,
+    "seen": 1796355188.7413752,
+    "ast_hash": "f22bd52485648d6271d08ac063189e61",
     "semantic_hash": ""
   },
   "src/pages/mobile/RouteSelectScreen.tsx": {
-    "mtime": 1795397342.637559,
-    "seen": 1795570970.8221917,
-    "ast_hash": "2c2727f7942cbeb90b77dc4d0789c406",
+    "mtime": 1796351119.1819777,
+    "seen": 1796355188.7413778,
+    "ast_hash": "01f2caaac989700e13ab21064733035e",
     "semantic_hash": ""
   },
   "src/pages/mobile/TripCompleteScreen.tsx": {
-    "mtime": 1794975010.5663924,
-    "seen": 1795570970.822196,
-    "ast_hash": "00a4164fcd70636bcca61e6fff31d168",
+    "mtime": 1796287814.3856902,
+    "seen": 1796355188.7413807,
+    "ast_hash": "4061468f7ea4ab153369f9d8c4ac4e1e",
     "semantic_hash": ""
   },
   "src/pages/mobile/TripConditionScreen.tsx": {
-    "mtime": 1794974846.7538931,
-    "seen": 1795570970.8221974,
-    "ast_hash": "b7ca8b4f1fbb5964eb0d38aaf2304679",
+    "mtime": 1796003475.8290915,
+    "seen": 1796355188.7413816,
+    "ast_hash": "73ed1044ce2d20bc2e771c112d30b633",
     "semantic_hash": ""
   },
   "src/pages/mobile/TripSummaryScreen.tsx": {
-    "mtime": 1794985799.5233843,
-    "seen": 1795570970.822199,
-    "ast_hash": "58d67651ba4198e8b20ddba9f4e9460d",
+    "mtime": 1796351073.4455214,
+    "seen": 1796355188.7413828,
+    "ast_hash": "efd0c0014ab067d73a98e1713051f5d9",
     "semantic_hash": ""
   },
   "src/pages/mobile/VehicleFormScreen.tsx": {
-    "mtime": 1794972201.4190645,
-    "seen": 1795570970.8222008,
-    "ast_hash": "b6ff9d2db088b2da73770b0ee2d1d719",
+    "mtime": 1796287830.5508347,
+    "seen": 1796355188.741384,
+    "ast_hash": "dd01c250c9b2b4bd10c1aaec3a5dc514",
     "semantic_hash": ""
   },
   "src/pages/store.merge.test.ts": {
@@ -372,9 +372,9 @@
     "semantic_hash": ""
   },
   "src/pages/store.tsx": {
-    "mtime": 1795510025.7486632,
-    "seen": 1795570970.8222108,
-    "ast_hash": "eaa23790fa600016c41894d2a71573a9",
+    "mtime": 1796287814.386497,
+    "seen": 1796355188.741457,
+    "ast_hash": "1b7a7d6865fef9d926b65f3a97a6c491",
     "semantic_hash": ""
   },
   "src/pages/types.ts": {
@@ -456,9 +456,9 @@
     "semantic_hash": ""
   },
   "src/services/geofence.ts": {
-    "mtime": 1794969621.1993742,
-    "seen": 1795570970.8222535,
-    "ast_hash": "40d5e74d0a5813925c02f5288ee3e7a5",
+    "mtime": 1796000860.6940966,
+    "seen": 1796355188.7419107,
+    "ast_hash": "297604de53b809d2bdef625463b7ea6b",
     "semantic_hash": ""
   },
   "src/services/geofences.ts": {
@@ -552,9 +552,9 @@
     "semantic_hash": ""
   },
   "src/services/sync.ts": {
-    "mtime": 1794974890.8577242,
-    "seen": 1795570970.8223162,
-    "ast_hash": "02401fdb39d603b59044a95d4bf96915",
+    "mtime": 1796287560.2131898,
+    "seen": 1796355188.7426214,
+    "ast_hash": "b70b6bd95de72885351a9b773b3ea784",
     "semantic_hash": ""
   },
   "src/services/tariffPull.test.ts": {
@@ -1266,9 +1266,9 @@
     "semantic_hash": ""
   },
   "README.md": {
-    "mtime": 1795513072.7814271,
-    "seen": 1795570970.8226585,
-    "ast_hash": "e642845ac9c4bff139a78e922afaa837",
+    "mtime": 1796022553.0548162,
+    "seen": 1796355188.747028,
+    "ast_hash": "f94813ba41041e6cb4189b39ad70435c",
     "semantic_hash": ""
   },
   "System-Design.md": {
@@ -2304,9 +2304,9 @@
     "semantic_hash": ""
   },
   "src/pages/admin/RecapSheet.tsx": {
-    "mtime": 1795154716.5661128,
-    "seen": 1795570970.822089,
-    "ast_hash": "3495d4a73b1fefddc66c2993b166f832",
+    "mtime": 1796291665.438134,
+    "seen": 1796355188.7407386,
+    "ast_hash": "0af16f6b28544862bf5917f501a93490",
     "semantic_hash": ""
   },
   "src/services/recap.test.ts": {
@@ -2322,9 +2322,9 @@
     "semantic_hash": ""
   },
   "src/pages/admin/tabs/ReportsTab.render.test.tsx": {
-    "mtime": 1795051974.617687,
-    "seen": 1795570970.8221376,
-    "ast_hash": "7920e5bb7401664182b94cb8ecaec4a8",
+    "mtime": 1796289289.0658588,
+    "seen": 1796355188.741101,
+    "ast_hash": "d6fa5ddb5aee4a86b2829bad5be3d6bf",
     "semantic_hash": ""
   },
   "src/components/ErrorBoundary.test.tsx": {
@@ -2460,9 +2460,9 @@
     "semantic_hash": ""
   },
   "src/components/EndpointPicker.tsx": {
-    "mtime": 1794541534.5565276,
-    "seen": 1795570970.8220577,
-    "ast_hash": "89d508eb62d7ef0d430be52cb538c24f",
+    "mtime": 1796001263.3015234,
+    "seen": 1796355188.7405066,
+    "ast_hash": "69095d5f0a9cccb9f1278780926d4289",
     "semantic_hash": ""
   },
   "src/pages/admin/tabs/EndpointTab.tsx": {
@@ -2478,15 +2478,15 @@
     "semantic_hash": ""
   },
   "src/components/SyncFailureToast.tsx": {
-    "mtime": 1794541452.2169466,
-    "seen": 1795570970.8220723,
-    "ast_hash": "363e7c6d314cd53fcb7fb52e3a0163eb",
+    "mtime": 1796000986.4091566,
+    "seen": 1796355188.7406237,
+    "ast_hash": "ebcf8a6becea0ceee91db7f10ba8740c",
     "semantic_hash": ""
   },
   "src/pages/admin/components/ServerStatsPanel.tsx": {
-    "mtime": 1794882650.233769,
-    "seen": 1795570970.822116,
-    "ast_hash": "b448c188b86227c6c0b3ca46a35ec3ee",
+    "mtime": 1796001263.3048084,
+    "seen": 1796355188.7408807,
+    "ast_hash": "f2b97309529dd7a6459eca509384cdf0",
     "semantic_hash": ""
   },
   "src/pages/admin/tabs/EndpointTab.render.test.tsx": {
@@ -2508,9 +2508,9 @@
     "semantic_hash": ""
   },
   "docs/DEPLOY-UBUNTU-LOCAL.md": {
-    "mtime": 1793323716.9028075,
-    "seen": 1795570970.8226786,
-    "ast_hash": "cf42ac6f541f89883e03b553c964aa0d",
+    "mtime": 1796292029.407167,
+    "seen": 1796355188.747282,
+    "ast_hash": "cb6474335100264881dcb20fe06efd4c",
     "semantic_hash": ""
   },
   "scripts/migration/import-to-intranet.mjs": {
@@ -2538,9 +2538,9 @@
     "semantic_hash": ""
   },
   "server/api/_db.ts": {
-    "mtime": 1795511412.7881837,
-    "seen": 1795570970.8219728,
-    "ast_hash": "1df476e2f44f81aea567cece81bde4c5",
+    "mtime": 1796002211.3143299,
+    "seen": 1796355188.7393615,
+    "ast_hash": "b4374afff4ecd8b4562004cce2173cc3",
     "semantic_hash": ""
   },
   "server/api/_metrics.ts": {
@@ -2568,9 +2568,9 @@
     "semantic_hash": ""
   },
   "server/api/handlers/appVersion.ts": {
-    "mtime": 1795511467.5357676,
-    "seen": 1795570970.8219855,
-    "ast_hash": "9c23e5f70ab3b3af702546caf13890e2",
+    "mtime": 1796002197.3250098,
+    "seen": 1796355188.7397578,
+    "ast_hash": "022c4171dc2143dc1db0853d829c3b25",
     "semantic_hash": ""
   },
   "server/api/handlers/auth.test.ts": {
@@ -2658,9 +2658,9 @@
     "semantic_hash": ""
   },
   "server/api/index.ts": {
-    "mtime": 1795400157.1504838,
-    "seen": 1795570970.822038,
-    "ast_hash": "be614d297fe9e6f66c201047f4f86016",
+    "mtime": 1796000929.9139478,
+    "seen": 1796355188.740364,
+    "ast_hash": "b03c3a9c7321e45da237f69198d5d7be",
     "semantic_hash": ""
   },
   "server/api/local_server.ts": {
@@ -2706,9 +2706,9 @@
     "semantic_hash": ""
   },
   "src/pages/store.persistence.test.tsx": {
-    "mtime": 1795509886.7217886,
-    "seen": 1795570970.822204,
-    "ast_hash": "4e7007acea97510b15d79d16868adc4e",
+    "mtime": 1796287899.0262644,
+    "seen": 1796355188.741409,
+    "ast_hash": "af788c5892a06608df77e9693f1e67d9",
     "semantic_hash": ""
   },
   "src/services/endpointConsistency.test.ts": {
@@ -2730,9 +2730,9 @@
     "semantic_hash": ""
   },
   "src/pages/admin/tabs/TariffTab.render.test.tsx": {
-    "mtime": 1795154782.2659397,
-    "seen": 1795570970.8221474,
-    "ast_hash": "999cb42540717c6d3f5eaece55ac0638",
+    "mtime": 1796290224.1681416,
+    "seen": 1796355188.7411065,
+    "ast_hash": "492aa15441fb2314635d875eaae97c9f",
     "semantic_hash": ""
   },
   "scripts/capture-screenshots.mjs": {
@@ -6624,15 +6624,15 @@
     "semantic_hash": ""
   },
   "src/pages/mobile/HistoryScreen.draft.test.tsx": {
-    "mtime": 1794976460.0611594,
-    "seen": 1795570970.8221703,
-    "ast_hash": "2130babdbe47ebf08d51a18ebb8068ce",
+    "mtime": 1796351164.832016,
+    "seen": 1796355188.7412677,
+    "ast_hash": "929e14f424b9e4bff9858a78f3a4f033",
     "semantic_hash": ""
   },
   "src/pages/mobile/RouteSelectScreen.render.test.tsx": {
-    "mtime": 1795508382.362894,
-    "seen": 1795570970.8221896,
-    "ast_hash": "6abf8aa55818aa4a7d466bcc8592976f",
+    "mtime": 1796351164.83232,
+    "seen": 1796355188.7413764,
+    "ast_hash": "2fa129b39dfef7b1dcce7795c44a43ad",
     "semantic_hash": ""
   },
   "src/services/routeAvailability.test.ts": {
@@ -6660,15 +6660,15 @@
     "semantic_hash": ""
   },
   "src/services/tripDraft.test.ts": {
-    "mtime": 1793932857.4571846,
-    "seen": 1795570970.8223293,
-    "ast_hash": "fb3d2d550496a8b8e299ce0f2f8ad3aa",
+    "mtime": 1796287899.0242643,
+    "seen": 1796355188.7427557,
+    "ast_hash": "b954a3a8680660da8c48ca6e7bc5afe4",
     "semantic_hash": ""
   },
   "src/services/tripDraft.ts": {
-    "mtime": 1793932847.4940503,
-    "seen": 1795570970.8223314,
-    "ast_hash": "8627e97402d0885e80ab54c81d0114f0",
+    "mtime": 1796287323.6512506,
+    "seen": 1796355188.7427568,
+    "ast_hash": "4708f53a01001358054f388d80aef680",
     "semantic_hash": ""
   },
   "src/pages/admin/tabs/CancellationsTab.render.test.tsx": {
@@ -6696,27 +6696,27 @@
     "semantic_hash": ""
   },
   "server/api/handlers/settings.ts": {
-    "mtime": 1794976241.2621162,
-    "seen": 1795570970.822023,
-    "ast_hash": "e785d9ca72036f26863122600f37bfec",
+    "mtime": 1796287355.7969217,
+    "seen": 1796355188.7402117,
+    "ast_hash": "0cd6cb9d2285e4c6408b5fba5675c6f3",
     "semantic_hash": ""
   },
   "src/components/DraftLockToast.tsx": {
-    "mtime": 1794972157.7180197,
-    "seen": 1795570970.8220556,
-    "ast_hash": "33bf6764963158864d574050f08e5021",
+    "mtime": 1796345963.0849788,
+    "seen": 1796355188.7405055,
+    "ast_hash": "70b26773b19d162b113e388e42354f9c",
     "semantic_hash": ""
   },
   "src/pages/admin/components/AppSettingsPanel.tsx": {
-    "mtime": 1795154706.9732423,
-    "seen": 1795570970.822093,
-    "ast_hash": "33c0561c5de47b0386d74baa66c30a62",
+    "mtime": 1796287333.166449,
+    "seen": 1796355188.7407415,
+    "ast_hash": "b48d16907502ac374c330c7f474449a7",
     "semantic_hash": ""
   },
   "src/pages/mobile/HomeScreen.draft.test.tsx": {
-    "mtime": 1794972496.5184026,
-    "seen": 1795570970.8221748,
-    "ast_hash": "1804393bfb49e8f20160873534944ede",
+    "mtime": 1796001025.11241,
+    "seen": 1796355188.7412703,
+    "ast_hash": "44f4572dee0587c73a144268e79da13e",
     "semantic_hash": ""
   },
   "src/services/appSettings.test.ts": {
@@ -6726,9 +6726,9 @@
     "semantic_hash": ""
   },
   "src/services/appSettings.ts": {
-    "mtime": 1795509790.0539768,
-    "seen": 1795570970.8222249,
-    "ast_hash": "7532917bed8252f6f66828620286a242",
+    "mtime": 1796287323.6532505,
+    "seen": 1796355188.7415931,
+    "ast_hash": "2b42cad26e99559a817e3c9be7d58767",
     "semantic_hash": ""
   },
   "rebuild.sh": {
@@ -6786,9 +6786,9 @@
     "semantic_hash": ""
   },
   "src/services/exportDb.ts": {
-    "mtime": 1795076969.0969546,
-    "seen": 1795570970.822246,
-    "ast_hash": "975fabe46833eaecc3b77538b5d692a0",
+    "mtime": 1796352183.3153229,
+    "seen": 1796355188.741841,
+    "ast_hash": "1faaa411390477699a88d9616f316d47",
     "semantic_hash": ""
   },
   "src/utils/geofenceRole.ts": {
@@ -6828,9 +6828,9 @@
     "semantic_hash": ""
   },
   "android/app/src/main/java/com/plantation/tripangkut/SaveFilePlugin.java": {
-    "mtime": 1795078336.2789364,
-    "seen": 1795570970.8218813,
-    "ast_hash": "f0708a8a09d49e66a0e2f65504bf5811",
+    "mtime": 1796352258.370715,
+    "seen": 1796355188.7384658,
+    "ast_hash": "8c5abc6d2689c5f36f87d27c30460051",
     "semantic_hash": ""
   },
   "scripts/backup-container.sh": {
@@ -6876,9 +6876,9 @@
     "semantic_hash": ""
   },
   "src/components/DailySyncGate.tsx": {
-    "mtime": 1794969852.0892315,
-    "seen": 1795570970.8220537,
-    "ast_hash": "babd6df95391d59d9510eb6fb2de9d0e",
+    "mtime": 1796001206.389955,
+    "seen": 1796355188.7405038,
+    "ast_hash": "615512b239be341812f5f1300cf8dc8b",
     "semantic_hash": ""
   },
   "src/components/MobileModal.tsx": {
@@ -6888,9 +6888,9 @@
     "semantic_hash": ""
   },
   "src/components/TripAuthDialog.tsx": {
-    "mtime": 1794985790.7572067,
-    "seen": 1795570970.8220742,
-    "ast_hash": "0bdf52d92898d53ba0df6154770d6676",
+    "mtime": 1796001165.9087079,
+    "seen": 1796355188.740625,
+    "ast_hash": "b83a46e9b23eb90a46e5ad9444378cb9",
     "semantic_hash": ""
   },
   "src/pages/admin/components/officerMerge.ts": {
@@ -6900,15 +6900,15 @@
     "semantic_hash": ""
   },
   "src/pages/admin/tabs/RestoreMobileTab.tsx": {
-    "mtime": 1795076883.1398273,
-    "seen": 1795570970.8221416,
-    "ast_hash": "d913b1c425567b7be8e702a3f1ee1683",
+    "mtime": 1796001206.3816152,
+    "seen": 1796355188.741104,
+    "ast_hash": "12becc83f6f16ff2365eab56c5ec9ab1",
     "semantic_hash": ""
   },
   "src/pages/mobile/ActiveLocationScreen.tsx": {
-    "mtime": 1795051947.127612,
-    "seen": 1795570970.8221526,
-    "ast_hash": "88ef4dfc6cb5ee2f9818d8d84391e8c7",
+    "mtime": 1796352482.4959297,
+    "seen": 1796355188.741133,
+    "ast_hash": "38f39ee0ff387372dd047410d0424211",
     "semantic_hash": ""
   },
   "src/pages/mobile/PinVerifyScreen.pin.test.tsx": {
@@ -6918,9 +6918,9 @@
     "semantic_hash": ""
   },
   "src/pages/mobile/SyncTripsScreen.tsx": {
-    "mtime": 1795154693.4112332,
-    "seen": 1795570970.8221939,
-    "ast_hash": "b977a741b26e7bee4d95ad9de9200814",
+    "mtime": 1796287381.9270172,
+    "seen": 1796355188.7413793,
+    "ast_hash": "f1580c5e0aee1f4d90b25422359b2147",
     "semantic_hash": ""
   },
   "src/pages/store.tariff.test.ts": {
@@ -6948,9 +6948,9 @@
     "semantic_hash": ""
   },
   "src/services/saveFile.ts": {
-    "mtime": 1795053264.854919,
-    "seen": 1795570970.8223052,
-    "ast_hash": "c308aaef0850e4328b5ed39c2e5129f6",
+    "mtime": 1796352171.0375783,
+    "seen": 1796355188.7425077,
+    "ast_hash": "c7c6ef25106888f48025caa4bc18e430",
     "semantic_hash": ""
   },
   "src/services/syncPolicy.ts": {
@@ -6971,9 +6971,771 @@
     "ast_hash": "98e9718d5b0df86777f10acb66310e4a",
     "semantic_hash": ""
   },
+  "logs.sh": {
+    "mtime": 1796185581.0772796,
+    "seen": 1796355188.7389023,
+    "ast_hash": "cd1bbc03f77cf294ac834a2f9f5dee91",
+    "semantic_hash": ""
+  },
+  "src/pages/admin/components/ReportFilterBar.tsx": {
+    "mtime": 1796291739.2906792,
+    "seen": 1796355188.740879,
+    "ast_hash": "72678f1a0f579b88561d1628e99cbe14",
+    "semantic_hash": ""
+  },
+  "src/pages/mobile/OfflineMapPreview.tsx": {
+    "mtime": 1796352448.4574368,
+    "seen": 1796355188.741324,
+    "ast_hash": "0a7466f47ce1edb32615555cb446d77a",
+    "semantic_hash": ""
+  },
+  "src/services/routeSequence.test.ts": {
+    "mtime": 1796287929.9759107,
+    "seen": 1796355188.7424586,
+    "ast_hash": "5fedf620a5ade079990e3be93eee6db0",
+    "semantic_hash": ""
+  },
+  "src/services/routeSequence.ts": {
+    "mtime": 1796287859.4094372,
+    "seen": 1796355188.7424603,
+    "ast_hash": "c58b8a154edab53472a8bddfa2784fcd",
+    "semantic_hash": ""
+  },
+  "user guide/make_diagram_icons.py": {
+    "mtime": 1796188508.7370634,
+    "seen": 1796355188.7431102,
+    "ast_hash": "d43fd76f1dd2d3059af052eebecd193f",
+    "semantic_hash": ""
+  },
+  "user guide/modul penggunaan/build_modul.py": {
+    "mtime": 1796107175.3954923,
+    "seen": 1796355188.7431111,
+    "ast_hash": "11a65f3e41753c704b91f9adcb008fd7",
+    "semantic_hash": ""
+  },
+  "user guide/modul penggunaan/build_panduan.py": {
+    "mtime": 1796107106.947462,
+    "seen": 1796355188.743112,
+    "ast_hash": "78f2617c9d166891491fd42077e3bc01",
+    "semantic_hash": ""
+  },
+  "user guide/modul penggunaan/make_mockups.py": {
+    "mtime": 1796088377.0963447,
+    "seen": 1796355188.7431138,
+    "ast_hash": "18c100711844fdcbf309fe528c0f3d9c",
+    "semantic_hash": ""
+  },
+  "user guide/modul penggunaan/make_mockups_plain.py": {
+    "mtime": 1796089738.7000027,
+    "seen": 1796355188.7431147,
+    "ast_hash": "3731f2f1a6bd6da4a818c53d91002b27",
+    "semantic_hash": ""
+  },
+  "user guide/README-diagram.md": {
+    "mtime": 1796182436.4493423,
+    "seen": 1796355188.7474854,
+    "ast_hash": "0ad708a1e5aa2b3c1b49678b66095076",
+    "semantic_hash": ""
+  },
+  "user guide/modul penggunaan/SKILL.md": {
+    "mtime": 1795396952.362945,
+    "seen": 1796355188.747547,
+    "ast_hash": "5b8ffccebdeb3d7e23df35df4c8d20ab",
+    "semantic_hash": ""
+  },
+  "user guide/modul penggunaan/Modul Trip 2.pdf": {
+    "mtime": 1796107222.026041,
+    "seen": 1796355188.747578,
+    "ast_hash": "e827aabfbed373986194b497b594148e",
+    "semantic_hash": ""
+  },
+  "user guide/modul penggunaan/Panduan Penggunaan Aplikasi Trip Angkutan.pdf": {
+    "mtime": 1796107122.1423693,
+    "seen": 1796355188.7475796,
+    "ast_hash": "49abc9ea423401b2179688b91dd71da7",
+    "semantic_hash": ""
+  },
+  "user guide/Pasted image.png": {
+    "mtime": 1796192592.0744808,
+    "seen": 1796355188.7665644,
+    "ast_hash": "55b399724c5fffa0500f4f0549ad3d6f",
+    "semantic_hash": ""
+  },
+  "user guide/diagram-alur-aplikasi.png": {
+    "mtime": 1796022514.2547462,
+    "seen": 1796355188.7665658,
+    "ast_hash": "ded755dab35cd9223fcb9ad5d37ed151",
+    "semantic_hash": ""
+  },
+  "user guide/diagram-alur-aplikasi.svg": {
+    "mtime": 1796022514.2771008,
+    "seen": 1796355188.766567,
+    "ast_hash": "0506d89119f434d3c263e0aaba54991c",
+    "semantic_hash": ""
+  },
+  "user guide/diagram-alur-pengguna.png": {
+    "mtime": 1796192920.1831322,
+    "seen": 1796355188.7665684,
+    "ast_hash": "78beb58d3bde6acb022f05928b5846b3",
+    "semantic_hash": ""
+  },
+  "user guide/diagram-alur-pengguna.svg": {
+    "mtime": 1796192920.204408,
+    "seen": 1796355188.76657,
+    "ast_hash": "198168e9b3f37c89d64ebdcddc720dc2",
+    "semantic_hash": ""
+  },
+  "user guide/diagram-arsitektur.png": {
+    "mtime": 1796021498.146051,
+    "seen": 1796355188.7665715,
+    "ast_hash": "df74fb9fc4ab6bc2ee95d1b1e84c1396",
+    "semantic_hash": ""
+  },
+  "user guide/diagram-arsitektur.svg": {
+    "mtime": 1796021498.1810954,
+    "seen": 1796355188.7665727,
+    "ast_hash": "5930d623cf72edd264a0317db88aead7",
+    "semantic_hash": ""
+  },
+  "user guide/diagram-icons/camera-blue.png": {
+    "mtime": 1796188508.8621686,
+    "seen": 1796355188.7665741,
+    "ast_hash": "c4ddc7761fa53d3776e21328b88d4f09",
+    "semantic_hash": ""
+  },
+  "user guide/diagram-icons/camera-blue.svg": {
+    "mtime": 1796188508.8475237,
+    "seen": 1796355188.7665749,
+    "ast_hash": "6d8de5f15e15e7b3c2c336bdf215874c",
+    "semantic_hash": ""
+  },
+  "user guide/diagram-icons/camera-green.png": {
+    "mtime": 1796188508.8444831,
+    "seen": 1796355188.7665758,
+    "ast_hash": "2065d5396212b2a61f3987894ad038a3",
+    "semantic_hash": ""
+  },
+  "user guide/diagram-icons/camera-green.svg": {
+    "mtime": 1796188508.8309603,
+    "seen": 1796355188.766577,
+    "ast_hash": "6179f35647e85c70b78f5319a0ed9a88",
+    "semantic_hash": ""
+  },
+  "user guide/diagram-icons/chart-purple.png": {
+    "mtime": 1796188508.9643564,
+    "seen": 1796355188.766578,
+    "ast_hash": "b858dd185699f4b106e7e2538d665ada",
+    "semantic_hash": ""
+  },
+  "user guide/diagram-icons/chart-purple.svg": {
+    "mtime": 1796188508.9525414,
+    "seen": 1796355188.766579,
+    "ast_hash": "a73a3879123e01539b69c7591abc8266",
+    "semantic_hash": ""
+  },
+  "user guide/diagram-icons/check-blue.png": {
+    "mtime": 1796188508.8970654,
+    "seen": 1796355188.76658,
+    "ast_hash": "8597876e6be7281894ff36024e6f6f1e",
+    "semantic_hash": ""
+  },
+  "user guide/diagram-icons/check-blue.svg": {
+    "mtime": 1796188508.8836546,
+    "seen": 1796355188.7665815,
+    "ast_hash": "6703260a11703115bd125d33b3701b43",
+    "semantic_hash": ""
+  },
+  "user guide/diagram-icons/check-slate.png": {
+    "mtime": 1796188508.9970667,
+    "seen": 1796355188.7665827,
+    "ast_hash": "fb2fef889992d1bdcb1450e49a052a76",
+    "semantic_hash": ""
+  },
+  "user guide/diagram-icons/check-slate.svg": {
+    "mtime": 1796188508.9836113,
+    "seen": 1796355188.766584,
+    "ast_hash": "99a4a0be7740cc9f69ff170db94b7ca7",
+    "semantic_hash": ""
+  },
+  "user guide/diagram-icons/clock-slate.png": {
+    "mtime": 1796188508.932066,
+    "seen": 1796355188.7665849,
+    "ast_hash": "13695455ca6664943298e13fa754911a",
+    "semantic_hash": ""
+  },
+  "user guide/diagram-icons/clock-slate.svg": {
+    "mtime": 1796188508.9180658,
+    "seen": 1796355188.7665858,
+    "ast_hash": "65a1cc20778ab581141a2b25507d05c2",
+    "semantic_hash": ""
+  },
+  "user guide/diagram-icons/file-purple.png": {
+    "mtime": 1796188508.9800665,
+    "seen": 1796355188.766587,
+    "ast_hash": "f12bae9a64022b359f19f50c9af2453c",
+    "semantic_hash": ""
+  },
+  "user guide/diagram-icons/file-purple.svg": {
+    "mtime": 1796188508.966721,
+    "seen": 1796355188.766588,
+    "ast_hash": "cb3ef4991b3bdb961d780ebaf4bca88f",
+    "semantic_hash": ""
+  },
+  "user guide/diagram-icons/note-green.png": {
+    "mtime": 1796188508.8800652,
+    "seen": 1796355188.766589,
+    "ast_hash": "72c13e356051b611571df326d6e210c0",
+    "semantic_hash": ""
+  },
+  "user guide/diagram-icons/note-green.svg": {
+    "mtime": 1796188508.8651357,
+    "seen": 1796355188.7665896,
+    "ast_hash": "04620215c575bdc1b92167e92be798b2",
+    "semantic_hash": ""
+  },
+  "user guide/diagram-icons/note-purple.png": {
+    "mtime": 1796188508.9490662,
+    "seen": 1796355188.7665908,
+    "ast_hash": "07896231432b483b612b06b3603e60be",
+    "semantic_hash": ""
+  },
+  "user guide/diagram-icons/note-purple.svg": {
+    "mtime": 1796188508.9361684,
+    "seen": 1796355188.766592,
+    "ast_hash": "5e105bcca27c0f4d9e7e75686bd1b396",
+    "semantic_hash": ""
+  },
+  "user guide/diagram-icons/phone-blue.png": {
+    "mtime": 1796188508.8270645,
+    "seen": 1796355188.7665932,
+    "ast_hash": "feb09c54c0435a20bd22487486417d6e",
+    "semantic_hash": ""
+  },
+  "user guide/diagram-icons/phone-blue.svg": {
+    "mtime": 1796188508.7869213,
+    "seen": 1796355188.7665944,
+    "ast_hash": "df888fc13529d78c661ec6b7827ce745",
+    "semantic_hash": ""
+  },
+  "user guide/diagram-icons/sync-amber.png": {
+    "mtime": 1796188508.9150655,
+    "seen": 1796355188.7665954,
+    "ast_hash": "4023fc682347da4ac42408397a67a99d",
+    "semantic_hash": ""
+  },
+  "user guide/diagram-icons/sync-amber.svg": {
+    "mtime": 1796188508.9012775,
+    "seen": 1796355188.766596,
+    "ast_hash": "53e865ffdaa56758e00520c68cff8c22",
+    "semantic_hash": ""
+  },
+  "user guide/modul penggunaan/screenshots/01-login_page.jpeg": {
+    "mtime": 1796086332.0,
+    "seen": 1796355188.7665973,
+    "ast_hash": "9158a186cc710e2ace7a4e619fff2f6e",
+    "semantic_hash": ""
+  },
+  "user guide/modul penggunaan/screenshots/02-login_configuration.jpeg": {
+    "mtime": 1796086332.0,
+    "seen": 1796355188.7665985,
+    "ast_hash": "2138c1f9d16837d4afbff1c8bf219877",
+    "semantic_hash": ""
+  },
+  "user guide/modul penggunaan/screenshots/03-login_configuration2.jpeg": {
+    "mtime": 1796086332.0,
+    "seen": 1796355188.7665994,
+    "ast_hash": "bae665aed89b690541978fd09141dab2",
+    "semantic_hash": ""
+  },
+  "user guide/modul penggunaan/screenshots/04-homescreen.jpeg": {
+    "mtime": 1796086332.0,
+    "seen": 1796355188.7666006,
+    "ast_hash": "fcbf49baaeffd7a92f1931325b729d00",
+    "semantic_hash": ""
+  },
+  "user guide/modul penggunaan/screenshots/05-historyscreen.jpeg": {
+    "mtime": 1796086332.0,
+    "seen": 1796355188.7666018,
+    "ast_hash": "48e00539ba6406983bb120dc4a4c8be9",
+    "semantic_hash": ""
+  },
+  "user guide/modul penggunaan/screenshots/05-lokasi_aktif.jpeg": {
+    "mtime": 1796086332.0,
+    "seen": 1796355188.7666028,
+    "ast_hash": "66ebd1fd7dff45e11ad057e830eae9c9",
+    "semantic_hash": ""
+  },
+  "user guide/modul penggunaan/screenshots/06-konfigurasi_server.jpeg": {
+    "mtime": 1796086332.0,
+    "seen": 1796355188.766604,
+    "ast_hash": "9f975d5ef7f9aa3678bd2df58044e5be",
+    "semantic_hash": ""
+  },
+  "user guide/modul penggunaan/screenshots/07-profil.jpeg": {
+    "mtime": 1796086332.0,
+    "seen": 1796355188.7666051,
+    "ast_hash": "7fb179fb7a80188d907c5d9cf170cce5",
+    "semantic_hash": ""
+  },
+  "user guide/modul penggunaan/screenshots/08-mulai_trip-kondisi kosong.jpeg": {
+    "mtime": 1796086332.0,
+    "seen": 1796355188.766606,
+    "ast_hash": "a1a242959244d1bcbb8eb2c870752612",
+    "semantic_hash": ""
+  },
+  "user guide/modul penggunaan/screenshots/09-pilih rute-kondisi kosong.jpeg": {
+    "mtime": 1796086332.0,
+    "seen": 1796355188.7666068,
+    "ast_hash": "af20374122b67eb822721bf1997df108",
+    "semantic_hash": ""
+  },
+  "user guide/modul penggunaan/screenshots/10-ringkasan trip-kondisi kosong.jpeg": {
+    "mtime": 1796086332.0,
+    "seen": 1796355188.7666078,
+    "ast_hash": "82e1e8942ac248abae7e6d9a3669f823",
+    "semantic_hash": ""
+  },
+  "user guide/modul penggunaan/screenshots/11-trip tercatat-kondisi kosong.jpeg": {
+    "mtime": 1796086332.0,
+    "seen": 1796355188.766609,
+    "ast_hash": "fabcd7c4633be5062425525709e67536",
+    "semantic_hash": ""
+  },
+  "user guide/modul penggunaan/screenshots/12-mulai trip-ponton muatan.jpeg": {
+    "mtime": 1796086332.0,
+    "seen": 1796355188.7666097,
+    "ast_hash": "af1c1d0739577c20b1cf26a232592f86",
+    "semantic_hash": ""
+  },
+  "user guide/modul penggunaan/screenshots/13-pilih rute-ponton muatan.jpeg": {
+    "mtime": 1796086332.0,
+    "seen": 1796355188.7666109,
+    "ast_hash": "87dcd1f2c112d5db1acd640f22802c0f",
+    "semantic_hash": ""
+  },
+  "user guide/modul penggunaan/screenshots/14-input kendaraan-ponton muatan.jpeg": {
+    "mtime": 1796086332.0,
+    "seen": 1796355188.766612,
+    "ast_hash": "06ac24d3461c635cd618f609f28b5502",
+    "semantic_hash": ""
+  },
+  "user guide/modul penggunaan/screenshots/15-ringkasan trip-ponton muatan.jpeg": {
+    "mtime": 1796086332.0,
+    "seen": 1796355188.766613,
+    "ast_hash": "31c45448fd67ebe345e3dff2234ecf8d",
+    "semantic_hash": ""
+  },
+  "user guide/modul penggunaan/screenshots/16-kondisi trip belum sinkron.jpeg": {
+    "mtime": 1796086332.0,
+    "seen": 1796355188.766614,
+    "ast_hash": "2c31786397f89527c40023e60aa0382b",
+    "semantic_hash": ""
+  },
+  "user guide/modul penggunaan/screenshots/17-halaman trip belum tersinkron.jpeg": {
+    "mtime": 1796086332.0,
+    "seen": 1796355188.7666152,
+    "ast_hash": "9afb95bbc5ccbb7556bc123271a86e6c",
+    "semantic_hash": ""
+  },
+  "user guide/modul penggunaan/screenshots/18-halaman history setelah sinkron.jpeg": {
+    "mtime": 1796086332.0,
+    "seen": 1796355188.766616,
+    "ast_hash": "d361a47263c3bec5cf8c9ce1fa0cbcd5",
+    "semantic_hash": ""
+  },
+  "user guide/modul penggunaan/screenshots/admin/image1.png": {
+    "mtime": 1796088447.2417336,
+    "seen": 1796355188.7666173,
+    "ast_hash": "46d1881a8ac4058fee5fba73aa3bbad8",
+    "semantic_hash": ""
+  },
+  "user guide/modul penggunaan/screenshots/admin/image11.png": {
+    "mtime": 1796088447.2292633,
+    "seen": 1796355188.7666187,
+    "ast_hash": "bfbd8ddf9c846e1f985e44f63eaa3e57",
+    "semantic_hash": ""
+  },
+  "user guide/modul penggunaan/screenshots/admin/image15.png": {
+    "mtime": 1796088447.225825,
+    "seen": 1796355188.76662,
+    "ast_hash": "4c28b7dc9115915d37f9d56d4c6928d8",
+    "semantic_hash": ""
+  },
+  "user guide/modul penggunaan/screenshots/admin/image18.png": {
+    "mtime": 1796088447.2410057,
+    "seen": 1796355188.7666206,
+    "ast_hash": "9685209197bcd5bb77e1c0b40cd5a696",
+    "semantic_hash": ""
+  },
+  "user guide/modul penggunaan/screenshots/admin/image19.png": {
+    "mtime": 1796088447.2493734,
+    "seen": 1796355188.7666216,
+    "ast_hash": "8d7715ca5268b5180f29618c66261df9",
+    "semantic_hash": ""
+  },
+  "user guide/modul penggunaan/screenshots/admin/image2.png": {
+    "mtime": 1796088447.2451313,
+    "seen": 1796355188.7666225,
+    "ast_hash": "980218ed2a9ca3ec24f80b6c7e32b85d",
+    "semantic_hash": ""
+  },
+  "user guide/modul penggunaan/screenshots/admin/image20.png": {
+    "mtime": 1796088447.2338367,
+    "seen": 1796355188.7666237,
+    "ast_hash": "3f11ce48b5af09a8e902ef0475a355b5",
+    "semantic_hash": ""
+  },
+  "user guide/modul penggunaan/screenshots/admin/image21.png": {
+    "mtime": 1796088447.2360573,
+    "seen": 1796355188.766625,
+    "ast_hash": "2dbcebf7db46a8263a64407a0ef63f0b",
+    "semantic_hash": ""
+  },
+  "user guide/modul penggunaan/screenshots/admin/image23.png": {
+    "mtime": 1796088447.2549438,
+    "seen": 1796355188.766626,
+    "ast_hash": "b5106a0f1aa54aa0534f325b85aa678a",
+    "semantic_hash": ""
+  },
+  "user guide/modul penggunaan/screenshots/admin/image24.png": {
+    "mtime": 1796088447.2185426,
+    "seen": 1796355188.766627,
+    "ast_hash": "5df688a688f1bef61b4038e47d85e74c",
+    "semantic_hash": ""
+  },
+  "user guide/modul penggunaan/screenshots/admin/image26.png": {
+    "mtime": 1796088447.24407,
+    "seen": 1796355188.7666278,
+    "ast_hash": "732e7a72c151a892992818ac7610ae1c",
+    "semantic_hash": ""
+  },
+  "user guide/modul penggunaan/screenshots/admin/image27.png": {
+    "mtime": 1796088447.2521582,
+    "seen": 1796355188.7666285,
+    "ast_hash": "fcecc5646302f2701135acb02cd169a6",
+    "semantic_hash": ""
+  },
+  "user guide/modul penggunaan/screenshots/admin/image3.png": {
+    "mtime": 1796088447.2192175,
+    "seen": 1796355188.76663,
+    "ast_hash": "138db144699fc069d28cdc3734a61879",
+    "semantic_hash": ""
+  },
+  "user guide/modul penggunaan/screenshots/admin/image38.png": {
+    "mtime": 1796088447.237002,
+    "seen": 1796355188.7666311,
+    "ast_hash": "0b4ee29c12579723511aee138692a133",
+    "semantic_hash": ""
+  },
+  "user guide/modul penggunaan/screenshots/admin/image39.png": {
+    "mtime": 1796088447.2422209,
+    "seen": 1796355188.766632,
+    "ast_hash": "94b6fcb19e4e59f5c4c5bee2fcf65ae6",
+    "semantic_hash": ""
+  },
+  "user guide/modul penggunaan/screenshots/admin/image4.png": {
+    "mtime": 1796088447.2262554,
+    "seen": 1796355188.7666333,
+    "ast_hash": "f7b621c3d204c0bdd83998a11eeab7ad",
+    "semantic_hash": ""
+  },
+  "user guide/modul penggunaan/screenshots/admin/image40.png": {
+    "mtime": 1796088447.253368,
+    "seen": 1796355188.766634,
+    "ast_hash": "beb46c69a81fc2fbcc92a37929be9e96",
+    "semantic_hash": ""
+  },
+  "user guide/modul penggunaan/screenshots/admin/image41.png": {
+    "mtime": 1796088447.229113,
+    "seen": 1796355188.7666352,
+    "ast_hash": "60ba9826e77680ccf8f373122fc1f258",
+    "semantic_hash": ""
+  },
+  "user guide/modul penggunaan/screenshots/admin/image43.png": {
+    "mtime": 1796088447.238909,
+    "seen": 1796355188.7666364,
+    "ast_hash": "8fd9f50350979543100895873adf4ec9",
+    "semantic_hash": ""
+  },
+  "user guide/modul penggunaan/screenshots/admin/image44.png": {
+    "mtime": 1796088447.2470775,
+    "seen": 1796355188.766637,
+    "ast_hash": "4acbf5fe05ffc3d969473fcb773b2e7b",
+    "semantic_hash": ""
+  },
+  "user guide/modul penggunaan/screenshots/admin/image45.png": {
+    "mtime": 1796088447.2244473,
+    "seen": 1796355188.766638,
+    "ast_hash": "ea8eea3191170f7952950abeae1dbc91",
+    "semantic_hash": ""
+  },
+  "user guide/modul penggunaan/screenshots/admin/image46.png": {
+    "mtime": 1796088447.221552,
+    "seen": 1796355188.766639,
+    "ast_hash": "0d991431108e1bbd42b38ad8a475ebd6",
+    "semantic_hash": ""
+  },
+  "user guide/modul penggunaan/screenshots/admin/image47.png": {
+    "mtime": 1796088447.2315145,
+    "seen": 1796355188.76664,
+    "ast_hash": "c9a661a575fca5ce967092f8499ac6d0",
+    "semantic_hash": ""
+  },
+  "user guide/modul penggunaan/screenshots/admin/image5.png": {
+    "mtime": 1796088447.2338696,
+    "seen": 1796355188.766641,
+    "ast_hash": "14bb239305c156128a8634ba0f232d69",
+    "semantic_hash": ""
+  },
+  "user guide/modul penggunaan/screenshots/mockup-no-bg/01-login_page.jpg": {
+    "mtime": 1796089771.3301215,
+    "seen": 1796355188.766642,
+    "ast_hash": "9593035a3d6803ce4a81098c8e523d0b",
+    "semantic_hash": ""
+  },
+  "user guide/modul penggunaan/screenshots/mockup-no-bg/02-login_configuration.jpg": {
+    "mtime": 1796089771.5191221,
+    "seen": 1796355188.766643,
+    "ast_hash": "4412912d89c50f920fb576377af5aa9f",
+    "semantic_hash": ""
+  },
+  "user guide/modul penggunaan/screenshots/mockup-no-bg/03-login_configuration2.jpg": {
+    "mtime": 1796089771.7041228,
+    "seen": 1796355188.7666442,
+    "ast_hash": "ffaa1a856a49d45dc41ca927a82a783e",
+    "semantic_hash": ""
+  },
+  "user guide/modul penggunaan/screenshots/mockup-no-bg/04-homescreen.jpg": {
+    "mtime": 1796089771.8881235,
+    "seen": 1796355188.7666452,
+    "ast_hash": "889c4913825432d78cb05984b6ee7b0f",
+    "semantic_hash": ""
+  },
+  "user guide/modul penggunaan/screenshots/mockup-no-bg/05-historyscreen.jpg": {
+    "mtime": 1796089772.071124,
+    "seen": 1796355188.7666464,
+    "ast_hash": "b43eca946d9e35939dec37d6ddf41fb7",
+    "semantic_hash": ""
+  },
+  "user guide/modul penggunaan/screenshots/mockup-no-bg/05-lokasi_aktif.jpg": {
+    "mtime": 1796089772.2541249,
+    "seen": 1796355188.766647,
+    "ast_hash": "1165aabedff89ced359622bc6ae4ef17",
+    "semantic_hash": ""
+  },
+  "user guide/modul penggunaan/screenshots/mockup-no-bg/06-konfigurasi_server.jpg": {
+    "mtime": 1796089772.4361255,
+    "seen": 1796355188.766648,
+    "ast_hash": "25291810029d8dfa002c3712b5c4bf55",
+    "semantic_hash": ""
+  },
+  "user guide/modul penggunaan/screenshots/mockup-no-bg/07-profil.jpg": {
+    "mtime": 1796089772.6211262,
+    "seen": 1796355188.766649,
+    "ast_hash": "56d7428a6813accdd399e97c1131de34",
+    "semantic_hash": ""
+  },
+  "user guide/modul penggunaan/screenshots/mockup-no-bg/08-mulai_trip-kondisi kosong.jpg": {
+    "mtime": 1796089772.8031268,
+    "seen": 1796355188.7666502,
+    "ast_hash": "8fc25ad699cd86c86f231a55e1bf700c",
+    "semantic_hash": ""
+  },
+  "user guide/modul penggunaan/screenshots/mockup-no-bg/09-pilih rute-kondisi kosong.jpg": {
+    "mtime": 1796089772.9841275,
+    "seen": 1796355188.766651,
+    "ast_hash": "979ffa148e0ba8e75894204d699fb8a7",
+    "semantic_hash": ""
+  },
+  "user guide/modul penggunaan/screenshots/mockup-no-bg/10-ringkasan trip-kondisi kosong.jpg": {
+    "mtime": 1796089773.167128,
+    "seen": 1796355188.7666519,
+    "ast_hash": "6f2d5c0857c2f32a57d02d2b5334ab68",
+    "semantic_hash": ""
+  },
+  "user guide/modul penggunaan/screenshots/mockup-no-bg/11-trip tercatat-kondisi kosong.jpg": {
+    "mtime": 1796089773.3511288,
+    "seen": 1796355188.7666528,
+    "ast_hash": "d549c368a7f67e0b5b2c3a78f93e4106",
+    "semantic_hash": ""
+  },
+  "user guide/modul penggunaan/screenshots/mockup-no-bg/12-mulai trip-ponton muatan.jpg": {
+    "mtime": 1796089773.5331295,
+    "seen": 1796355188.766654,
+    "ast_hash": "f30e4b637b4aa157f2e5d7bf0f8c43f8",
+    "semantic_hash": ""
+  },
+  "user guide/modul penggunaan/screenshots/mockup-no-bg/13-pilih rute-ponton muatan.jpg": {
+    "mtime": 1796089773.7211301,
+    "seen": 1796355188.7666547,
+    "ast_hash": "4a78cd22123bfb19d15e5fce2c9cf75c",
+    "semantic_hash": ""
+  },
+  "user guide/modul penggunaan/screenshots/mockup-no-bg/14-input kendaraan-ponton muatan.jpg": {
+    "mtime": 1796089773.9091308,
+    "seen": 1796355188.7666554,
+    "ast_hash": "1e51df120fcb5c937cea4ccb547a1a46",
+    "semantic_hash": ""
+  },
+  "user guide/modul penggunaan/screenshots/mockup-no-bg/15-ringkasan trip-ponton muatan.jpg": {
+    "mtime": 1796089774.0951314,
+    "seen": 1796355188.7666569,
+    "ast_hash": "e3279a778e4a16bcb7840adfe5adc451",
+    "semantic_hash": ""
+  },
+  "user guide/modul penggunaan/screenshots/mockup-no-bg/16-kondisi trip belum sinkron.jpg": {
+    "mtime": 1796089774.2851322,
+    "seen": 1796355188.7666578,
+    "ast_hash": "8b86f48f1b59e1cda3fc23a4dc90fdea",
+    "semantic_hash": ""
+  },
+  "user guide/modul penggunaan/screenshots/mockup-no-bg/17-halaman trip belum tersinkron.jpg": {
+    "mtime": 1796089774.469133,
+    "seen": 1796355188.7666585,
+    "ast_hash": "081df17524433b079225902f86193c1f",
+    "semantic_hash": ""
+  },
+  "user guide/modul penggunaan/screenshots/mockup-no-bg/18-halaman history setelah sinkron.jpg": {
+    "mtime": 1796089774.6531336,
+    "seen": 1796355188.7666595,
+    "ast_hash": "d98eb22b7e2b92cbed9fd642412e3b83",
+    "semantic_hash": ""
+  },
+  "user guide/modul penggunaan/screenshots/mockup-no-bg/Pasted image.png": {
+    "mtime": 1796114994.4759815,
+    "seen": 1796355188.7666607,
+    "ast_hash": "40d2ad1e60a07b1a81cdec5d87701608",
+    "semantic_hash": ""
+  },
+  "user guide/modul penggunaan/screenshots/mockup/01-login_page.jpg": {
+    "mtime": 1796088394.8914816,
+    "seen": 1796355188.7666616,
+    "ast_hash": "79ede683697f07e9ca072481a1760982",
+    "semantic_hash": ""
+  },
+  "user guide/modul penggunaan/screenshots/mockup/02-login_configuration.jpg": {
+    "mtime": 1796088395.0974832,
+    "seen": 1796355188.7666626,
+    "ast_hash": "563f7822e61af8d631772338d394de10",
+    "semantic_hash": ""
+  },
+  "user guide/modul penggunaan/screenshots/mockup/03-login_configuration2.jpg": {
+    "mtime": 1796088395.3024848,
+    "seen": 1796355188.7666638,
+    "ast_hash": "dc914c04e323a70888026752c253334b",
+    "semantic_hash": ""
+  },
+  "user guide/modul penggunaan/screenshots/mockup/04-homescreen.jpg": {
+    "mtime": 1796088395.5024862,
+    "seen": 1796355188.7666647,
+    "ast_hash": "8a3bdc72792ace01c700916ca8019e5d",
+    "semantic_hash": ""
+  },
+  "user guide/modul penggunaan/screenshots/mockup/05-historyscreen.jpg": {
+    "mtime": 1796088395.7024877,
+    "seen": 1796355188.7666657,
+    "ast_hash": "f10d5fdf1da5acc7a861f74b9f0d4389",
+    "semantic_hash": ""
+  },
+  "user guide/modul penggunaan/screenshots/mockup/05-lokasi_aktif.jpg": {
+    "mtime": 1796088395.9024894,
+    "seen": 1796355188.7666664,
+    "ast_hash": "ea799ef73875ad369051ee6546cfdc77",
+    "semantic_hash": ""
+  },
+  "user guide/modul penggunaan/screenshots/mockup/06-konfigurasi_server.jpg": {
+    "mtime": 1796088396.1044908,
+    "seen": 1796355188.7666674,
+    "ast_hash": "9e9c1ff4f41b1fae0e57c759bf44374f",
+    "semantic_hash": ""
+  },
+  "user guide/modul penggunaan/screenshots/mockup/07-profil.jpg": {
+    "mtime": 1796088396.3044925,
+    "seen": 1796355188.7666686,
+    "ast_hash": "feacd525e37f83e5ceb6475fa621c535",
+    "semantic_hash": ""
+  },
+  "user guide/modul penggunaan/screenshots/mockup/08-mulai_trip-kondisi kosong.jpg": {
+    "mtime": 1796088396.504494,
+    "seen": 1796355188.7666693,
+    "ast_hash": "8e361ffd3e4f3573f78e36ec432d7f03",
+    "semantic_hash": ""
+  },
+  "user guide/modul penggunaan/screenshots/mockup/09-pilih rute-kondisi kosong.jpg": {
+    "mtime": 1796088396.7034955,
+    "seen": 1796355188.76667,
+    "ast_hash": "db569c05e7cf3ee51e7db7d149ed8fc8",
+    "semantic_hash": ""
+  },
+  "user guide/modul penggunaan/screenshots/mockup/10-ringkasan trip-kondisi kosong.jpg": {
+    "mtime": 1796088396.900497,
+    "seen": 1796355188.7666712,
+    "ast_hash": "22d709a904d61bef006e815ac802def5",
+    "semantic_hash": ""
+  },
+  "user guide/modul penggunaan/screenshots/mockup/11-trip tercatat-kondisi kosong.jpg": {
+    "mtime": 1796088397.0994985,
+    "seen": 1796355188.766672,
+    "ast_hash": "6a8bb652f5891b8bae93516f939a437f",
+    "semantic_hash": ""
+  },
+  "user guide/modul penggunaan/screenshots/mockup/12-mulai trip-ponton muatan.jpg": {
+    "mtime": 1796088397.2984998,
+    "seen": 1796355188.7666728,
+    "ast_hash": "54974b687358cf4b89615738782a6024",
+    "semantic_hash": ""
+  },
+  "user guide/modul penggunaan/screenshots/mockup/13-pilih rute-ponton muatan.jpg": {
+    "mtime": 1796088397.4995015,
+    "seen": 1796355188.7666736,
+    "ast_hash": "1b51e72c59789ef837f1f65829255c7b",
+    "semantic_hash": ""
+  },
+  "user guide/modul penggunaan/screenshots/mockup/14-input kendaraan-ponton muatan.jpg": {
+    "mtime": 1796088397.700503,
+    "seen": 1796355188.766675,
+    "ast_hash": "9464533b3856d4bfab775dc1b58c1da6",
+    "semantic_hash": ""
+  },
+  "user guide/modul penggunaan/screenshots/mockup/15-ringkasan trip-ponton muatan.jpg": {
+    "mtime": 1796088397.9045045,
+    "seen": 1796355188.7666762,
+    "ast_hash": "378f61e224532c4e7be24e5af86644a4",
+    "semantic_hash": ""
+  },
+  "user guide/modul penggunaan/screenshots/mockup/16-kondisi trip belum sinkron.jpg": {
+    "mtime": 1796088398.1125062,
+    "seen": 1796355188.7666771,
+    "ast_hash": "e0ac230ec3e09c0d585f8a299a7a78ab",
+    "semantic_hash": ""
+  },
+  "user guide/modul penggunaan/screenshots/mockup/17-halaman trip belum tersinkron.jpg": {
+    "mtime": 1796088398.3125076,
+    "seen": 1796355188.766678,
+    "ast_hash": "88d335411e95b6c03a893e7989bc5984",
+    "semantic_hash": ""
+  },
+  "user guide/modul penggunaan/screenshots/mockup/18-halaman history setelah sinkron.jpg": {
+    "mtime": 1796088398.5115092,
+    "seen": 1796355188.766679,
+    "ast_hash": "95ea1845a78615619fbee94691f309dd",
+    "semantic_hash": ""
+  },
+  "user guide/modul penggunaan/screenshots/mockup/Device 13PM (2).png": {
+    "mtime": 1796087874.737193,
+    "seen": 1796355188.7666802,
+    "ast_hash": "a37fbcf1f3f3e258fa046689b7ae436d",
+    "semantic_hash": ""
+  },
+  "user guide/modul penggunaan/screenshots/mockup/Device 13PM.png": {
+    "mtime": 1796087819.3460035,
+    "seen": 1796355188.7666817,
+    "ast_hash": "99749a948be2151df2d475716605b2bf",
+    "semantic_hash": ""
+  },
   "package-lock.json": {
-    "mtime": 1795570681.0353377,
-    "seen": 1795570970.824313,
+    "mtime": 1796352518.0511174,
+    "seen": 1796355188.7667859,
     "ast_hash": "cf591810763fe2a4bf418723a9f81d3f",
     "semantic_hash": ""
   }
