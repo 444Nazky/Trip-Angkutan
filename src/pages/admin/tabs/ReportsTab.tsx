@@ -472,7 +472,6 @@ export function ReportsTab({ onServerTripsChange, revealed, onToggleReveal, base
       <div className="flex items-center justify-between">
         <div>
           <h3 className="font-black text-[var(--admin-text)] text-lg">Laporan Trip</h3>
-          <p className="text-[var(--admin-text-muted)] text-[12px]">Data trip, kendaraan, dan tarif. Internal tidak ditagih.</p>
         </div>
         <div className="flex items-center gap-2">
           <span className={`inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-1 rounded-full border border-[var(--admin-border)] ${

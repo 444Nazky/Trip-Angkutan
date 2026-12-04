@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { Truck, Wifi, WifiOff, Cloud, CloudOff, AlertTriangle, FileText, Clock, ChevronRight, Trash2 } from 'lucide-react'
+import { Truck, Wifi, WifiOff, Cloud, CloudOff, AlertTriangle, FileText, Clock, ChevronRight } from 'lucide-react'
 import { HISTORY_VIEW_MS, fmtDate, fmtTime, useApp } from '../store'
 import { classifyTripSync, onSyncQueueChange, type SyncItem, type TripSyncState } from '../../services/sync'
 import {
@@ -118,7 +118,7 @@ interface HistoryScreenProps {
 
 
 export default function HistoryScreen({ go }: HistoryScreenProps) {
-  const { trips, setDetailTripId, officer, draft, draftInfo, draftLocked, draftTtlMinutes, resetDraft, deleteTrip } = useApp()
+  const { trips, setDetailTripId, officer, draft, draftInfo, draftLocked, draftTtlMinutes, resetDraft } = useApp()
   const [filter, setFilter] = useState<'all' | 'muatan' | 'kosong'>('all')
 
   // Antrean sync = sumber status pengiriman (bukan `trip.synced` saja),
@@ -259,11 +259,11 @@ export default function HistoryScreen({ go }: HistoryScreenProps) {
             )}
             <button
               onClick={() => {
-                if (window.confirm('Hapus draft ini? Isian yang belum dikirim akan hilang.')) resetDraft()
+                if (window.confirm('Batalkan draft ini? Isian yang belum dikirim akan hilang.')) resetDraft()
               }}
-              className="flex items-center justify-center gap-1 rounded-xl border border-red-200 bg-white px-3 py-2.5 text-[11px] font-semibold text-red-600 hover:bg-red-50"
+              className="flex items-center justify-center rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-[11px] font-semibold text-slate-600 hover:bg-slate-50"
             >
-              <Trash2 size={13} /> Hapus
+              Batal
             </button>
           </div>
         </section>
@@ -318,23 +318,9 @@ export default function HistoryScreen({ go }: HistoryScreenProps) {
                 <span className={`text-[10px] font-bold px-2 py-1 rounded-full ${t.load === 'Ada Muatan' ? 'bg-blue-100 text-blue-600' : 'bg-slate-100 text-slate-500'}`}>{t.load}</span>
               </div>
             </div>
-            <button
-              onClick={e => {
-                e.stopPropagation()
-                if (window.confirm(`Hapus trip ${t.route}? Trip ini tidak masuk riwayat dan tidak dikirim.`)) deleteTrip(String(t.id))
-              }}
-              title="Hapus trip"
-              className="mt-1 shrink-0 rounded-xl border border-red-100 p-2 text-red-500 hover:bg-red-50"
-            >
-              <Trash2 size={15} />
-            </button>
           </div>
          ))}
        </div>
-
-       <p className="text-[10px] text-slate-400 text-center">
-         Hanya 3 hari terakhir. Data lama tetap bisa diekspor.
-       </p>
      </div>
    )
  }

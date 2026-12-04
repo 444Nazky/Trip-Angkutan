@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback } from 'react'
-import { ChevronLeft, MapPin, Package, Ban, Pencil, Plus, User, X, ShieldCheck, Camera } from 'lucide-react'
+import { ChevronLeft, MapPin, Package, Ban, Pencil, Plus, Trash2, User, X, ShieldCheck, Camera } from 'lucide-react'
 import { activeRoutes } from '../data'
 import { useApp } from '../store'
 import CancelTripDialog from '../../components/CancelTripDialog'
@@ -30,7 +30,7 @@ interface TripSummaryScreenProps {
 export default function TripSummaryScreen({ go }: TripSummaryScreenProps) {
   const {
     draft, startTrip, patchDraft, editDraftVehicle, draftLocked, draftTtlMinutes, cancelDraft,
-    finishEmptyTrip, finishMuatanTrip,
+    finishEmptyTrip, finishMuatanTrip, removeDraftVehicle,
   } = useApp()
 
   const hasSelfie = !!draft.selfieUrl
@@ -110,10 +110,6 @@ export default function TripSummaryScreen({ go }: TripSummaryScreenProps) {
     if (!canSubmit) return
     setAuthOpen(true)
   }
-
-  // Pembatalan trip SELALU lewat dialog alasan: yang terkirim ke server
-  // adalah dokumen pembatalan, bukan sekadar menghapus draf.
-  const handleBatal = () => setCancelOpen(true)
 
   const handleAddVehicle = () => {
     patchDraft({
@@ -213,6 +209,17 @@ export default function TripSummaryScreen({ go }: TripSummaryScreenProps) {
                         title="Edit kendaraan"
                       >
                         <Pencil size={13} />
+                      </button>
+                      <button
+                        onClick={() => {
+                          if (window.confirm(`Hapus kendaraan ${v.plate} dari trip ini?`)) removeDraftVehicle(i)
+                        }}
+                        disabled={draftLocked}
+                        className="flex h-8 w-8 items-center justify-center rounded-lg border border-red-200 bg-transparent text-red-500 transition-colors hover:bg-red-50 disabled:opacity-40 disabled:hover:bg-transparent"
+                        aria-label={`Hapus kendaraan ${v.plate}`}
+                        title="Hapus kendaraan"
+                      >
+                        <Trash2 size={13} />
                       </button>
                     </div>
                   </div>
@@ -315,9 +322,6 @@ export default function TripSummaryScreen({ go }: TripSummaryScreenProps) {
               className="w-full rounded-2xl bg-blue-600 py-3.5 text-sm font-semibold text-white transition-colors hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-40"
             >
               Kirim Trip
-            </button>
-            <button onClick={handleBatal} className="w-full rounded-xl border border-red-200 bg-transparent py-2.5 text-sm font-medium text-red-500 transition-colors hover:bg-red-50">
-              Batalkan Trip
             </button>
           </div>
         </main>

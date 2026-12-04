@@ -156,14 +156,27 @@ docker logs trip-api | tail    # tidak boleh ada "PERINGATAN: JWT_SECRET kosong"
    **halaman login petugas** ("Masukkan ID Petugas dan PIN") — bukan dashboard
    admin. Dashboard admin memang tanpa halaman login (auto-login).
 
-   Cara deploy yang benar:
+   Cara deploy yang benar (dicek ulang 3 Des 2026): file web tinggal **di
+   dalam container** `trip-web` (image `trip-angkutan`, tanpa bind mount) —
+   `/srv/admin` di **host** tidak ada. `scp` ke `.123` ditolak
+   (`Connection closed`) dan `sudo` di sana butuh password, jadi salin lewat
+   `ssh` + `cat` lalu pakai `docker cp`:
    ```bash
-   tar czf /tmp/web.tgz   -C www .            # aset + index mobile
-   tar czf /tmp/admin.tgz -C www/admin index.html  # index dashboard admin
-   # ekstrak web.tgz ke /srv/mobile, /srv/admin, /usr/share/nginx/html,
-   # lalu timpa index root admin:
-   tar xzf /tmp/admin.tgz -C /srv/admin
+   tar czf /tmp/web.tgz   -C www .                  # aset + index mobile
+   tar czf /tmp/admin.tgz -C www/admin index.html   # index dashboard admin
+   cat /tmp/web.tgz   | ssh nazky@192.168.1.123 'cat > /tmp/web.tgz'
+   cat /tmp/admin.tgz | ssh nazky@192.168.1.123 'cat > /tmp/admin.tgz'
+   ssh nazky@192.168.1.123 'set -e
+     rm -rf /tmp/web /tmp/admin && mkdir -p /tmp/web /tmp/admin
+     tar xzf /tmp/web.tgz -C /tmp/web && tar xzf /tmp/admin.tgz -C /tmp/admin
+     docker cp /tmp/web/. trip-web:/usr/share/nginx/html
+     docker cp /tmp/web/. trip-web:/srv/mobile
+     docker cp /tmp/web/. trip-web:/srv/admin
+     docker cp /tmp/admin/index.html trip-web:/srv/admin/index.html
+     docker exec trip-web nginx -s reload'
    ```
+   Jangan ekstrak ke `/srv` di host (tidak ada), jangan `scp`, dan jangan
+   menyalin `index.html` mobile ke `/srv/admin`.
 
    Cek cepat setelah deploy:
    ```bash

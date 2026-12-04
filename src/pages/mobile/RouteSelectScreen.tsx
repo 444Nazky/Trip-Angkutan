@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { ChevronLeft, ChevronDown, ChevronUp, Map, MapPin, Ruler, Clock, Anchor, Lock, RefreshCw, AlertTriangle, MapPinOff } from 'lucide-react'
+import { ChevronLeft, ChevronDown, ChevronUp, Map, MapPin, Ruler, Clock, Lock, RefreshCw, AlertTriangle, MapPinOff } from 'lucide-react'
 import { refreshStoredRoutes, getStoredRoutes, type UiRoute } from '../../services/auth'
 import {
   getActiveGeofenceSnapshot,
@@ -82,7 +82,6 @@ export default function RouteSelectScreen({ go, selectedDockId }: RouteSelectScr
     ? scopedRoutes.filter(r => r.dermagaId === dockId)
     : []
 
-  const isEmptyTrip = draft.condition === 'kosong'
   // Urutan rute: rute yang baru dipakai tidak boleh dipakai dua kali.
   const sequence = routeSequenceFor(trips, String(officer.id), officer.name)
   const isSequenceLocked = (code: string) => !isRouteAllowedBySequence(code, sequence)
@@ -377,19 +376,17 @@ export default function RouteSelectScreen({ go, selectedDockId }: RouteSelectScr
           </div>
         </div>
         <div className="flex gap-4 pl-[52px] items-center">
-          <span className="text-[10px] text-slate-400 flex items-center gap-1"><Ruler size={10} /> {r.distance || '—'}</span>
-          <span className="text-[10px] text-slate-400 flex items-center gap-1"><Clock size={10} /> {r.duration || '—'}</span>
+          <span className="text-[10px] text-slate-400 flex items-center gap-1"><Ruler size={10} /> {r.distance || ''}</span>
+          <span className="text-[10px] text-slate-400 flex items-center gap-1"><Clock size={10} /> {r.duration || ''}</span>
         </div>
         {isLocked && (
           <p className="mt-2 ml-[52px] text-[10px] font-medium text-slate-500 flex items-center gap-1">
             <AlertTriangle size={10} className="text-slate-400 shrink-0" />
-            {isSequenceLocked(r.code)
-              ? `Baru dipakai. Trip berikutnya ${sequence.nextCode?.replace('-', ' → ')}`
-              : geoStatus === 'inside'
-                ? 'Di luar area rute ini'
-                : geoStatus === 'checking'
-                  ? 'Memeriksa lokasi GPS...'
-                  : 'Di luar area bertugas'}
+            {geoStatus === 'inside'
+              ? 'Tidak tersedia untuk trip ini'
+              : geoStatus === 'checking'
+                ? 'Memeriksa lokasi GPS...'
+                : 'Di luar area bertugas'}
           </p>
         )}
       </button>
@@ -405,13 +402,7 @@ export default function RouteSelectScreen({ go, selectedDockId }: RouteSelectScr
         <ChevronLeft size={16} /> Kembali
       </button>
       <h2 className="font-black text-slate-900 text-[20px] mb-0.5">Pilih Rute</h2>
-      <p className="text-slate-500 text-[13px] mb-4">
-        {isEmptyTrip
-          ? 'Trip kosong — pilih rute perjalanan'
-          : dockName
-            ? `Rute dari ${dockName} (${dock?.code ?? ''})`
-            : 'Pilih rute perjalanan'}
-      </p>
+      <p className="text-slate-500 text-[13px] mb-4">Pilih rute perjalanan</p>
 
       {/* Banner */}
       <div className="bg-[#0F172A] rounded-2xl p-4 mb-4 flex items-center gap-3">
@@ -423,14 +414,13 @@ export default function RouteSelectScreen({ go, selectedDockId }: RouteSelectScr
           {/* Dermaga adalah konteks utama petugas di lapangan, jadi tampil
               sebagai judul besar; region cukup menjadi sub-header. */}
           <div className="flex items-center gap-1.5 mt-0.5">
-            {dockName && <Anchor size={14} className="text-amber-400 shrink-0" />}
             <p className="text-white font-bold text-[16px] leading-tight truncate">
-              {dockName || regionDisplayName(officer.region, officer.regionName) || '—'}
+              {dockName || regionDisplayName(officer.region, officer.regionName) || ''}
             </p>
           </div>
           {dockName && (
             <p className="text-slate-400 text-[11px] font-medium mt-0.5 truncate">
-              {regionDisplayName(officer.region, officer.regionName) || '—'}
+              {regionDisplayName(officer.region, officer.regionName) || ''}
             </p>
           )}
         </div>
@@ -448,8 +438,7 @@ export default function RouteSelectScreen({ go, selectedDockId }: RouteSelectScr
         <div className="rounded-xl bg-blue-50 border border-blue-200 p-3 mb-3 flex items-center gap-2">
           <Lock size={13} className="text-blue-600 shrink-0" />
           <p className="text-[12px] text-blue-700">
-            <span className="font-semibold">Di area {activeGeofence.name}</span>
-            <span className="text-blue-500"> · rute sesuai lokasi: {activeGeofence.allowedRoutes.join(', ')}</span>
+            <span className="font-semibold">Sedang bertugas di area {activeGeofence.name}</span>
           </p>
         </div>
       )}
@@ -551,7 +540,7 @@ export default function RouteSelectScreen({ go, selectedDockId }: RouteSelectScr
             className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white py-2.5 text-[11px] font-semibold text-slate-500 active:scale-[0.99]"
           >
             {showLocked ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
-            {locked.length} rute lain terkunci
+            Rute lainnya ({locked.length})
           </button>
         )}
         {!loading && showLocked && locked.map(renderRouteCard)}

@@ -111,7 +111,7 @@ describe('layar pilih rute', () => {
 
   it('menyembunyikan rute terkunci di balik tombol lipat', async () => {
     await render()
-    expect(container.textContent).toContain('1 rute lain terkunci')
+    expect(container.textContent).toContain('Rute lainnya (1)')
     expect(container.textContent).not.toContain('SJRE → TJPN')
   })
 

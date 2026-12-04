@@ -550,7 +550,6 @@ export default function ReportSheet() {
 
         <p className="text-[11px] text-slate-400 mt-3 flex items-center gap-1.5">
           <ExternalLink size={12} />
-          Data langsung dari database. Rekap merangkum per golongan & jenis.
         </p>
       </main>
     </div>

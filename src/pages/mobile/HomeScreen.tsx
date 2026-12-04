@@ -1,8 +1,6 @@
-import { Truck, ChevronRight, ArrowRight, RefreshCw, Lock, CloudOff, AlertTriangle } from 'lucide-react'
+import { Truck, ChevronRight, ArrowRight, Lock, CloudOff, AlertTriangle } from 'lucide-react'
 import { useApp } from '../store'
-import { classifyTripSync, getPendingCount, onSyncQueueChange, syncNow, type SyncItem } from '../../services/sync'
-import { prefetchAllCriticalData } from '../../services/prefetch'
-import { markSyncedToday } from '../../services/syncPolicy'
+import { classifyTripSync, onSyncQueueChange, type SyncItem } from '../../services/sync'
 import {
   draftRemainingMs,
   draftResumeTarget,
@@ -24,58 +22,13 @@ interface HomeScreenProps {
 
 
 
-type SyncState = { synced: number; failed: number; busy?: boolean; reachable?: boolean } | null
-
-
-
 
 export default function HomeScreen({ go, onStartTrip }: HomeScreenProps) {
   const { officer, trips, draft, draftInfo, draftLocked, draftCounted, resetDraft, setDetailTripId } = useApp()
-  const [pendingCount, setPendingCount] = useState(getPendingCount)
   const [queue, setQueue] = useState<SyncItem[]>([])
-  const [syncState, setSyncState] = useState<SyncState>(null)
-  const [busy, setBusy] = useState(false)
   const [lockToastOpen, setLockToastOpen] = useState(false)
 
-  useEffect(() => {
-    const h = () => setPendingCount(getPendingCount())
-    window.addEventListener('focus', h)
-    const unsub = onSyncQueueChange((n, q) => { setPendingCount(n); setQueue(q) })
-    setPendingCount(getPendingCount())
-    return () => { window.removeEventListener('focus', h); unsub() }
-  }, [])
-
-  const handleSync = async () => {
-    if (busy) return
-    setBusy(true)
-    setSyncState(null)
-    try {
-      let r = await syncNow()
-      // Agresif: kalau online tapi masih ada yg gagal (token basi/foto gagal
-      // di pasangan request pertama), coba sekali lagi sebelum menyerah.
-      if (r.reachable && r.failed > 0) {
-        r = await syncNow()
-      }
-      setSyncState(r)
-      setPendingCount(getPendingCount())
-      // Prefetch data kritis setelah sinkronisasi (manual, bukan otomatis).
-      void prefetchAllCriticalData({ force: true }).catch(() => undefined)
-      if (r.reachable !== false && r.failed === 0) {
-        markSyncedToday()
-      }
-      if (r.failed === 0) {
-        setTimeout(() => { setSyncState(null); setPendingCount(getPendingCount()) }, 3500)
-      }
-    } catch (err) {
-      // Jangan telan penyebabnya: tanpa log, error non-jaringan (bug) tampil
-      // identik dengan "offline" di UI.
-      console.warn('[sync] gagal menyinkronkan:', err)
-      setSyncState({ synced: 0, failed: getPendingCount(), reachable: false })
-    } finally {
-      setBusy(false)
-      setPendingCount(getPendingCount())
-    }
-  }
+  useEffect(() => onSyncQueueChange((_n, q) => setQueue(q)), [])
 
   const myTrips = trips.filter(t =>
     t.officerId ? String(t.officerId) === String(officer.id) : t.officer === officer.name,
@@ -90,25 +43,6 @@ export default function HomeScreen({ go, onStartTrip }: HomeScreenProps) {
   const unsyncedTrips = recordedTrips.filter(t => stateOf(t.id, t.synced) !== 'synced')
   const queuedCount = unsyncedTrips.length
   const failedCount = unsyncedTrips.filter(t => stateOf(t.id, t.synced) === 'failed').length
-  const syncLabel = (() => {
-    if (busy) return 'Menyinkronkan…'
-    if (syncState && syncState.reachable === false) return 'Offline — server belum terjangkau'
-    if (failedCount > 0) return `${failedCount} trip GAGAL tersinkron — ketuk untuk ulangi`
-    if (syncState && syncState.failed === 0) return `${syncState.synced} trip tersinkron`
-    if (syncState && syncState.failed > 0) return `${syncState.failed} belum tersinkron — ketuk untuk ulangi`
-    if (pendingCount > 0) return `${pendingCount} trip menunggu sinkronisasi`
-    return 'Semua data sudah tersinkron'
-  })()
-
-  const syncTone = (() => {
-    if (syncState && syncState.reachable === false) return 'amber'
-    if (failedCount > 0) return 'red'
-    if (syncState && syncState.failed === 0) return 'green'
-    if (syncState && syncState.failed > 0) return 'red'
-    if (busy || pendingCount > 0) return 'amber'
-    return 'slate'
-  })()
-
   const hasDockAccess = (officer.dermagaAccess?.length ?? 0) > 0
   // Draft yang dipulihkan setelah aplikasi ditutup tidak boleh dihapus oleh
   // tombol mulai — petugas harus bisa melanjutkan isian yang sudah ada.
@@ -201,62 +135,14 @@ export default function HomeScreen({ go, onStartTrip }: HomeScreenProps) {
       </div>
 
       {sequence.hasTrip && sequence.nextCode && (
-        <div className="rounded-2xl border border-slate-800 bg-[#0F172A] p-4 text-white shadow-sm">
-          <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.16em] text-slate-400">
-            <ArrowRight size={13} className="text-emerald-400" /> Trip berikutnya
+        <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 hover:bg-amber-100 transition-colors">
+          <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.16em] text-amber-700">
+            <ArrowRight size={13} /> Trip berikutnya
           </div>
-          <p className="mt-1.5 text-[20px] font-black leading-tight">
-            {sequence.nextFrom} <span className="text-slate-500">→</span> {sequence.nextTo}
-          </p>
-          <p className="mt-1 text-[11px] text-slate-400">
-            Rute {sequence.lastCode?.replace('-', ' → ')} sudah dipakai. Lanjutkan dengan arah sebaliknya.
+          <p className="mt-1.5 text-[20px] font-black leading-tight text-slate-900">
+            {sequence.nextFrom} <span className="text-slate-400">→</span> {sequence.nextTo}
           </p>
         </div>
-      )}
-
-      {(busy || pendingCount > 0 || !!syncState) && (
-        <button
-          onClick={() => { void handleSync() }}
-          disabled={busy}
-          className={`w-full border rounded-2xl p-4 flex items-center gap-3 transition-colors ${
-            syncTone === 'green'
-              ? 'bg-green-50 border-green-200 hover:bg-green-100'
-              : syncTone === 'red'
-                ? 'bg-red-50 border-red-200 hover:bg-red-100'
-                : syncTone === 'slate'
-                  ? 'bg-slate-50 border-slate-200 hover:bg-slate-100'
-                  : 'bg-amber-50 border-amber-200 hover:bg-amber-100'
-          } disabled:cursor-default`}
-        >
-          <RefreshCw
-            size={18}
-            className={`${busy || pendingCount > 0 ? 'animate-spin ' : ''}${
-              syncTone === 'green' ? 'text-emerald-500'
-                : syncTone === 'red' ? 'text-red-500'
-                : syncTone === 'slate' ? 'text-slate-400'
-                : 'text-amber-500'
-            }`}
-          />
-          <span className={`text-[13px] font-semibold flex-1 text-left ${
-            syncTone === 'green' ? 'text-green-700'
-              : syncTone === 'red' ? 'text-red-600'
-              : syncTone === 'slate' ? 'text-slate-500'
-              : 'text-amber-700'
-          }`}>
-            {syncLabel}
-          </span>
-          <span className={`text-[11px] font-black px-2.5 py-1 rounded-full bg-white/80 border ${
-            syncTone === 'slate'
-              ? 'text-slate-500 border-slate-200'
-              : syncTone === 'green'
-                ? 'text-green-700 border-green-200'
-                : syncTone === 'red'
-                  ? 'text-red-600 border-red-200'
-                  : 'text-amber-700 border-amber-200'
-          }`}>
-            {busy ? 'Menyinkronkan…' : 'Sinkron'}
-          </span>
-        </button>
       )}
 
       {/* Stats */}

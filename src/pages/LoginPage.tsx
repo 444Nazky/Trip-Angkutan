@@ -182,7 +182,7 @@ export default function LoginPage({ onLogin }: LoginPageProps) {
           <img src="./assets/karyamas_clean.png" alt="Logo" className="w-14 h-14 object-contain" />
           <div className="flex-1">
             <h1 className="text-lg font-semibold text-slate-800">Trip Angkutan</h1>
-            <p className="text-xs text-slate-400">Kalimantan Barat</p>
+            <p className="text-xs text-slate-400">Karyamas Plantation</p>
           </div>
           <button
             type="button"
@@ -267,7 +267,7 @@ export default function LoginPage({ onLogin }: LoginPageProps) {
 
       {/* ── Footer ── */}
       <p className="text-center text-[11px] text-slate-300 pb-8">
-        Trip Angkutan Kalimantan Barat
+
       </p>
 
       {showServer && <ServerSettingsModal onClose={() => setShowServer(false)} />}

@@ -729,9 +729,9 @@ export function TariffTab({ serverState, showToast }: TariffTabProps) {
       <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h4 className="text-[13px] font-bold text-slate-800">Master Jenis Kendaraan</h4>
+            <h4 className="text-[13px] font-bold text-slate-800">Jenis kendaraan</h4>
             <p className="text-[11px] text-slate-500">
-              Dipakai bersama dashboard admin dan aplikasi petugas.
+
             </p>
           </div>
           <div className="flex w-full max-w-md gap-2 sm:w-auto">
@@ -1026,7 +1026,7 @@ export function TariffTab({ serverState, showToast }: TariffTabProps) {
                   ))}
                 </select>
                 <span className="mt-1 block text-[10.5px] text-slate-400">
-                  Tambah jenis baru lewat panel &ldquo;Master Jenis Kendaraan&rdquo; di atas.
+                  Tambah jenis baru lewat panel &ldquo;Jenis kendaraan&rdquo; di atas.
                 </span>
               </Field>
 

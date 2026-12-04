@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { ChevronLeft, Lock, RefreshCw, LogOut } from 'lucide-react'
+import { ChevronLeft, Lock, LogOut } from 'lucide-react'
 import { useApp } from '../store'
 import { regionDisplayName } from '../../services/adminPull'
 import type { MobileScreen } from '../types'
@@ -16,24 +16,18 @@ interface OfficerSwitchScreenProps {
 
 export default function OfficerSwitchScreen({ go }: OfficerSwitchScreenProps) {
   const { officer, beginVerify, officers, refreshOfficers, logout } = useApp()
-  const [syncing, setSyncing] = useState(false)
   const [online, setOnline] = useState(() => typeof navigator === 'undefined' ? true : navigator.onLine)
 
   useEffect(() => {
     const on = () => setOnline(true)
     const off = () => setOnline(false)
     window.addEventListener('online', on)
-    window.addEventListener('ofsfline', off)
+    window.addEventListener('offline', off)
     return () => {
       window.removeEventListener('online', on)
       window.removeEventListener('offline', off)
     }
   }, [])
-
-  const pull = async () => {
-    setSyncing(true)
-    try { await refreshOfficers(true) } finally { setSyncing(false) }
-  }
 
   useEffect(() => {
     void refreshOfficers(true)
@@ -72,29 +66,21 @@ export default function OfficerSwitchScreen({ go }: OfficerSwitchScreenProps) {
           <Lock size={14} className="text-amber-400" />
           <span className="text-amber-400 text-[11px] font-black tracking-widest uppercase">Ganti Petugas</span>
         </div>
-        <h2 className="text-white font-black text-[18px] mb-0.5">Daftar Rekan Kerja</h2>
+        <h2 className="text-white font-black text-[18px] mb-0.5">Daftar Petugas Aktif</h2>
         <p className="text-slate-400 text-[12px]">
-          Hanya rekan dg dermaga sama: <span className="text-emerald-400 font-black">{myRegionLabels.join(', ')}</span>
+          Ganti akun ke petugas lain yang masih aktif: <span className="text-emerald-400 font-black">{myRegionLabels.join(', ')}</span>
         </p>
         {!online && (
           <p className="text-[11px] font-bold text-amber-400 mt-1.5">
 Mode offline. Memakai data terakhir tersimpan.
           </p>
         )}
-        <button
-          onClick={() => void pull()}
-          disabled={syncing}
-          className="mt-3 inline-flex items-center gap-1.5 text-[11px] font-bold text-slate-300 bg-white/10 hover:bg-white/20 rounded-full px-3 py-1.5 transition-colors disabled:opacity-60"
-        >
-          <RefreshCw size={12} className={syncing ? 'animate-spin' : ''} />
-          {syncing ? 'Menyinkronkan...' : 'Sinkronkan'}
-        </button>
       </div>
 
       <div className="space-y-3">
         {filtered.length === 0 && (
           <div className="bg-white rounded-2xl p-6 shadow-sm border border-slate-100 text-center">
-            <p className="text-[13px] font-bold text-slate-700">Tidak ada rekan satu dermaga</p>
+            <p className="text-[13px] font-bold text-slate-700">Tidak ada petugas aktif lain</p>
           </div>
         )}
         {filtered.map(o => (

@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { ChevronLeft, Camera, ImageOff, Cloud, CloudOff, AlertTriangle, Ban, X, Info, Pencil, Plus, Trash2 } from 'lucide-react'
+import { ChevronLeft, Camera, ImageOff, Cloud, CloudOff, AlertTriangle, Ban, X, Info, Pencil, Plus } from 'lucide-react'
 import { fmtElapsed, unitLabel, useApp, type VehicleEntry, type Trip } from '../store'
 import { validateTripEditForCurrentLocation } from '../../services/geofence'
 import MobileModal from '../../components/MobileModal'
@@ -46,7 +46,7 @@ function durationText(t: Trip): string {
 
 
 export default function HistoryDetailScreen({ go, onBack }: HistoryDetailScreenProps) {
-  const { trips, detailTripId, officer, editTrip, patchDraft, deleteTripVehicle } = useApp()
+  const { trips, detailTripId, officer, editTrip, patchDraft } = useApp()
   const back = onBack ?? (() => go('history'))
   const myTrips = trips.filter(x => x.officerId ? String(x.officerId) === String(officer.id) : x.officer === officer.name)
   const t = myTrips.find(x => x.id === detailTripId) ?? myTrips[0]
@@ -167,23 +167,21 @@ export default function HistoryDetailScreen({ go, onBack }: HistoryDetailScreenP
   const selfieUrl = usableUrl(t.selfieUrl)
   const proofUrl = usableUrl(t.proofUrl)
 
-  const photos: DocPhoto[] = isEmptyTrip
-    ? [
-        ...(tripPhotoUrl ? [{ url: tripPhotoUrl, label: 'Foto Ponton Secara Keseluruhan', kind: 'trip' as const }] : []),
-        ...(selfieUrl ? [{ url: selfieUrl, label: 'Swafoto Petugas', kind: 'selfie' as const }] : []),
-        ...(proofUrl ? [{ url: proofUrl, label: 'Foto Ponton Secara Keseluruhan', kind: 'proof' as const }] : []),
-      ]
-    : [
-        ...(tripPhotoUrl ? [{ url: tripPhotoUrl, label: 'Foto Ponton Secara Keseluruhan', kind: 'trip' as const }] : []),
-        ...vehicles.map((v, i) => ({
-          url: usableUrl(v.photoUrl) ?? '',
-          label: unitLabel(vehicles, i),
-          kind: 'vehicle' as const,
-          index: i,
-        })).filter(p => !!p.url),
-        ...(selfieUrl ? [{ url: selfieUrl, label: 'Swafoto Petugas', kind: 'selfie' as const }] : []),
-        ...(proofUrl ? [{ url: proofUrl, label: 'Foto Ponton Secara Keseluruhan', kind: 'proof' as const }] : []),
-      ]
+  // Foto dokumentasi dipisah dua kartu: kendaraan dan bukti (swafoto + ponton).
+  const vehiclePhotos: DocPhoto[] = isEmptyTrip
+    ? []
+    : vehicles.map((v, i) => ({
+        url: usableUrl(v.photoUrl) ?? '',
+        label: unitLabel(vehicles, i),
+        kind: 'vehicle' as const,
+        index: i,
+      })).filter(x => !!x.url)
+
+  const proofPhotos: DocPhoto[] = [
+    ...(tripPhotoUrl ? [{ url: tripPhotoUrl, label: 'Foto Ponton Secara Keseluruhan', kind: 'trip' as const }] : []),
+    ...(selfieUrl ? [{ url: selfieUrl, label: 'Swafoto Petugas', kind: 'selfie' as const }] : []),
+    ...(proofUrl ? [{ url: proofUrl, label: 'Foto Ponton Secara Keseluruhan', kind: 'proof' as const }] : []),
+  ]
 
   const missingVehicles = isEmptyTrip
     ? []
@@ -312,15 +310,6 @@ export default function HistoryDetailScreen({ go, onBack }: HistoryDetailScreenP
                     </div>
                     <p className="text-[10px] text-slate-400">{v.type} · {v.category}</p>
                   </div>
-                  <button
-                    onClick={() => {
-                      if (window.confirm(`Hapus kendaraan ${v.plate} dari trip ini?`)) deleteTripVehicle(String(t.id), i)
-                    }}
-                    title="Hapus kendaraan ini"
-                    className="shrink-0 rounded-lg border border-red-100 p-2 text-red-500 hover:bg-red-50"
-                  >
-                    <Trash2 size={14} />
-                  </button>
                 </div>
               </div>
             )
@@ -328,19 +317,17 @@ export default function HistoryDetailScreen({ go, onBack }: HistoryDetailScreenP
         </div>
       )}
 
-      {/* ── Galeri Foto Kendaraan (HANYA tampilkan yang valid) ── */}
+      {/* ── Foto Kendaraan ── */}
       <div className="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 mb-3">
-        <div className="flex items-center justify-between mb-3">
-          <p className="text-[11px] font-bold text-slate-500 uppercase tracking-wide">
-            {isEmptyTrip ? 'Foto Ponton Secara Keseluruhan' : `Foto Kendaraan (${photos.length})`}
-          </p>
-        </div>
+        <p className="text-[11px] font-bold text-slate-500 uppercase tracking-wide mb-3">
+          Foto Kendaraan{!isEmptyTrip ? ` (${vehiclePhotos.length})` : ''}
+        </p>
 
-        {(missingVehicles.length > 0 || (t.photo && !tripPhotoUrl)) && (
+        {missingVehicles.length > 0 && (
           <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 mb-3 flex items-start gap-2">
             <Info size={14} className="text-slate-400 shrink-0 mt-0.5" />
             <p className="text-[11px] text-slate-600 leading-snug">
-              Foto tidak bisa ditambah — trip sudah final.
+              Foto tidak bisa ditambah, trip sudah final.
               {' '}{isSynced ? 'Data tersimpan di server.' : 'Data belum tersinkron.'}
             </p>
           </div>
@@ -352,33 +339,25 @@ export default function HistoryDetailScreen({ go, onBack }: HistoryDetailScreenP
             <p className="text-[11px] text-amber-800 leading-snug">
               Foto belum lengkap{missingVehicles.length > 0 && (
                 <>: <b>{missingVehicles.map(x => x.label).join(', ')}</b></>
-              )} — trip sudah selesai. Data belum tersinkron, hubungi admin.
+              )}, trip sudah selesai. Data belum tersinkron, hubungi admin.
             </p>
           </div>
         )}
 
-        {brokenCount > 0 && (
-          <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 mb-3 flex items-start gap-2">
-            <AlertTriangle size={14} className="text-amber-600 shrink-0 mt-0.5" />
-            <p className="text-[11px] text-amber-800 leading-snug">
-              {brokenCount} foto tidak dapat dimuat dari penyimpanan perangkat — ambil ulang
-              fotonya supaya trip tersinkron lengkap ke server.
-            </p>
-          </div>
-        )}
-
-        {photos.length === 0 ? (
+        {isEmptyTrip ? (
+          <p className="rounded-xl bg-slate-50 py-6 text-center text-[11px] text-slate-400">
+            Trip tanpa muatan tidak punya foto kendaraan.
+          </p>
+        ) : vehiclePhotos.length === 0 && missingVehicles.length === 0 ? (
           <div className="rounded-xl bg-slate-50 py-8 text-center">
             <Camera size={26} className="mx-auto text-slate-300 mb-2" />
-            <p className="text-[11px] text-slate-400">
-              {brokenCount > 0 ? 'Foto tidak dapat dimuat dari perangkat' : 'Belum ada foto kendaraan tersimpan'}
-            </p>
+            <p className="text-[11px] text-slate-400">Belum ada foto kendaraan tersimpan</p>
           </div>
         ) : (
           <div className="grid grid-cols-2 gap-3">
-            {photos.map((p, i) => (
+            {vehiclePhotos.map((p, i) => (
               <button
-                key={`${p.kind}-${p.index ?? 'trip'}-${i}`}
+                key={`vehicle-${p.index ?? i}`}
                 onClick={() => setPreview(p)}
                 className="relative rounded-xl overflow-hidden border border-slate-200 bg-slate-100 text-left active:scale-[0.98] transition-transform"
               >
@@ -388,15 +367,50 @@ export default function HistoryDetailScreen({ go, onBack }: HistoryDetailScreenP
                 </span>
               </button>
             ))}
-            {/* Slot kosong untuk kendaraan tanpa foto (HANYA untuk trip muatan) */}
-            {!isEmptyTrip && missingVehicles.map(x => (
+            {missingVehicles.map(x => (
               <div
                 key={`missing-${x.i}`}
                 className="h-44 rounded-xl border-2 border-dashed border-slate-200 bg-slate-50 flex flex-col items-center justify-center gap-1.5"
               >
                 <Camera size={18} className="text-slate-300" />
-                <span className="text-[10px] font-black text-slate-400 uppercase">{x.label} — Tanpa foto</span>
+                <span className="text-[10px] font-black text-slate-400 uppercase">{x.label} - Tanpa foto</span>
               </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* ── Foto Bukti: swafoto petugas + ponton secara keseluruhan ── */}
+      <div className="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 mb-3">
+        <p className="text-[11px] font-bold text-slate-500 uppercase tracking-wide mb-3">Foto Bukti</p>
+
+        {brokenCount > 0 && (
+          <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 mb-3 flex items-start gap-2">
+            <AlertTriangle size={14} className="text-amber-600 shrink-0 mt-0.5" />
+            <p className="text-[11px] text-amber-800 leading-snug">
+              {brokenCount} foto tidak dapat dimuat dari perangkat.
+            </p>
+          </div>
+        )}
+
+        {proofPhotos.length === 0 ? (
+          <div className="rounded-xl bg-slate-50 py-8 text-center">
+            <Camera size={26} className="mx-auto text-slate-300 mb-2" />
+            <p className="text-[11px] text-slate-400">Belum ada foto bukti tersimpan</p>
+          </div>
+        ) : (
+          <div className="grid grid-cols-2 gap-3">
+            {proofPhotos.map((p, i) => (
+              <button
+                key={`proof-${p.kind}-${i}`}
+                onClick={() => setPreview(p)}
+                className="relative rounded-xl overflow-hidden border border-slate-200 bg-slate-100 text-left active:scale-[0.98] transition-transform"
+              >
+                <img src={p.url} alt={p.label} loading="lazy" decoding="async" onError={() => markBroken(p.url)} className="w-full h-44 object-cover" />
+                <span className="absolute bottom-0 inset-x-0 bg-gradient-to-t from-black/75 to-transparent px-2 py-1.5">
+                  <span className="block text-white text-[10px] font-black uppercase truncate">{p.label}</span>
+                </span>
+              </button>
             ))}
           </div>
         )}

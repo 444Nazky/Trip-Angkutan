@@ -81,11 +81,10 @@ export default function ProfileScreen({ go }: ProfileScreenProps) {
       setExportFailed(!result.ok)
       if (result.ok) {
         const summary = `${result.trips ?? 0} trip · ${result.photos ?? 0} foto`
-        const archive = result.encrypted ? 'Arsip terenkripsi' : 'Arsip'
         setExportMessage(
           result.mode === 'file'
-            ? `${archive} disimpan di folder /backup: ${result.filename} (${summary})`
-            : `${archive} diunduh: ${result.filename} (${summary})`,
+            ? `${summary} tersimpan di Documents/Trip-Angkutan: ${result.filename}`
+            : `${summary} diunduh: ${result.filename}`,
         )
       } else {
         setExportMessage(result.message ?? 'Gagal mengekspor data trip')
@@ -296,8 +295,6 @@ export default function ProfileScreen({ go }: ProfileScreenProps) {
       >
         <ArrowLeftRight size={15} /> Ganti Petugas
       </button>
-
-      <p className="pb-2 text-center text-[10px] text-slate-400">TripAngkutan · Offline-first</p>
 
     </div>
   )
