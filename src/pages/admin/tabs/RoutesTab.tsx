@@ -37,6 +37,13 @@ export function RoutesTab({ showToast }: RoutesTabProps) {
   const [resolvingLink, setResolvingLink] = useState(false)
   const resolveTimer = useRef<number | null>(null)
 
+  const clearResolveTimer = () => {
+    if (resolveTimer.current !== null) {
+      window.clearTimeout(resolveTimer.current)
+      resolveTimer.current = null
+    }
+  }
+
   useEffect(() => () => {
     if (resolveTimer.current !== null) window.clearTimeout(resolveTimer.current)
   }, [])
@@ -196,6 +203,7 @@ export function RoutesTab({ showToast }: RoutesTabProps) {
   }
 
   const openGeofencePanel = async (r: RouteRow) => {
+    clearResolveTimer()
     setShowGeofencePanel(true)
     setActiveGeofence(null)
     setMapsLink('')
@@ -204,6 +212,7 @@ export function RoutesTab({ showToast }: RoutesTabProps) {
   }
 
   const closeGeofencePanel = () => {
+    clearResolveTimer()
     setShowGeofencePanel(false)
     setActiveGeofence(null)
     setGeofencePoints([])
@@ -223,15 +232,18 @@ export function RoutesTab({ showToast }: RoutesTabProps) {
       radiusMeters: '100',
       description: '',
     })
+    clearResolveTimer()
     setMapsLink('')
   }
 
   const startEditGeofence = (point: GeofencePoint) => {
+    clearResolveTimer()
     setActiveGeofence({ ...point, pointType: 'start' })
     setMapsLink('')
   }
 
   const cancelGeofenceEdit = () => {
+    clearResolveTimer()
     setActiveGeofence(null)
     setMapsLink('')
   }
@@ -274,10 +286,7 @@ export function RoutesTab({ showToast }: RoutesTabProps) {
 
   const handleMapsLinkChanged = (value: string) => {
     setMapsLink(value)
-    if (resolveTimer.current !== null) {
-      window.clearTimeout(resolveTimer.current)
-      resolveTimer.current = null
-    }
+    clearResolveTimer()
     const raw = value.trim()
     if (!raw || !activeGeofence) return
 
@@ -375,6 +384,7 @@ export function RoutesTab({ showToast }: RoutesTabProps) {
     }
 
     showToast(id ? 'Titik koordinat diperbarui' : 'Titik koordinat ditambahkan')
+    clearResolveTimer()
     setActiveGeofence(null)
     setMapsLink('')
     await loadGeofencePoints(currentRouteForGeofence)
