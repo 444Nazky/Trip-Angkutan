@@ -29,6 +29,21 @@ interface OfficersTabProps {
 const MENU_WIDTH = 160
 const MENU_HEIGHT = 132
 
+/**
+ * Ukuran viewport dalam ruang koordinat layout.
+ *
+ * `html[data-admin]` memakai `zoom` dari tema ukuran tampilan. Dengan zoom itu
+ * `getBoundingClientRect()` dan `window.innerWidth` mengembalikan piksel visual,
+ * sedangkan `left`/`top` elemen fixed dikalikan zoom sekali lagi saat digambar.
+ * Karena itu posisi tombol dibagi zoom dan viewport dihitung dengan pembagi yang
+ * sama, supaya menu tidak terpotong di tepi kanan saat tampilan diperbesar.
+ */
+function layoutViewport() {
+  const root = document.documentElement
+  const zoom = Number.parseFloat(getComputedStyle(root).zoom) || 1
+  return { width: window.innerWidth / zoom, height: window.innerHeight / zoom, zoom }
+}
+
 function ActionMenu({ onEdit, onToggle, onDelete, isActive }: { onEdit: () => void; onToggle: () => void; onDelete: () => void; isActive: boolean }) {
   const [open, setOpen] = useState(false)
   const [pos, setPos] = useState({ top: 0, left: 0 })
@@ -58,10 +73,14 @@ function ActionMenu({ onEdit, onToggle, onDelete, isActive }: { onEdit: () => vo
     if (open) return setOpen(false)
     const r = btnRef.current?.getBoundingClientRect()
     if (!r) return
-    const left = Math.min(Math.max(8, r.right - MENU_WIDTH), window.innerWidth - MENU_WIDTH - 8)
-    const top = r.bottom + MENU_HEIGHT + 8 > window.innerHeight
-      ? Math.max(8, r.top - MENU_HEIGHT - 4)
-      : r.bottom + 4
+    const viewport = layoutViewport()
+    const right = r.right / viewport.zoom
+    const bottom = r.bottom / viewport.zoom
+    const topEdge = r.top / viewport.zoom
+    const left = Math.min(Math.max(8, right - MENU_WIDTH), viewport.width - MENU_WIDTH - 8)
+    const top = bottom + MENU_HEIGHT + 8 > viewport.height
+      ? Math.max(8, topEdge - MENU_HEIGHT - 4)
+      : Math.min(bottom + 4, viewport.height - MENU_HEIGHT - 8)
     setPos({ top, left })
     setOpen(true)
   }
