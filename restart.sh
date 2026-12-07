@@ -239,8 +239,14 @@ fi
 # ── Ambil kode terbaru ───────────────────────────────────────────────────────
 
 echo "[*] Menarik kode terbaru dari repo..."
+BEFORE_HEAD="$(git -C "$BASE" rev-parse HEAD 2>/dev/null || true)"
 if git -C "$BASE" pull --ff-only 2>/dev/null; then
-    ok
+    AFTER_HEAD="$(git -C "$BASE" rev-parse HEAD 2>/dev/null || true)"
+    if [ -n "$BEFORE_HEAD" ] && [ -n "$AFTER_HEAD" ] && [ "$BEFORE_HEAD" != "$AFTER_HEAD" ]; then
+        warn "Kode berubah. restart.sh TIDAK rebuild image — jalankan ./rebuild.sh agar UI/API ikut versi baru."
+    else
+        ok
+    fi
 else
     warn "git pull dilewati (perubahan lokal / repo tidak bisa diakses). Kode dipakai dari sumber saat ini."
 fi

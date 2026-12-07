@@ -17,7 +17,8 @@
  * request paralel yang sama.
  */
 
-import { refreshStoredRoutes, getStoredRoutes, cacheDockOfficers } from './auth'
+import { refreshStoredRoutes, getStoredRoutes, cacheDockOfficers, refreshBackendSession, renewSessionIfNeeded } from './auth'
+import { api } from './api'
 import { syncGeofencesFromBackend, getStoredGeofencePoints } from './geofence'
 import { pullTariffsToLocal, getStoredTariffs as getStoredTariffRows, TARIFF_UPDATED_EVENT } from './masterTariffs'
 import { pullVehicleTypesToLocal } from './vehicleTypes'
@@ -89,8 +90,35 @@ function markPrefetched(): void {
 
 
 
+/**
+ * Pastikan token benar-benar diterima server sebelum prefetch paralel.
+ * `api.isAuthenticated` hanya berarti "ada token", bukan "token valid".
+ * Setelah JWT secret berubah / token basi, semua endpoint balas 401 dan
+ * data admin tidak pernah turun ke HP. Probe sekali, login ulang dari PIN,
+ * lalu ulangi sekali.
+ */
+async function ensurePrefetchSession(): Promise<boolean> {
+  if (!api.isAuthenticated) {
+    if (!(await renewSessionIfNeeded().catch(() => false))) return false
+  }
+  const probe = await api.get('/settings', 8000)
+  if (probe.ok) return true
+  if (probe.error?.code !== '401') return true // offline: biarkan cache dipakai
+  if (!(await refreshBackendSession().catch(() => false))) return false
+  return (await api.get('/settings', 8000)).ok
+}
+
 async function doPrefetch(): Promise<PrefetchResult> {
   const errors: string[] = []
+  if (!(await ensurePrefetchSession())) {
+    return {
+      success: false,
+      routes: getStoredRoutes(),
+      geofencePoints: getStoredGeofencePoints(),
+      tariffs: getStoredTariffs(),
+      errors: ['Sesi petugas tidak valid — login ulang untuk sinkron data admin'],
+    }
+  }
   let routes: UiRoute[] | undefined
   let geofencePoints: GeofencePoint[] | undefined
   let tariffs: TariffInfo[] | undefined

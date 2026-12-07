@@ -38,6 +38,17 @@ fi
 
 FAILURES=0
 
+# Build HARUS dari kode terbaru. Tanpa pull di sini, rebuild bisa membuat
+# image dari source lama, lalu restart.sh menarik commit baru tanpa rebuild —
+# UI kembali ke versi sebelumnya.
+echo "[*] Menarik kode terbaru dari repo..."
+if git -C "$BASE" pull --ff-only 2>/dev/null; then
+    echo "    OK ($(git -C "$BASE" log --oneline -1 2>/dev/null))"
+else
+    echo "    PERHATIAN: git pull dilewati (perubahan lokal / repo tidak bisa diakses)."
+    echo "    Image dibangun dari source yang ada sekarang."
+fi
+
 echo "[*] Build image web (admin + mobile)..."
 if $DOCKER build -t trip-angkutan "$BASE"; then
     echo "    OK"
