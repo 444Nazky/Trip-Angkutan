@@ -20,9 +20,4 @@ export const environment = {
   // sertifikat TLS (TLS_CERT_FILE / TLS_KEY_FILE di local_server.ts).
   // CATATAN: sertifikat self-signed harus diinstall di perangkat petugas.
   intranetHttpsApiBaseUrl: '',
-
-  geolocation: {
-    rute1: 'https://www.google.com/maps?q=-6.2389899548617285,106.97475839406252',
-    rute2: 'https://www.google.com/maps?q=-6.1891005,106.8371641',
-  },
 };

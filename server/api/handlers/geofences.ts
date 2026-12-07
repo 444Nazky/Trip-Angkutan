@@ -151,7 +151,10 @@ export function shape(rows: any[] | null): unknown[] {
     latitude: Number(r.latitude),
     longitude: Number(r.longitude),
     radiusMeters: clampRadius(r.radius_meters),
-    allowedRouteCodes: String(r.allowed_route_codes ?? "").split(",").map((s) => s.trim()).filter(Boolean),
+    allowedRouteCodes: String(r.allowed_route_codes ?? "")
+      .split(",")
+      .map((code) => normalizeRouteCode(code))
+      .filter(Boolean),
     allowedDirections: String(r.allowed_directions ?? "").split(",").map((s) => s.trim()).filter(Boolean),
     description: r.description ?? "",
     enabled: r.enabled === undefined || r.enabled === null ? true : Number(r.enabled) !== 0,

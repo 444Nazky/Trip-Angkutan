@@ -29,15 +29,7 @@ interface VehicleFormScreenProps {
 const TYPE_PLACEHOLDER = 'Pilih jenis kendaraan'
 const CATEGORY_PLACEHOLDER = 'Pilih kategori'
 
-/**
- * Contoh nomor plat untuk kategori yang tidak diverifikasi ke master admin.
- * Plat internal sengaja TIDAK punya dummy: kategori Internal wajib cocok
- * dengan daftar yang terdaftar di dashboard admin.
- */
-const DUMMY_PLATES: Partial<Record<'Internal' | 'Lokal' | 'Eksternal', string[]>> = {
-  Eksternal: ['KB 9999 EXT'],
-  Lokal: ['KB 9998 LKL', 'KB 9999 LKL'],
-}
+
 
 
 
@@ -118,12 +110,15 @@ export default function VehicleFormScreen({ go }: VehicleFormScreenProps) {
   }, [offlinePlates])
   const internalPlates = useMemo(() => internalPlatesFrom(offlinePlates), [offlinePlates])
   const plateOptions = useMemo(() => {
+    // Hanya plat yang benar-benar ada di master dashboard/admin. Tidak ada
+    // nomor plat contoh: data palsu membuat petugas memilih plat yang tidak
+    // terdaftar di database.
     const base = category === 'Lokal'
-      ? [...platesByStatus.internal, ...platesByStatus.lokal, ...(DUMMY_PLATES.Lokal ?? [])]
+      ? [...platesByStatus.internal, ...platesByStatus.lokal]
       : category === 'Internal'
         ? [...platesByStatus.internal]
         : category === 'Eksternal'
-          ? [...platesByStatus.eksternal, ...(DUMMY_PLATES.Eksternal ?? [])]
+          ? [...platesByStatus.eksternal]
           : []
     return Array.from(new Set(base.map(value => value.toUpperCase())))
       .sort((a, b) => a.localeCompare(b))
@@ -676,22 +671,17 @@ export default function VehicleFormScreen({ go }: VehicleFormScreenProps) {
                   : 'Tidak ada nomor plat yang cocok.'}
             </p>
           ) : (
-            filteredPlateOptions.map(value => {
-              const dummy = (DUMMY_PLATES[category as keyof typeof DUMMY_PLATES] ?? []).includes(value)
-              return (
-                <button
-                  key={value}
-                  type="button"
-                  onClick={() => choosePlate(value)}
-                  className="flex w-full items-center justify-between gap-3 px-3 py-2.5 text-left hover:bg-slate-50"
-                >
-                  <span className="font-mono text-[13px] font-bold tracking-wide text-slate-800">{value}</span>
-                  <span className={`text-[10px] font-semibold ${dummy ? 'text-amber-600' : 'text-emerald-600'}`}>
-                    {dummy ? 'default' : 'terdaftar'}
-                  </span>
-                </button>
-              )
-            })
+            filteredPlateOptions.map(value => (
+              <button
+                key={value}
+                type="button"
+                onClick={() => choosePlate(value)}
+                className="flex w-full items-center justify-between gap-3 px-3 py-2.5 text-left hover:bg-slate-50"
+              >
+                <span className="font-mono text-[13px] font-bold tracking-wide text-slate-800">{value}</span>
+                <span className="text-[10px] font-semibold text-emerald-600">terdaftar</span>
+              </button>
+            ))
           )}
         </div>
 

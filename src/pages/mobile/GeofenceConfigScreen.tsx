@@ -194,11 +194,11 @@ export default function GeofenceConfigScreen({ go }: GeofenceConfigScreenProps) 
                       return asing.length > 0 ? (
                         <span
                           className="text-[10px] font-bold bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full"
-                          title={`Rute ${asing.join(', ')} tidak ada di master rute perangkat ini.`}
+                          title={`Rute ${asing.join(', ')} tidak termasuk penugasan rute petugas ini. Titik tetap data resmi dari admin.`}
                         >
                           <span className="flex items-center gap-2">
                             <AlertTriangle size={16} className="text-amber-500" />
-                            Rute tidak dikenal: {asing.join(', ')}
+                            Di luar penugasan: {asing.join(', ')}
                           </span>
                         </span>
                       ) : null
