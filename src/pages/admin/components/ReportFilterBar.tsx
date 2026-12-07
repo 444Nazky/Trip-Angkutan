@@ -91,8 +91,8 @@ export function ReportFilterBar({
   }
 
   return (
-    <div className="bg-[var(--admin-surface)] rounded-2xl p-4 border border-[var(--admin-border)] shadow-sm flex flex-wrap items-end gap-4">
-      <div>
+    <div className="bg-[var(--admin-surface)] rounded-2xl p-4 border border-[var(--admin-border)] shadow-sm flex flex-wrap items-end gap-3">
+      <div className="min-w-0">
         <label className={LABEL}>Dermaga</label>
         <select
           aria-label="Filter dermaga"
@@ -106,7 +106,7 @@ export function ReportFilterBar({
             }
             onChange(patch)
           }}
-          className={`${FIELD} min-w-[150px]`}
+          className={`${FIELD} w-[140px] min-w-0`}
         >
           <option value="">Semua</option>
           {dermagaOptions.map(d => (
@@ -115,13 +115,13 @@ export function ReportFilterBar({
         </select>
       </div>
 
-      <div>
+      <div className="min-w-0">
         <label className={LABEL}>Rute</label>
         <select
           aria-label="Filter rute"
           value={value.routeId || ''}
           onChange={e => onChange({ routeId: e.target.value || undefined })}
-          className={`${FIELD} min-w-[210px]`}
+          className={`${FIELD} w-[160px] min-w-0`}
         >
           <option value="">Semua</option>
           {routeOptions.map(r => (
@@ -130,13 +130,13 @@ export function ReportFilterBar({
         </select>
       </div>
 
-      <div>
+      <div className="min-w-0">
         <label className={LABEL}>Jenis</label>
         <select
           aria-label="Filter jenis kendaraan"
           value={value.vehicleType || ''}
           onChange={e => onChange({ vehicleType: e.target.value || undefined })}
-          className={`${FIELD} min-w-[150px]`}
+          className={`${FIELD} w-[130px] min-w-0`}
         >
           <option value="">Semua</option>
           {typeOptions.map(t => (
@@ -145,13 +145,13 @@ export function ReportFilterBar({
         </select>
       </div>
 
-      <div>
+      <div className="min-w-0">
         <label className={LABEL}>Golongan</label>
         <select
           aria-label="Filter golongan"
           value={value.golongan || ''}
           onChange={e => onChange({ golongan: e.target.value || undefined })}
-          className={`${FIELD} min-w-[140px]`}
+          className={`${FIELD} w-[120px] min-w-0`}
         >
           <option value="">Semua</option>
           {golonganOptions.map(g => (
@@ -160,15 +160,15 @@ export function ReportFilterBar({
         </select>
       </div>
 
-      <div>
+      <div className="min-w-0">
         <label className={LABEL}>Tanggal</label>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5">
           <input
             type="date"
             aria-label="Tanggal mulai"
             value={value.startDate || ''}
             onChange={e => changeDate('startDate', e.target.value)}
-            className={FIELD}
+            className={`${FIELD} w-[125px] min-w-0 px-2`}
           />
           <span className="text-[11px] text-[var(--admin-text-faint)]">s/d</span>
           <input
@@ -176,7 +176,7 @@ export function ReportFilterBar({
             aria-label="Tanggal akhir"
             value={value.endDate || ''}
             onChange={e => changeDate('endDate', e.target.value)}
-            className={FIELD}
+            className={`${FIELD} w-[125px] min-w-0 px-2`}
           />
         </div>
       </div>
