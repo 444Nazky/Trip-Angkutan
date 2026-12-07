@@ -37,6 +37,8 @@ interface ReportFilterBarProps {
   onChange: (patch: Partial<ReportFilters>) => void
   /** Terapkan draft ke laporan. */
   onApply: () => void
+  /** Kembalikan filter ke default dashboard (opsional). */
+  onReset?: () => void
   /** Nonaktifkan tombol saat data sedang dimuat. */
   applying?: boolean
 }
@@ -47,8 +49,9 @@ const FIELD =
 const BTN_APPLY =
   'rounded-xl bg-[var(--admin-accent)] px-5 py-2.5 text-sm font-bold text-[var(--admin-accent-contrast)] hover:bg-[var(--admin-accent-hover)] disabled:opacity-50'
 
+// Nama dermaga tidak ditampilkan lagi: filter Dermaga sudah memilih konteksnya.
 const routeLabel = (r: ReportRouteOption) =>
-  `${r.name || `${r.route_from} → ${r.route_to}`}${r.dermaga_name ? ` · ${r.dermaga_name}` : ''}`
+  r.name || `${r.route_from} → ${r.route_to}`
 
 export function ReportFilterBar({
   value,
@@ -56,10 +59,15 @@ export function ReportFilterBar({
   jenisOptions,
   onChange,
   onApply,
+  onReset,
   applying = false,
 }: ReportFilterBarProps) {
   const dermagaOptions = options.dermagas ?? []
-  const routeOptions = options.routes ?? []
+  const allRoutes = options.routes ?? []
+  // Rute mengikuti dermaga yang sedang dipilih di draft filter.
+  const routeOptions = value.dermagaId
+    ? allRoutes.filter(r => r.dermaga_id === value.dermagaId)
+    : allRoutes
   const golonganOptions = options.golongan.length > 0 ? options.golongan : OPERATIONAL_CATEGORIES
   const typeOptions = jenisOptions && jenisOptions.length > 0 ? jenisOptions : options.vehicleTypes
 
@@ -89,7 +97,15 @@ export function ReportFilterBar({
         <select
           aria-label="Filter dermaga"
           value={value.dermagaId || ''}
-          onChange={e => onChange({ dermagaId: e.target.value || undefined })}
+          onChange={e => {
+            const dermagaId = e.target.value || undefined
+            const patch: Partial<ReportFilters> = { dermagaId }
+            if (dermagaId && value.routeId) {
+              const selected = allRoutes.find(r => r.id === value.routeId)
+              if (!selected || selected.dermaga_id !== dermagaId) patch.routeId = undefined
+            }
+            onChange(patch)
+          }}
           className={`${FIELD} min-w-[150px]`}
         >
           <option value="">Semua</option>
@@ -165,6 +181,15 @@ export function ReportFilterBar({
         </div>
       </div>
 
+      {onReset && (
+        <button
+          type="button"
+          onClick={onReset}
+          className="rounded-xl border border-[var(--admin-border)] px-4 py-2.5 text-sm font-bold text-[var(--admin-text-muted)] hover:bg-[var(--admin-surface-hover)]"
+        >
+          Reset
+        </button>
+      )}
       <button onClick={onApply} disabled={applying} className={BTN_APPLY}>
         Terapkan
       </button>

@@ -237,7 +237,10 @@ describe('ReportsTab (render harness)', () => {
     // Master yang belum dipakai trip mana pun tetap harus muncul.
     expect(optionsText).toContain('Badau D1')
     expect(optionsText).toContain('Empanang D1')
-    expect(optionsText.some(t => t.includes('SBDZ') && t.includes('SJRE') && t.includes('Badau D1'))).toBe(true)
+    expect(optionsText.some(t => t.includes('SBDZ') && t.includes('SJRE'))).toBe(true)
+    expect(optionsText.some(t => t.includes('Badau D1'))).toBe(true) // opsi dermaga
+    // Nama dermaga tidak lagi menempel di label rute.
+    expect(optionsText.some(t => t.includes('SBDZ -> SJRE · Badau D1'))).toBe(false)
     expect(optionsText).toContain('Motor')
     expect(optionsText).toContain('Burung Sumatra')
   })

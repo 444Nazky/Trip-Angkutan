@@ -565,6 +565,17 @@ export function ReportsTab({ showToast, revealed, onToggleReveal, baseUrl = '', 
     void loadReports(pendingFilters)
   }
 
+  const resetFilters = () => {
+    const defaults = defaultReportFilters()
+    setPendingFilters(defaults)
+    setReportFilters(defaults)
+    setHasApplied(true)
+    setExpandMode('collapse')
+    setDateOpenOverrides({})
+    setGolOpenOverrides({})
+    void loadReports(defaults)
+  }
+
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
@@ -607,6 +618,7 @@ export function ReportsTab({ showToast, revealed, onToggleReveal, baseUrl = '', 
         jenisOptions={jenisOptions}
         onChange={patch => setPendingFilters(prev => ({ ...prev, ...patch }))}
         onApply={applyFilters}
+        onReset={resetFilters}
         applying={hasApplied && reportState === 'loading'}
       />
 
