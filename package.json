@@ -4,7 +4,7 @@
   "author": "Ionic Framework",
   "homepage": "https://ionicframework.com/",
   "engines": {
-    "node": ">=22.22.3 <23"
+    "node": ">=22.22.3 <27"
   },
   "scripts": {
     "ng": "ng",
