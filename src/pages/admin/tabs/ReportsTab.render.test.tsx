@@ -182,7 +182,7 @@ describe('ReportsTab (render harness)', () => {
     await act(async () => {})
   }
 
-  it('tidak memuat laporan sebelum filter diterapkan', async () => {
+  it('default memuat 15 hari terakhir dan collapse all, statistik tetap tampil', async () => {
     vi.mocked(fetchTripReports).mockClear()
     await act(async () => {
       root.render(
@@ -195,20 +195,18 @@ describe('ReportsTab (render harness)', () => {
       )
     })
     await act(async () => {})
-
-    expect(vi.mocked(fetchTripReports)).not.toHaveBeenCalled()
-    expect(container.textContent).toContain('Menunggu filter')
-    expect(container.textContent).toContain('Data trip tidak dimuat otomatis')
-
-    const apply = Array.from(container.querySelectorAll('button'))
-      .find(b => b.textContent === 'Terapkan')
-    await act(async () => {
-      apply!.dispatchEvent(new MouseEvent('click', { bubbles: true }))
-    })
-    await act(async () => {})
     await act(async () => {})
 
     expect(vi.mocked(fetchTripReports)).toHaveBeenCalledTimes(1)
+    const filters = vi.mocked(fetchTripReports).mock.calls[0][0]
+    expect(filters?.startDate).toBeTruthy()
+    expect(filters?.endDate).toBeTruthy()
+
+    const body = container.textContent ?? ''
+    expect(body).toContain('Total Trip')
+    expect(body).toContain('22-10-2026')
+    // Default collapse all: header golongan belum dirender.
+    expect(container.querySelectorAll('[data-testid="report-gol-header"]').length).toBe(0)
   })
 
   it('menampilkan kolom kendaraan pada header tabel', async () => {

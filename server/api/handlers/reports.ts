@@ -420,6 +420,13 @@ export async function tripsReport(req: Request, url: URL): Promise<Response> {
       );
     }
 
+    // Filter golongan/jenis kendaraan: trip yang tidak punya satu pun
+    // kendaraan cocok tidak boleh ikut (dulu muncul sebagai grup 0 unit /
+    // baris "tanpa kendaraan" yang membingungkan).
+    if (golongan || vehicleType) {
+      result = result.filter((t: any) => Number(t.vehicle_count) > 0);
+    }
+
     const response = json(result);
     // Bukti beban payload untuk panel statistik server (tanpa mengirim ulang
     // seluruh JSON hanya untuk menghitung ukuran).

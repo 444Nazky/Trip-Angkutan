@@ -125,7 +125,7 @@ function tripDuration(startedAt?: string | null, completedAt?: string | null): s
  * Semua kendaraan dari seluruh trip pada tanggal yang sama digabung per
  * golongan, jadi membuka satu grup = seluruh kendaraan golongan itu.
  */
-function buildDateGroups(trips: ReportTrip[]): DateGroup[] {
+function buildDateGroups(trips: ReportTrip[], golonganFilter?: string): DateGroup[] {
   const byDate = new Map<string, { trips: ReportTrip[]; rows: VehicleRow[] }>()
   for (const t of trips) {
     const date = dayKeyWib(t.created_at)
@@ -144,10 +144,13 @@ function buildDateGroups(trips: ReportTrip[]): DateGroup[] {
         if (!byGol.has(key)) byGol.set(key, [])
         byGol.get(key)!.push(row)
       }
-      // Golongan baku selalu tampil (meski 0 unit) supaya strukturnya
-      // konsisten; golongan di luar master ikut tampil di akhir.
-      const keys = [...new Set([...GOL_ORDER, ...byGol.keys()])]
-        .sort((a, b) => golRank(a) - golRank(b) || a.localeCompare(b))
+      // Saat filter golongan aktif, hanya golongan itu yang ditampilkan.
+      // "Ponton Tanpa Muatan" bukan golongan kendaraan, jadi tidak ikut
+      // muncul saat filter Internal/Eksternal/Lokal.
+      const keys = (golonganFilter
+        ? [golonganFilter]
+        : [...new Set([...GOL_ORDER, ...byGol.keys()])]
+      ).sort((a, b) => golRank(a) - golRank(b) || a.localeCompare(b))
 
       const pontonTrips = group.trips.filter(t =>
         t.status_muatan === 'kosong' && (t.vehicles ?? []).length === 0)
@@ -196,22 +199,41 @@ function buildDateGroups(trips: ReportTrip[]): DateGroup[] {
         }
       })
 
+      const visibleGols = golonganFilter
+        ? gols.filter(g => g.rows.length > 0 || g.pontonTrips.length > 0)
+        : gols
+      if (golonganFilter && visibleGols.length === 0) return null
+
       // Trip tanpa kendaraan yang BUKAN kondisi ponton kosong tetap tampil
-      // sebagai baris cadangan di luar grup.
-      const emptyTrips = group.trips.filter(t =>
-        (t.vehicles ?? []).length === 0 && !pontonIds.has(String(t.id)))
+      // sebagai baris cadangan di luar grup. Saat filter golongan aktif,
+      // baris tanpa kendaraan tidak relevan.
+      const emptyTrips = golonganFilter
+        ? []
+        : group.trips.filter(t =>
+            (t.vehicles ?? []).length === 0 && !pontonIds.has(String(t.id)))
+
+      const filteredRows = golonganFilter ? visibleGols.flatMap(g => g.rows) : group.rows
+      const filteredPonton = golonganFilter
+        ? visibleGols.flatMap(g => g.pontonTrips)
+        : []
+      const filteredTripIds = new Set([
+        ...filteredRows.map(r => String(r.trip.id)),
+        ...filteredPonton.map(t => String(t.id)),
+      ])
+
       return {
         date,
         label: dateFolderLabel(date),
         weekday: dateWeekday(date),
-        tripCount: group.trips.length,
-        units: group.rows.length,
-        revenue: group.rows.reduce((s, r) => s + (Number(r.vehicle.tariff_amount) || 0), 0),
-        gols,
+        tripCount: golonganFilter ? filteredTripIds.size : group.trips.length,
+        units: filteredRows.length,
+        revenue: filteredRows.reduce((s, r) => s + (Number(r.vehicle.tariff_amount) || 0), 0),
+        gols: visibleGols,
         emptyTrips,
         tripsWithoutVehicles: emptyTrips.length,
       }
     })
+    .filter((group): group is DateGroup => group !== null)
 }
 
 
@@ -246,10 +268,10 @@ function StatCardSkeleton() {
   )
 }
 
-/** Default filter: 7 hari terakhir (WIB), tetap harus ditekan Terapkan. */
+/** Default dashboard: 15 hari terakhir (WIB). */
 function defaultReportFilters(): ReportFilters {
   const end = new Date()
-  const start = new Date(end.getTime() - 6 * 24 * 60 * 60 * 1000)
+  const start = new Date(end.getTime() - 14 * 24 * 60 * 60 * 1000)
   return {
     startDate: dayKeyWib(start.toISOString()),
     endDate: dayKeyWib(end.toISOString()),
@@ -266,16 +288,26 @@ export function ReportsTab({ showToast, revealed, onToggleReveal, baseUrl = '', 
   //   'header'   -> header tanggal + header golongan, kendaraan tertutup (default)
   //   'all'      -> semua terbuka, semua kendaraan tampil
   // Klik individual pada header tanggal / golongan menimpa mode tersebut.
-  const [expandMode, setExpandMode] = useState<'collapse' | 'header' | 'all'>('header')
+  const [expandMode, setExpandMode] = useState<'collapse' | 'header' | 'all'>('collapse')
   // Override per item: true = dipaksa terbuka, false = dipaksa tertutup.
   // Key golongan = "<tanggal>|<golongan>".
   const [dateOpenOverrides, setDateOpenOverrides] = useState<Record<string, boolean>>({})
   const [golOpenOverrides, setGolOpenOverrides] = useState<Record<string, boolean>>({})
 
+  const [reportFilters, setReportFilters] = useState<ReportFilters>(() => defaultReportFilters())
+  const [pendingFilters, setPendingFilters] = useState<ReportFilters>(() => defaultReportFilters())
+  // Dashboard default langsung memuat 15 hari terakhir; filter lain tetap
+  // eksplisit lewat Terapkan.
+  const [hasApplied, setHasApplied] = useState(true)
+
   const dateIsOpen = (date: string) =>
     dateOpenOverrides[date] ?? (expandMode !== 'collapse')
   const golIsOpen = (key: string) =>
-    golOpenOverrides[key] ?? (expandMode === 'all')
+    golOpenOverrides[key] ?? (
+      expandMode === 'all' ||
+      // Setelah filter golongan diterapkan, grup yang dipilih langsung terbuka.
+      (reportFilters.golongan === key && expandMode !== 'collapse')
+    )
 
   const toggleDate = (date: string) =>
     setDateOpenOverrides(prev => ({ ...prev, [date]: !dateIsOpen(date) }))
@@ -287,11 +319,6 @@ export function ReportsTab({ showToast, revealed, onToggleReveal, baseUrl = '', 
     setDateOpenOverrides({})
     setGolOpenOverrides({})
   }
-  // Dashboard TIDAK memuat laporan sebelum filter diterapkan. Default tanggal
-  // 7 hari terakhir supaya sekali klik Terapkan langsung mendapat data ringan.
-  const [reportFilters, setReportFilters] = useState<ReportFilters>(() => defaultReportFilters())
-  const [pendingFilters, setPendingFilters] = useState<ReportFilters>(() => defaultReportFilters())
-  const [hasApplied, setHasApplied] = useState(false)
   const [filterOptions, setFilterOptions] = useState<{ golongan: string[]; vehicleTypes: string[]; dermagas: ReportDermagaOption[]; routes: ReportRouteOption[] }>({ golongan: [], vehicleTypes: [], dermagas: [], routes: [] })
   const [viewingPhotos, setViewingPhotos] = useState<{ id: string; url: string; caption?: string }[] | null>(null)
 
@@ -388,9 +415,11 @@ export function ReportsTab({ showToast, revealed, onToggleReveal, baseUrl = '', 
     return () => window.clearInterval(timer)
   }, [hasApplied, loadReports, loadCancellations])
 
-  // Muat opsi filter saja. Data trip TIDAK diambil sampai Terapkan ditekan.
+  // Muat opsi filter + laporan default 15 hari sekali. Filter lain tetap
+  // menunggu tombol Terapkan; data lama hanya muncul setelah filter diterapkan.
   useEffect(() => {
     if (reportState !== 'idle') return
+    void loadReports(reportFilters)
     fetchReportFilters().then(opts => {
       if (opts) setFilterOptions({
         golongan: opts.golongan ?? [],
@@ -412,7 +441,7 @@ export function ReportsTab({ showToast, revealed, onToggleReveal, baseUrl = '', 
         if (names.length > 0) setVehicleTypeNames(names)
       })
       .catch(() => null)
-  }, [reportState])
+  }, [reportState, loadReports, reportFilters])
 
   // Jenis kendaraan: ambil dari master vehicle_types (semua pilihan sah),
   // bukan dari trip yang sudah terkirim. Fallback ke opsi server bila master
@@ -433,7 +462,10 @@ export function ReportsTab({ showToast, revealed, onToggleReveal, baseUrl = '', 
   const reportTruncated = reportTrips.length >= 1000
 
   // Hierarki tabel: tanggal → golongan → kendaraan.
-  const dateGroups = useMemo(() => buildDateGroups(reportTrips), [reportTrips])
+  const dateGroups = useMemo(
+    () => buildDateGroups(reportTrips, reportFilters.golongan),
+    [reportTrips, reportFilters.golongan],
+  )
 
   /** Foto trip tanpa kendaraan: swafoto petugas, bukti, dan dokumentasi. */
   const emptyTripThumbs = (trip: ReportTrip, includeSelfie: boolean) => [
@@ -515,6 +547,10 @@ export function ReportsTab({ showToast, revealed, onToggleReveal, baseUrl = '', 
     }
     setHasApplied(true)
     setReportFilters(pendingFilters)
+    // Setelah filter diterapkan, buka header tanggal + golongan otomatis.
+    setExpandMode('header')
+    setDateOpenOverrides({})
+    setGolOpenOverrides({})
     void loadReports(pendingFilters)
   }
 
@@ -562,16 +598,6 @@ export function ReportsTab({ showToast, revealed, onToggleReveal, baseUrl = '', 
         onApply={applyFilters}
         applying={hasApplied && reportState === 'loading'}
       />
-
-      {!hasApplied && (
-        <div className="flex items-start gap-2 rounded-2xl border border-[var(--admin-border)] bg-[var(--admin-surface)] px-4 py-3 text-[12px] text-[var(--admin-text-muted)]">
-          <Calendar size={15} className="mt-0.5 shrink-0 text-[var(--admin-accent)]" />
-          <span>
-            Data trip tidak dimuat otomatis agar dashboard ringan. Filter tanggal sudah
-            diisi 7 hari terakhir — tekan <strong className="text-[var(--admin-text)]">Terapkan</strong> untuk memuat laporan.
-          </span>
-        </div>
-      )}
 
       {hasApplied && reportState === 'ready' ? (
         <div className="grid grid-cols-2 xl:grid-cols-4 gap-4">
@@ -713,7 +739,7 @@ export function ReportsTab({ showToast, revealed, onToggleReveal, baseUrl = '', 
             </tr>
           </thead>
           <tbody>
-            {!hasApplied || reportState === 'loading' ? (
+            {reportState === 'idle' || reportState === 'loading' ? (
               <ReportTableSkeleton rows={6} />
             ) : reportState === 'offline' ? (
               <tr>
@@ -926,7 +952,7 @@ export function ReportsTab({ showToast, revealed, onToggleReveal, baseUrl = '', 
               })
             )}
           </tbody>
-          {hasApplied && (
+          {hasApplied && reportState === 'ready' && (
             <tfoot>
               <tr className="bg-[var(--admin-surface-sunken)] font-bold text-[var(--admin-text-soft)]">
                 <td colSpan={11} className="px-4 py-3 border-t-2 border-[var(--admin-border-strong)] text-right text-[12px]">

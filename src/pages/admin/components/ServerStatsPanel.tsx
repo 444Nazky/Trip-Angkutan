@@ -390,12 +390,13 @@ function ReportLoadPanel({ paths }: { paths: PathStat[] }) {
           <p className="text-[11px] font-bold uppercase tracking-wide text-cyan-200">Report Load Evidence</p>
         </div>
         <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-bold text-emerald-300">
-          Filter-first: ON
+          15-day default: ON
         </span>
       </div>
       <p className="mb-3 text-[11px] text-slate-400">
-        The dashboard no longer requests report data on open. It calls the report API only after
-        <strong className="text-slate-200"> Apply</strong>, using the selected date range.
+        The dashboard opens with only the <strong className="text-slate-200">last 15 days</strong>.
+        Older trips and wider ranges are requested only after
+        <strong className="text-slate-200"> Apply</strong>.
       </p>
       <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
         {[
@@ -435,8 +436,9 @@ function ReportLoadPanel({ paths }: { paths: PathStat[] }) {
         </table>
       </div>
       <p className="mt-2 text-[10px] text-slate-500">
-        How to verify: open the dashboard Network tab → no <span className="font-mono text-slate-400">/reports/trips</span> request on load;
-        press Apply → one request, limited rows. Rows returned is a proxy for payload size.
+        How to verify: open the dashboard Network tab → one <span className="font-mono text-slate-400">/reports/trips</span> request
+        limited to 15 days; change the range and press Apply → one new request. Rows returned is a
+        proxy for payload size.
       </p>
     </div>
   )
