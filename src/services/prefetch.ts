@@ -101,11 +101,14 @@ async function ensurePrefetchSession(): Promise<boolean> {
   if (!api.isAuthenticated) {
     if (!(await renewSessionIfNeeded().catch(() => false))) return false
   }
-  const probe = await api.get('/settings', 8000)
+  // Probe harus endpoint khusus officer (/routes/mine), bukan /settings:
+  // /settings lolos untuk admin/anonim saat ADMIN_AUTH_DISABLED=1, jadi token
+  // petugas yang basi terlihat "valid" lalu semua fetch officer 401/403.
+  const probe = await api.get('/routes/mine', 8000)
   if (probe.ok) return true
-  if (probe.error?.code !== '401') return true // offline: biarkan cache dipakai
+  if (probe.error?.code !== '401' && probe.error?.code !== '403') return true // offline: biarkan cache dipakai
   if (!(await refreshBackendSession().catch(() => false))) return false
-  return (await api.get('/settings', 8000)).ok
+  return (await api.get('/routes/mine', 8000)).ok
 }
 
 async function doPrefetch(): Promise<PrefetchResult> {
@@ -126,7 +129,7 @@ async function doPrefetch(): Promise<PrefetchResult> {
   console.log('[prefetch] Memulai prefetch data kritis...')
 
   // Jalankan semua fetch secara paralel
-  const [routesResult, geoResult, tariffResult, accessResult, rosterResult, masterResult] = await Promise.allSettled([
+  const [routesResult, geoResult, tariffResult, vehicleResult, accessResult, rosterResult, masterResult] = await Promise.allSettled([
     // Rute — selalu refresh dari server (murah, 1 request)
     (async () => {
       const fresh = await refreshStoredRoutes({ force: true })
@@ -205,6 +208,7 @@ async function doPrefetch(): Promise<PrefetchResult> {
   if (routesResult.status === 'rejected') errors.push('Routes: ' + String(routesResult.reason))
   if (geoResult.status === 'rejected') errors.push('Geofence: ' + String(geoResult.reason))
   if (tariffResult.status === 'rejected') errors.push('Tarif: ' + String(tariffResult.reason))
+  if (vehicleResult.status === 'rejected') errors.push('Jenis kendaraan: ' + String(vehicleResult.reason))
   if (accessResult.status === 'rejected') errors.push('Dermaga: ' + String(accessResult.reason))
   if (rosterResult.status === 'rejected') errors.push('Roster: ' + String(rosterResult.reason))
   if (masterResult.status === 'rejected') errors.push('Master offline: ' + String(masterResult.reason))

@@ -18,8 +18,6 @@ import {
 } from './api'
 import {
   findOfficer as findOfflineOfficer,
-  hashPin,
-  setPinHash,
   verifyPin as verifyStoredPin,
 } from './offlineDb'
 
@@ -60,6 +58,12 @@ export function getStoredDermaga(): Dermaga | null {
 
 export function storeDermaga(d: Dermaga): void {
   try { localStorage.setItem(DERMAGA_STORAGE_KEY, JSON.stringify(d)) } catch { /* quota */ }
+}
+
+/** Hapus dermaga aktif (mis. petugas dengan akses ganda harus memilih ulang). */
+export function clearStoredDermaga(): void {
+  try { localStorage.removeItem(DERMAGA_STORAGE_KEY) } catch { /* quota */ }
+  try { localStorage.removeItem('trip.dermaga') } catch { /* quota */ }
 }
 
 // getStoredOfficer is defined locally below (with fallback to legacy storage)
@@ -209,6 +213,10 @@ export async function loginWithPin(officerId: string, pin: string): Promise<{ su
       try { localStorage.setItem('trip.dermaga', JSON.stringify(res.data.dermagas[0])) } catch {}
       debugAuth('Dermaga tunggal aktif', { id: res.data.dermagas[0].id })
     } else if (res.data.dermagas?.length) {
+      // Akses ganda: jangan mewarisi dermaga petugas sebelumnya. Petugas
+      // harus memilih dermaga sesi ini agar geofence/rute tidak dievaluasi
+      // terhadap dermaga yang salah.
+      clearStoredDermaga()
       try { localStorage.setItem('trip.dermaga.all', JSON.stringify(res.data.dermagas)) } catch {}
       debugAuth('Dermaga ganda disimpan', { count: res.data.dermagas.length })
     }
@@ -226,27 +234,6 @@ export async function loginWithPin(officerId: string, pin: string): Promise<{ su
  * lalu buka sesi petugas tanpa jaringan. Sesi dipertahankan bila petugasnya
  * sama; dibersihkan saat GANTI petugas.
  */
-export const LEGACY_PIN_KEY = 'trip.auth.pin.v1'
-
-function loadLegacyPinMap(): Record<string, string> {
-  try { return JSON.parse(localStorage.getItem(LEGACY_PIN_KEY) ?? '{}') }
-  catch { return {} }
-}
-
-async function cachePin(officerId: string, pin: string): Promise<void> {
-  if (!officerId || !pin) return
-  try {
-    await setPinHash(officerId, await hashPin(officerId, pin))
-    const legacy = loadLegacyPinMap()
-    if (officerId in legacy) {
-      delete legacy[officerId]
-      const keys = Object.keys(legacy)
-      if (keys.length) localStorage.setItem(LEGACY_PIN_KEY, JSON.stringify(legacy))
-      else localStorage.removeItem(LEGACY_PIN_KEY)
-    }
-  } catch { /* quota */ }
-}
-
 export interface OfflineOfficerRecord {
   id: string
   name: string
@@ -721,18 +708,25 @@ export async function memberLogin(
     saveOfficerApi(res.data.officer)
     try { localStorage.setItem('trip.officer', JSON.stringify(res.data.officer)) } catch {}
 
-    // Simpan credentials untuk session renewal - butuh officerId dan PIN
-    // PIN tidak ada di response, jadi simpan username saja
+    // Simpan credentials untuk session renewal. Tanpa password, token yang
+    // basi tidak bisa diperbarui diam-diam dan semua endpoint officer balas
+    // 401/403 terus (rute, geofence, tarif tidak turun; trip tidak terkirim).
     const officerId = res.data.officer?.id
-    storeCredentials({ username, officerId: officerId || username })
+    storeCredentials({ username, officerId: officerId || username, pin: password })
+    try { storeLoginCredential({ kind: 'member', username, password }) } catch { /* quota */ }
 
     // Store ALL dermagas
     if (res.data.dermagas && res.data.dermagas.length > 0) {
       try {
         localStorage.setItem('trip.dermaga.all', JSON.stringify(res.data.dermagas))
       } catch {}
-      storeDermaga(res.data.dermagas[0])
-      try { localStorage.setItem('trip.dermaga', JSON.stringify(res.data.dermagas[0])) } catch {}
+      if (res.data.dermagas.length === 1) {
+        storeDermaga(res.data.dermagas[0])
+        try { localStorage.setItem('trip.dermaga', JSON.stringify(res.data.dermagas[0])) } catch {}
+      } else {
+        // Akses ganda: petugas memilih sendiri; jangan pakai dermaga lama.
+        clearStoredDermaga()
+      }
       debugAuth('Dermagas disimpan', { count: res.data.dermagas.length })
     }
 
@@ -792,12 +786,9 @@ async function resolveOfflineCredential(identifier: string, pin: string): Promis
     }
   } catch { /* lanjut ke fallback legacy */ }
 
-  const legacy = loadLegacyPinMap()
-  const stored = legacy[officerId] ?? legacy[identifier]
-  if (stored && (stored === pin || stored === `plain:${pin}`)) {
-    await cachePin(officerId, pin)
-    return { ok: true, officerId }
-  }
+  // TIDAK ada jalur PIN plaintext/legacy. Nilai lama seperti `plain:123456`
+  // dulu diterima dan langsung di-hash ulang, sehingga PIN default tetap
+  // hidup. Sekarang hanya hash hasil sinkron server yang sah.
 
   // TIDAK ada jalur PIN dari seedData: PIN default yang ter-bundle di klien adalah
   // temuan F001 (login offline "123456" tanpa server). Verifikasi hanya lewat
