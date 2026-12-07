@@ -125,7 +125,12 @@ function tripDuration(startedAt?: string | null, completedAt?: string | null): s
  * Semua kendaraan dari seluruh trip pada tanggal yang sama digabung per
  * golongan, jadi membuka satu grup = seluruh kendaraan golongan itu.
  */
-function buildDateGroups(trips: ReportTrip[], golonganFilter?: string): DateGroup[] {
+function buildDateGroups(
+  trips: ReportTrip[],
+  golonganFilter?: string,
+  vehicleTypeFilter?: string,
+): DateGroup[] {
+  const hasVehicleFilter = Boolean(golonganFilter || vehicleTypeFilter)
   const byDate = new Map<string, { trips: ReportTrip[]; rows: VehicleRow[] }>()
   for (const t of trips) {
     const date = dayKeyWib(t.created_at)
@@ -199,21 +204,23 @@ function buildDateGroups(trips: ReportTrip[], golonganFilter?: string): DateGrou
         }
       })
 
-      const visibleGols = golonganFilter
-        ? gols.filter(g => g.rows.length > 0 || g.pontonTrips.length > 0)
+      const visibleGols = hasVehicleFilter
+        ? gols.filter(g => g.key === PONTON_GROUP
+            ? g.pontonTrips.length > 0
+            : g.rows.length > 0)
         : gols
-      if (golonganFilter && visibleGols.length === 0) return null
+      if (hasVehicleFilter && visibleGols.length === 0) return null
 
       // Trip tanpa kendaraan yang BUKAN kondisi ponton kosong tetap tampil
-      // sebagai baris cadangan di luar grup. Saat filter golongan aktif,
+      // sebagai baris cadangan di luar grup. Saat filter kendaraan aktif,
       // baris tanpa kendaraan tidak relevan.
-      const emptyTrips = golonganFilter
+      const emptyTrips = hasVehicleFilter
         ? []
         : group.trips.filter(t =>
             (t.vehicles ?? []).length === 0 && !pontonIds.has(String(t.id)))
 
-      const filteredRows = golonganFilter ? visibleGols.flatMap(g => g.rows) : group.rows
-      const filteredPonton = golonganFilter
+      const filteredRows = hasVehicleFilter ? visibleGols.flatMap(g => g.rows) : group.rows
+      const filteredPonton = hasVehicleFilter
         ? visibleGols.flatMap(g => g.pontonTrips)
         : []
       const filteredTripIds = new Set([
@@ -225,7 +232,7 @@ function buildDateGroups(trips: ReportTrip[], golonganFilter?: string): DateGrou
         date,
         label: dateFolderLabel(date),
         weekday: dateWeekday(date),
-        tripCount: golonganFilter ? filteredTripIds.size : group.trips.length,
+        tripCount: hasVehicleFilter ? filteredTripIds.size : group.trips.length,
         units: filteredRows.length,
         revenue: filteredRows.reduce((s, r) => s + (Number(r.vehicle.tariff_amount) || 0), 0),
         gols: visibleGols,
@@ -307,8 +314,9 @@ export function ReportsTab({ showToast, revealed, onToggleReveal, baseUrl = '', 
     const golongan = key.includes('|') ? key.slice(key.indexOf('|') + 1) : key
     return golOpenOverrides[key] ?? (
       expandMode === 'all' ||
-      // Setelah filter golongan diterapkan, grup yang dipilih langsung terbuka.
-      (reportFilters.golongan === golongan && expandMode !== 'collapse')
+      // Setelah filter golongan/jenis diterapkan, grup yang punya hasil
+      // langsung terbuka. Grup 0 unit sudah disaring oleh buildDateGroups.
+      ((reportFilters.golongan === golongan || Boolean(reportFilters.vehicleType)) && expandMode !== 'collapse')
     )
   }
 
@@ -466,8 +474,8 @@ export function ReportsTab({ showToast, revealed, onToggleReveal, baseUrl = '', 
 
   // Hierarki tabel: tanggal → golongan → kendaraan.
   const dateGroups = useMemo(
-    () => buildDateGroups(reportTrips, reportFilters.golongan),
-    [reportTrips, reportFilters.golongan],
+    () => buildDateGroups(reportTrips, reportFilters.golongan, reportFilters.vehicleType),
+    [reportTrips, reportFilters.golongan, reportFilters.vehicleType],
   )
 
   /** Foto trip tanpa kendaraan: swafoto petugas, bukti, dan dokumentasi. */
