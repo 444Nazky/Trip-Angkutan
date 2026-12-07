@@ -7,8 +7,8 @@
  *   npm run download-maps
  *   npm run download-maps -- --radius-km=5 --min-zoom=14 --max-zoom=17
  *
- * Sumber ubin bawaan: OpenStreetMap. Hormati kebijakan penyedia ubin:
- * unduhan ini untuk satu area operasional kecil, bukan seluruh dunia.
+ * Sumber ubin bawaan: tile.openstreetmap.de. Hormati kebijakan penyedia
+ * ubin: unduhan ini untuk satu area operasional kecil, bukan seluruh dunia.
  * Sertakan atribusi "© OpenStreetMap" di aplikasi (sudah ada di peta).
  */
 const fs = require('node:fs')
@@ -22,9 +22,11 @@ const DEFAULTS = {
   'min-zoom': 14,
   'max-zoom': 17,
   out: 'public/assets/maps',
-  source: 'https://tile.openstreetmap.org',
+  // Server OSM Jerman menyajikan ubin standar tanpa blokir unduhan kecil.
+  // Ganti lewat --source bila memakai penyedia/self-hosted lain.
+  source: 'https://tile.openstreetmap.de',
   delay: 120,
-  concurrency: 4,
+  concurrency: 2,
 }
 
 function parseArgs(argv) {

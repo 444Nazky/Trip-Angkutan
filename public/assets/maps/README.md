@@ -16,5 +16,5 @@ Ubah dengan:
 npm run download-maps -- --lat=-6.189066 --lng=106.837069 --radius-km=5
 ```
 
-Sumber ubin bawaan OpenStreetMap. Pertahankan atribusi `© OpenStreetMap`
-yang sudah ada di komponen peta.
+Sumber ubin bawaan `tile.openstreetmap.de`. Pertahankan atribusi
+`© OpenStreetMap` yang sudah ada di komponen peta.
