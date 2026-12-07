@@ -6,6 +6,34 @@ import { fetchGeofenceRules, createGeofenceRule, updateGeofenceRule, deleteGeofe
 import { isShortMapsLink, parseMapsUrl, resolveMapsShortLink, type ParsedGeo } from '../../../services/geo'
 import type { RouteRow, RouteDermaga, RouteFormState, GeofencePoint } from '../components/types'
 import { emptyRouteForm } from '../components/types'
+import { GEOFENCE_ROLE_LABEL, type GeofencePointRole } from '../../../utils/geofenceRole'
+
+/** Samakan format kode rute agar data lama ("SBDZ→SJRE") tetap cocok dengan master. */
+function normalizeRouteCode(code: string): string {
+  return String(code ?? '')
+    .toUpperCase()
+    .trim()
+    .replace(/→|->|>|–|—/g, '-')
+    .replace(/\s*-\s*/g, '-')
+    .replace(/\s+/g, '')
+}
+
+/** Kode kanonik "FROM-TO" untuk satu baris rute. */
+function routeCodeOf(r: Pick<RouteRow, 'route_from' | 'route_to'>): string {
+  return normalizeRouteCode(`${r.route_from}-${r.route_to}`)
+}
+
+const POINT_TYPE_LABEL: Record<GeofencePointRole, string> = {
+  start: GEOFENCE_ROLE_LABEL.start,
+  end: GEOFENCE_ROLE_LABEL.end,
+  both: 'Titik Awal & Tujuan',
+}
+
+const POINT_TYPE_OPTIONS: { value: GeofencePointRole; label: string }[] = [
+  { value: 'start', label: POINT_TYPE_LABEL.start },
+  { value: 'end', label: POINT_TYPE_LABEL.end },
+  { value: 'both', label: POINT_TYPE_LABEL.both },
+]
 
 
 
@@ -179,26 +207,32 @@ export function RoutesTab({ showToast }: RoutesTabProps) {
   }
 
   /**
-   * Titik koordinat milik RUTE INI (arah), bukan digabung per asal.
-   * Contoh: SJRE–SBDZ dan SBDZ–SJRE punya titik masing-masing.
+   * Tampilkan SEMUA titik yang berlaku untuk rute ini:
+   * - milik dermaga rute (atau titik umum tanpa dermaga), DAN
+   * - mengizinkan kode rute ini (atau titik umum tanpa kode rute).
+   * Tidak ada lagi `slice(0, 1)` — titik lain tidak boleh tersembunyi.
    */
   const loadGeofencePoints = async (r: RouteRow) => {
     const all = await fetchGeofenceRules()
     if (!all) return
-    const routeCode = `${r.route_from}-${r.route_to}`.trim().toUpperCase()
+    const routeCode = routeCodeOf(r)
     const points = all.filter(p => {
       if (p.dermagaId && p.dermagaId !== r.dermaga_id) return false
-      return p.allowedRouteCodes.some(c => c.trim().toUpperCase() === routeCode)
+      if (p.allowedRouteCodes.length === 0) return true
+      return p.allowedRouteCodes.some(c => normalizeRouteCode(c) === routeCode)
     })
-    const mapped: GeofencePoint[] = points.slice(0, 1).map(p => ({
-      id: p.id,
-      locationName: p.locationName,
-      pointType: 'start',
-      latitude: String(p.latitude),
-      longitude: String(p.longitude),
-      radiusMeters: String(p.radiusMeters),
-      description: p.description || '',
-    }))
+    const mapped: GeofencePoint[] = points
+      .map(p => ({
+        id: p.id,
+        locationName: p.locationName,
+        pointType: p.pointType ?? 'both',
+        latitude: String(p.latitude),
+        longitude: String(p.longitude),
+        radiusMeters: String(p.radiusMeters),
+        description: p.description || '',
+        allowedRouteCodes: (p.allowedRouteCodes ?? []).map(c => normalizeRouteCode(c)),
+      }))
+      .sort((a, b) => a.locationName.localeCompare(b.locationName))
     setGeofencePoints(mapped)
   }
 
@@ -220,9 +254,10 @@ export function RoutesTab({ showToast }: RoutesTabProps) {
     setCurrentRouteForGeofence(null)
   }
 
-  // Satu titik per RUTE (arah). Rute sebaliknya mengatur titiknya sendiri.
+  // Boleh ada beberapa titik untuk rute/dermaga yang sama.
   const startAddGeofence = () => {
     const origin = currentRouteForGeofence?.route_from?.trim().toUpperCase() ?? ''
+    const currentCode = currentRouteForGeofence ? routeCodeOf(currentRouteForGeofence) : ''
     setActiveGeofence({
       id: undefined,
       locationName: origin ? `TITIK ${origin}` : '',
@@ -231,6 +266,7 @@ export function RoutesTab({ showToast }: RoutesTabProps) {
       longitude: '',
       radiusMeters: '100',
       description: '',
+      allowedRouteCodes: currentCode ? [currentCode] : [],
     })
     clearResolveTimer()
     setMapsLink('')
@@ -238,7 +274,8 @@ export function RoutesTab({ showToast }: RoutesTabProps) {
 
   const startEditGeofence = (point: GeofencePoint) => {
     clearResolveTimer()
-    setActiveGeofence({ ...point, pointType: 'start' })
+    // Pertahankan point type & kode rute asli titik, jangan ditimpa 'start'.
+    setActiveGeofence({ ...point, allowedRouteCodes: [...point.allowedRouteCodes] })
     setMapsLink('')
   }
 
@@ -321,7 +358,7 @@ export function RoutesTab({ showToast }: RoutesTabProps) {
 
   const saveGeofencePoint = async () => {
     if (!activeGeofence || !currentRouteForGeofence) return
-    const { id, locationName, latitude, longitude, radiusMeters, description } = activeGeofence
+    const { id, locationName, latitude, longitude, radiusMeters, description, pointType, allowedRouteCodes } = activeGeofence
 
     if (!locationName.trim()) {
       showToast('Nama lokasi wajib diisi', 'error')
@@ -352,20 +389,17 @@ export function RoutesTab({ showToast }: RoutesTabProps) {
       return
     }
 
-    // Titik disimpan untuk RUTE INI saja (arah), bukan digabung dengan rute
-    // sebaliknya. SJRE–SBDZ dan SBDZ–SJRE punya koordinat masing-masing.
-    const routeCode = `${currentRouteForGeofence.route_from}-${currentRouteForGeofence.route_to}`
-      .trim()
-      .toUpperCase()
+    // Kirim tepat pilihan admin: peran titik + kode rute kanonik yang dipilih.
+    // Titik umum (centang "berlaku semua rute") mengirim array kosong.
     const data = {
       locationName: locationName.trim(),
-      pointType: 'start' as const,
+      pointType,
       latitude: Number(lat),
       longitude: Number(lon),
       radiusMeters: Number(rad),
       description: description.trim(),
       dermagaId: currentRouteForGeofence.dermaga_id ?? null,
-      allowedRouteCodes: [routeCode],
+      allowedRouteCodes: [...allowedRouteCodes],
       allowedDirections: [],
     }
 
@@ -409,11 +443,41 @@ export function RoutesTab({ showToast }: RoutesTabProps) {
   const visibleRoutes = q
     ? routeRows.filter(r => `${r.name ?? ''} ${r.route_from} ${r.route_to} ${r.dermaga_name ?? ''}`.toLowerCase().includes(q))
     : routeRows
-  const startSlotPoint = geofencePoints[0]
-  const otherGeofencePoints: GeofencePoint[] = []
   const getRouteCode = () => currentRouteForGeofence
     ? `${currentRouteForGeofence.route_from}-${currentRouteForGeofence.route_to}`
     : ''
+  /** Semua rute di dermaga yang sama boleh dipilih untuk satu titik. */
+  const selectableRoutes = currentRouteForGeofence
+    ? routeRows.filter(r => r.dermaga_id === currentRouteForGeofence.dermaga_id)
+    : []
+  const activeGeofenceIsGeneral = activeGeofence !== null && activeGeofence.allowedRouteCodes.length === 0
+  /** Kode tersimpan yang tidak ada di daftar rute dermaga ini (mis. rute global lain) —
+   *  tetap ditampilkan agar tidak ada nilai tersembunyi saat menyimpan. */
+  const extraActiveRouteCodes = activeGeofence
+    ? activeGeofence.allowedRouteCodes.filter(code => !selectableRoutes.some(r => routeCodeOf(r) === code))
+    : []
+  const toggleActiveRouteCode = (code: string) => {
+    setActiveGeofence(prev => {
+      if (!prev) return null
+      const has = prev.allowedRouteCodes.includes(code)
+      return {
+        ...prev,
+        allowedRouteCodes: has
+          ? prev.allowedRouteCodes.filter(c => c !== code)
+          : [...prev.allowedRouteCodes, code],
+      }
+    })
+  }
+  const toggleActiveGeneralRoutes = (general: boolean) => {
+    setActiveGeofence(prev => {
+      if (!prev) return null
+      const fallback = currentRouteForGeofence ? routeCodeOf(currentRouteForGeofence) : ''
+      return {
+        ...prev,
+        allowedRouteCodes: general ? [] : (fallback ? [fallback] : []),
+      }
+    })
+  }
 
   return (
     <div className="space-y-4">
@@ -602,97 +666,74 @@ export function RoutesTab({ showToast }: RoutesTabProps) {
             <div className="flex-1 overflow-y-auto p-6 space-y-4">
 
               <p className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-[11px] leading-snug text-slate-600">
-                Satu titik koordinat khusus untuk <span className="font-bold text-slate-800">rute ini</span>.
-                Rute sebaliknya mengatur titiknya sendiri — tidak digabung.
+                Semua titik yang berlaku untuk rute ini ditampilkan di bawah. Satu titik boleh
+                dipakai beberapa rute, dan satu rute/dermaga boleh punya lebih dari satu titik.
               </p>
 
-              {([
-                {
-                  role: 'start' as const,
-                  title: 'Titik Rute',
-                  hint: `Khusus ${currentRouteForGeofence?.route_from ?? 'asal'} → ${currentRouteForGeofence?.route_to ?? 'tujuan'}.`,
-                  point: startSlotPoint,
-                },
-              ]).map(slot => (
-                <div
-                  key={slot.role}
-                  className={`rounded-xl p-4 border ${slot.point ? 'bg-slate-50 border-slate-200' : 'bg-amber-50 border-amber-200'}`}
-                >
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="min-w-0">
-                      <p className="text-[10px] font-bold uppercase tracking-wide text-slate-500">{slot.title}</p>
-                      <p className="text-[10px] text-slate-400">{slot.hint}</p>
-                    </div>
-                    {slot.point && (
+              {geofencePoints.length === 0 ? (
+                <div className="rounded-xl border border-amber-200 bg-amber-50 p-4">
+                  <p className="text-xs font-semibold text-amber-800">Belum ada titik untuk rute ini.</p>
+                  <p className="mt-1 text-[11px] text-amber-700">
+                    Tambahkan titik agar petugas bisa memulai / mengakhiri trip.
+                  </p>
+                </div>
+              ) : (
+                geofencePoints.map((point, idx) => (
+                  <div
+                    key={point.id || `point-${idx}`}
+                    className="rounded-xl p-4 border bg-slate-50 border-slate-200"
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="text-[10px] font-bold uppercase tracking-wide text-slate-500">
+                          {POINT_TYPE_LABEL[point.pointType]}
+                        </p>
+                        <p className="mt-1 font-semibold text-slate-900 truncate">{point.locationName}</p>
+                      </div>
                       <div className="flex gap-1 shrink-0">
                         <button
-                          onClick={() => startEditGeofence(slot.point!)}
-                          title={`Edit ${slot.title}`}
+                          onClick={() => startEditGeofence(point)}
+                          title={`Edit ${point.locationName}`}
                           className="p-2 text-slate-400 hover:text-blue-600 rounded-lg hover:bg-blue-50"
                         >
                           <Pencil size={14} />
                         </button>
                         <button
-                          onClick={() => void deleteGeofencePoint(slot.point!)}
-                          title={`Hapus ${slot.title}`}
+                          onClick={() => void deleteGeofencePoint(point)}
+                          title={`Hapus ${point.locationName}`}
                           className="p-2 text-slate-400 hover:text-red-500 rounded-lg hover:bg-red-50"
                         >
                           <Trash2 size={14} />
                         </button>
                       </div>
+                    </div>
+
+                    <p className="text-xs text-slate-500 font-mono mt-1">
+                      {point.latitude}, {point.longitude} · {point.radiusMeters}m
+                    </p>
+
+                    <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                      {point.allowedRouteCodes.length === 0 ? (
+                        <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700">
+                          Semua rute di dermaga ini
+                        </span>
+                      ) : (
+                        point.allowedRouteCodes.map(code => (
+                          <span
+                            key={code}
+                            className="text-[10px] font-mono font-semibold px-2 py-0.5 rounded-full bg-blue-50 text-blue-700"
+                          >
+                            {code}
+                          </span>
+                        ))
+                      )}
+                    </div>
+
+                    {point.description && (
+                      <p className="text-xs text-slate-400 mt-2">{point.description}</p>
                     )}
                   </div>
-
-                  {slot.point ? (
-                    <>
-                      <p className="mt-2 font-semibold text-slate-900">{slot.point.locationName}</p>
-                      <p className="text-xs text-slate-500 font-mono mt-1">
-                        {slot.point.latitude}, {slot.point.longitude} · {slot.point.radiusMeters}m
-                      </p>
-                      {slot.point.description && (
-                        <p className="text-xs text-slate-400 mt-1">{slot.point.description}</p>
-                      )}
-
-                    </>
-                  ) : (
-                    <p className="mt-2 text-xs text-amber-800">
-                      Belum diatur — petugas belum bisa memulai trip dari rute ini.
-                    </p>
-                  )}
-                </div>
-              ))}
-
-              {otherGeofencePoints.length > 0 && (
-                <div className="rounded-xl border border-slate-200 p-3">
-                  <p className="text-[11px] font-semibold text-slate-500 mb-1">Titik tambahan</p>
-                  {otherGeofencePoints.map((point, idx) => (
-                    <div key={point.id || idx} className="flex items-center justify-between gap-2 py-1">
-                      <p className="text-xs text-slate-700 truncate">
-                        {point.locationName}{' '}
-                        <span className="text-slate-400 font-mono">{point.latitude}, {point.longitude}</span>
-                      </p>
-                      <div className="flex gap-1 shrink-0">
-                        <button
-                          onClick={() => startEditGeofence(point)}
-                          title="Edit titik"
-                          className="p-1.5 text-slate-400 hover:text-blue-600 rounded-lg hover:bg-blue-50"
-                        >
-                          <Pencil size={13} />
-                        </button>
-                        <button
-                          onClick={() => void deleteGeofencePoint(point)}
-                          title="Hapus titik"
-                          className="p-1.5 text-slate-400 hover:text-red-500 rounded-lg hover:bg-red-50"
-                        >
-                          <Trash2 size={13} />
-                        </button>
-                      </div>
-                    </div>
-                  ))}
-                  <p className="text-[10px] text-slate-400 mt-1">
-                                          Hapus jika tidak dipakai.
-                  </p>
-                </div>
+                ))
               )}
 
               {activeGeofence !== null && (
@@ -765,11 +806,75 @@ export function RoutesTab({ showToast }: RoutesTabProps) {
                     />
                   </div>
 
-                  <div className="rounded-xl border border-blue-200 bg-blue-50 px-3 py-2.5 text-[11px] leading-snug text-blue-800">
-                    <p className="font-bold">Titik Koordinat Rute Ini</p>
-                    <p className="mt-0.5">
-                      Dipakai saat petugas memulai trip rute {currentRouteForGeofence?.route_from ?? 'asal'} → {currentRouteForGeofence?.route_to ?? 'tujuan'}.
-                    </p>
+                  <div>
+                    <label className="text-xs font-semibold text-slate-600 block mb-1">Jenis Titik</label>
+                    <select
+                      value={activeGeofence.pointType}
+                      onChange={e => setActiveGeofence(prev => prev ? { ...prev, pointType: e.target.value as GeofencePointRole } : null)}
+                      className="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    >
+                      {POINT_TYPE_OPTIONS.map(o => (
+                        <option key={o.value} value={o.value}>{o.label}</option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div className="rounded-xl border border-slate-200 p-3 space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-xs font-semibold text-slate-600">Rute yang diizinkan</p>
+                      <span className="text-[10px] text-slate-400">
+                        {activeGeofence.allowedRouteCodes.length} dipilih
+                      </span>
+                    </div>
+
+                    <label className="flex items-start gap-2 text-[11px] text-slate-700">
+                      <input
+                        type="checkbox"
+                        checked={activeGeofenceIsGeneral}
+                        onChange={e => toggleActiveGeneralRoutes(e.target.checked)}
+                        className="mt-0.5"
+                      />
+                      <span>
+                        <span className="font-semibold">Berlaku semua rute di dermaga ini</span>
+                        <span className="block text-slate-400">
+                          Titik dipakai rute apa pun, tanpa memilih rute di bawah.
+                        </span>
+                      </span>
+                    </label>
+
+                    {!activeGeofenceIsGeneral && (
+                      <div className="max-h-44 overflow-y-auto space-y-1 border-t border-slate-100 pt-2">
+                        {selectableRoutes.length === 0 && (
+                          <p className="text-[10px] text-slate-400">Belum ada rute di dermaga ini.</p>
+                        )}
+                        {selectableRoutes.map(r => {
+                          const code = routeCodeOf(r)
+                          const checked = activeGeofence.allowedRouteCodes.includes(code)
+                          return (
+                            <label key={r.id} className="flex items-center gap-2 text-[11px] text-slate-700">
+                              <input
+                                type="checkbox"
+                                checked={checked}
+                                onChange={() => toggleActiveRouteCode(code)}
+                              />
+                              <span className="font-mono font-semibold">{r.route_from} → {r.route_to}</span>
+                              <span className="text-slate-400 truncate">({r.name})</span>
+                            </label>
+                          )
+                        })}
+                        {extraActiveRouteCodes.map(code => (
+                          <label key={`extra-${code}`} className="flex items-center gap-2 text-[11px] text-slate-700">
+                            <input
+                              type="checkbox"
+                              checked
+                              onChange={() => toggleActiveRouteCode(code)}
+                            />
+                            <span className="font-mono font-semibold">{code}</span>
+                            <span className="text-amber-600 truncate">(rute luar dermaga ini)</span>
+                          </label>
+                        ))}
+                      </div>
+                    )}
                   </div>
 
                   <div>                      <label className="text-xs font-semibold text-slate-600 block mb-1">Radius (meter) <span className="font-normal text-slate-400">— bawaan 100</span></label>
@@ -821,14 +926,13 @@ export function RoutesTab({ showToast }: RoutesTabProps) {
                 <>
                   <button
                     onClick={() => startAddGeofence()}
-                    disabled={!!startSlotPoint}
-                    title={startSlotPoint ? 'Titik koordinat sudah ada — klik ikon pensil untuk mengubahnya' : 'Set titik koordinat'}
-                    className="w-full py-3 bg-blue-600 text-white font-bold text-sm rounded-xl hover:bg-blue-700 disabled:bg-slate-200 disabled:text-slate-400 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                    title="Tambah titik geofence"
+                    className="w-full py-3 bg-blue-600 text-white font-bold text-sm rounded-xl hover:bg-blue-700 flex items-center justify-center gap-2"
                   >
-                    <Plus size={16} /> Set Titik Kordinat
+                    <Plus size={16} /> Tambah Titik Geofence
                   </button>
                   <p className="text-center text-[10px] text-slate-400 mt-2">
-                    Satu koordinat per rute (arah). Klik pensil untuk mengubah.
+                    Satu rute/dermaga boleh punya lebih dari satu titik. Klik pensil untuk mengubah.
                   </p>
                 </>
               )}

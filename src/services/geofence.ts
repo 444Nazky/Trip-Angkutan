@@ -219,8 +219,8 @@ export function scopedGeofencePoints(points: GeofencePoint[]): GeofencePoint[] {
 
 export function foreignRouteCodesForPoint(point: GeofencePoint): string[] {
   const routes = getStoredRoutes()
-  const localCodes = new Set(routes.map(r => r.code))
-  return point.allowedRoutes.filter(r => !localCodes.has(r))
+  const localCodes = new Set(routes.map(r => normalizeRouteCode(r.code)))
+  return point.allowedRoutes.filter(r => !localCodes.has(normalizeRouteCode(r)))
 }
 
 // ─── GPS fix ───────────────────────────────────────────────────────────────────
@@ -343,7 +343,21 @@ export async function forceSyncGeofencesFromBackend(): Promise<ForceSyncResult> 
       return { ok: false, count: cached.length, reason: rows.reason, error: rows.error }
     }
     if (!rows.data.length) {
-      console.log('[geofence] Server kosong, pakai cache yang ada')
+      // Tarikan paksa (app dibuka / tombol sinkron) boleh menghapus cache
+      // kalau server benar-benar tidak punya titik sama sekali. Dulu cache
+      // last-known-good dipertahankan selamanya, sehingga titik yang sudah
+      // dihapus admin tetap "nyangkut" di HP dan petugas terus dianggap di
+      // area lama. Konfirmasi dengan satu request tanpa filter dermaga
+      // supaya respons kosong karena filter akses tidak menghapus data.
+      if (cached.length && await serverHasNoGeofences()) {
+        saveGeofencePoints([])
+        saveDiagnosis(buildDiagnosis([]))
+        try { localStorage.setItem(LAST_SYNC_KEY, String(Date.now())) } catch {}
+        try { window.dispatchEvent(new CustomEvent(GEOFENCE_UPDATED_EVENT, { detail: { count: 0 } })) } catch { /* ignore */ }
+        console.log('[geofence] Server mengonfirmasi tidak ada titik — cache dikosongkan')
+        return { ok: true, count: 0, reason: 'empty' }
+      }
+      console.log('[geofence] Server kosong (belum tentu final), pakai cache yang ada')
       return { ok: true, count: cached.length, reason: 'empty' }
     }
 
@@ -388,6 +402,19 @@ async function fetchGeofenceRows(): Promise<FetchRowsResult> {
     }
   }
   return { ok: true, data: [...byId.values()] }
+}
+
+/**
+ * Konfirmasi bahwa server benar-benar tidak punya titik geofence.
+ *
+ * Dipakai hanya saat hasil tarikan kosong dan perangkat masih punya cache:
+ * respons kosong karena filter dermaga tidak boleh menghapus titik yang
+ * masih sah, tetapi titik yang sudah dihapus admin harus benar-benar hilang.
+ */
+async function serverHasNoGeofences(): Promise<boolean> {
+  const res = await api.get<GeofenceRaw[]>('/geofences', 15000)
+  if (!res.ok || !Array.isArray(res.data)) return false
+  return res.data.length === 0
 }
 
 function saveSyncedRows(rows: GeofenceRaw[], cached: GeofencePoint[]): SyncResult {
@@ -527,6 +554,15 @@ export interface ActiveSnapshot {
   blocked?: boolean
   configMissing?: boolean
   reason?: string
+  /**
+   * Gabungan rute dari SEMUA titik geofence yang mencakup posisi petugas,
+   * bukan hanya titik terdekat. Satu area bisa punya beberapa titik (mis.
+   * SJRE→SBDZ dan SBDZ→SJRE); petugas boleh memilih rute mana pun yang
+   * diizinkan di area itu.
+   */
+  allowedRoutes?: string[]
+  /** true = ada titik umum (tanpa batas rute) di posisi ini. */
+  unrestrictedRoutes?: boolean
 }
 
 /**
@@ -590,6 +626,36 @@ function pointsForDock(points: GeofencePoint[], dockId?: string | null): Geofenc
 }
 
 /**
+ * Gabungan rute dari semua titik yang mencakup posisi petugas.
+ *
+ * Titik tanpa `allowedRoutes` berarti umum: seluruh rute di dermaga itu
+ * boleh dipakai (`unrestricted = true`). Titik lain menyumbang kode rutenya.
+ */
+function routesAtPosition(
+  points: GeofencePoint[],
+  pos: { latitude: number; longitude: number },
+  dockId?: string | null,
+): { routes: string[]; unrestricted: boolean } {
+  const inRange = points.filter(point =>
+    belongsTo(point, dockId ?? null)
+    && haversineDistance(pos.latitude, pos.longitude, point.latitude, point.longitude) <= point.radiusMeters,
+  )
+
+  const unrestricted = inRange.some(point => point.allowedRoutes.length === 0)
+  const seen = new Set<string>()
+  const routes: string[] = []
+  for (const point of inRange) {
+    for (const route of point.allowedRoutes) {
+      const key = normalizeRouteCode(route)
+      if (!key || seen.has(key)) continue
+      seen.add(key)
+      routes.push(route)
+    }
+  }
+  return { routes, unrestricted }
+}
+
+/**
  * Dapatkan titik geofence aktif berdasarkan lokasi GPS saat ini.
  *
  * `phase` membatasi titik sesuai perannya:
@@ -636,7 +702,17 @@ export async function getActiveGeofenceSnapshot(
   if (!activePoint) {
     return { valid: false, activePoint: null, blocked: true }
   }
-  return { valid: true, activePoint }
+
+  // Satu area bisa punya beberapa titik (mis. satu titik per arah rute).
+  // Semua rute dari titik yang mencakup posisi ini digabung, supaya petugas
+  // bisa memilih rute mana pun yang memang diizinkan di area tersebut.
+  const access = routesAtPosition(points, pos, dockId)
+  return {
+    valid: true,
+    activePoint,
+    allowedRoutes: access.routes,
+    unrestrictedRoutes: access.unrestricted,
+  }
 }
 
 // ─── Purge ─────────────────────────────────────────────────────────────────────
@@ -662,13 +738,19 @@ export interface RouteValidationResult {
 /**
  * Apakah titik mengizinkan rute ini.
  *
- * Normalisasi kode rute (hyphen/arrow/spasi) dipakai di semua jalur, termasuk
- * arah terbalik untuk rute pulang-pergi ("SBDZ-SJRE" == "SJRE-SBDZ").
+ * - `allowedRoutes` kosong = titik umum, berlaku untuk SEMUA rute. Ini sama
+ *   dengan perlakuan `scopedGeofencePoints`; dulu titik umum dianggap tidak
+ *   mengizinkan apa pun sehingga petugas yang berdiri di titik umum selalu
+ *   diblokir saat validasi trip.
+ * - Arah terbalik dianggap rute yang sama untuk pasangan pulang-pergi
+ *   ("SBDZ-SJRE" == "SJRE-SBDZ").
  */
 export function routeMatchesPoint(
   point: Pick<GeofencePoint, 'allowedRoutes'>,
   routeCode: string,
 ): boolean {
+  if (!point.allowedRoutes.length) return true
+
   const normalizedRouteCode = normalizeRouteCode(routeCode)
   const normalizedAllowed = point.allowedRoutes.map(normalizeRouteCode)
   const directMatch = normalizedAllowed.includes(normalizedRouteCode)

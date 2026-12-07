@@ -184,9 +184,25 @@ describe('kebijakan sinkronisasi', () => {
     expect(h.paths.length).toBe(2)
   })
 
-  it('daftar kosong dari server MEMPERTAHANKAN cache perangkat (last-known-good)', async () => {
+  it('tarikan paksa + server benar-benar kosong → cache dikosongkan (titik admin yang dihapus tidak nyangkut)', async () => {
     saveGeofencePoints([{ id: 'lama', name: 'Titik Lama', latitude: -6.1, longitude: 106.8, radiusMeters: 100, allowedRoutes: ['A-B'], enabled: true }])
     h.response = { ok: true, data: [] }
+
+    const result = await forceSyncGeofencesFromBackend()
+
+    expect(result.ok).toBe(true)
+    expect(result.reason).toBe('empty')
+    expect(result.count).toBe(0)
+    expect(getStoredGeofencePoints()).toEqual([])
+  })
+
+  it('respons kosong karena filter dermaga TIDAK menghapus cache bila master masih berisi', async () => {
+    saveGeofencePoints([{ id: 'lama', name: 'Titik Lama', latitude: -6.1, longitude: 106.8, radiusMeters: 100, allowedRoutes: ['A-B'], enabled: true }])
+    h.dermaga = { id: 'dm-badau-1' }
+    h.byPath = {
+      '/geofences?dermagaId=dm-badau-1': { ok: true, data: [] },
+      '/geofences': { ok: true, data: [backendRow({ id: 'geo-lain', dermagaId: 'dm-lain' })] },
+    }
 
     const result = await forceSyncGeofencesFromBackend()
 
@@ -239,8 +255,9 @@ describe('purge-first, scoping penugasan & jalur sesi habis', () => {
     // dermaga, walau server sudah mengirim datanya.
     expect(result.count).toBe(2)
     expect(getStoredGeofencePoints().map(p => p.id)).toEqual(['geo-1', 'geo-wilayah-lain'])
-    // Saat dibaca, rute penugasan tetap membatasi titik yang dipakai.
-    expect(scopedGeofencePoints(getStoredGeofencePoints()).map(p => p.id)).toEqual(['geo-1'])
+    // Saat dibaca, titik yang rutenya cocok didahulukan tetapi titik lain
+    // TIDAK dibuang: petugas bisa saja sedang berdiri di titik itu.
+    expect(scopedGeofencePoints(getStoredGeofencePoints()).map(p => p.id)).toEqual(['geo-1', 'geo-wilayah-lain'])
   })
 
   it('titik TANPA kode rute (berlaku umum) tetap tersimpan walau petugas punya penugasan', async () => {
@@ -260,7 +277,9 @@ describe('purge-first, scoping penugasan & jalur sesi habis', () => {
 
     expect(result.count).toBe(2)
     expect(getStoredGeofencePoints().map(p => p.id)).toEqual(['geo-umum', 'geo-wilayah-lain'])
-    expect(scopedGeofencePoints(getStoredGeofencePoints()).map(p => p.id)).toEqual(['geo-umum'])
+    // Titik umum didahulukan; titik rute lain tetap tersedia untuk deteksi
+    // lokasi (tidak dibuang).
+    expect(scopedGeofencePoints(getStoredGeofencePoints()).map(p => p.id)).toEqual(['geo-umum', 'geo-wilayah-lain'])
   })
 
   it('scopedGeofencePoints tetap longgar sebelum rute penugasan tersimpan', () => {
@@ -490,6 +509,75 @@ describe('validasi lokasi terhadap konfigurasi', () => {
     expect(res.blocked).toBe(true)
     expect(res.reason).toMatch(/GPS/i)
   })
+
+  it('petugas di titik SBDZ tetap valid walau cache rute hanya memuat arah SJRE-SBDZ', async () => {
+    // Regresi keluhan: "lagi di titik SBDZ tapi rute SBDZ tidak bisa dipakai".
+    // Titik SBDZ tidak boleh dibuang hanya karena kode rutenya belum ada di
+    // daftar penugasan perangkat.
+    const sjre: GeofencePoint = {
+      ...POINT,
+      id: 'geo-sjre',
+      name: 'TITIK SJRE',
+      latitude: -6.2,
+      longitude: 106.8,
+      allowedRoutes: ['SJRE-SBDZ'],
+    }
+    const sbdz: GeofencePoint = {
+      ...POINT,
+      id: 'geo-sbdz',
+      name: 'TITIK SBDZ',
+      latitude: -6.18,
+      longitude: 106.83,
+      allowedRoutes: ['SBDZ-SJRE'],
+    }
+    h.routes = [{ code: 'SJRE-SBDZ' }]
+    saveGeofencePoints([sjre, sbdz])
+    h.position = { lat: sbdz.latitude, lon: sbdz.longitude, accuracy: 8 }
+
+    const snap = await getActiveGeofenceSnapshot(undefined, null, 'start')
+    expect(snap.valid).toBe(true)
+    expect(snap.activePoint?.id).toBe('geo-sbdz')
+    expect(snap.allowedRoutes).toContain('SBDZ-SJRE')
+
+    expect(await validateRouteForCurrentLocation('SBDZ-SJRE')).toMatchObject({ valid: true })
+  })
+
+  it('satu area dengan dua titik: semua rute yang diizinkan digabung', async () => {
+    const a: GeofencePoint = {
+      ...POINT,
+      id: 'geo-a',
+      name: 'SBDZ A',
+      latitude: -6.18,
+      longitude: 106.83,
+      allowedRoutes: ['SBDZ-SJRE'],
+    }
+    const b: GeofencePoint = {
+      ...POINT,
+      id: 'geo-b',
+      name: 'SBDZ B',
+      latitude: -6.1801,
+      longitude: 106.8301,
+      allowedRoutes: ['SBDZ-TJPN'],
+    }
+    h.routes = [{ code: 'SBDZ-SJRE' }, { code: 'SBDZ-TJPN' }]
+    saveGeofencePoints([a, b])
+    h.position = { lat: a.latitude, lon: a.longitude, accuracy: 8 }
+
+    const snap = await getActiveGeofenceSnapshot(undefined, null, 'start')
+    expect(snap.valid).toBe(true)
+    expect(new Set(snap.allowedRoutes)).toEqual(new Set(['SBDZ-SJRE', 'SBDZ-TJPN']))
+    expect(snap.unrestrictedRoutes).toBe(false)
+  })
+
+  it('titik umum (tanpa daftar rute) mengizinkan semua rute', async () => {
+    saveGeofencePoints([{ ...POINT, id: 'geo-umum', allowedRoutes: [] }])
+    h.position = { lat: POINT.latitude, lon: POINT.longitude, accuracy: 8 }
+
+    const snap = await getActiveGeofenceSnapshot(undefined, null, 'start')
+    expect(snap.valid).toBe(true)
+    expect(snap.unrestrictedRoutes).toBe(true)
+    expect(await validateRouteForCurrentLocation('RUTE-APA-SAJAH')).toMatchObject({ valid: true })
+  })
 })
 
 describe('stabilitas daftar titik (regresi keluhan lapangan)', () => {
@@ -505,10 +593,10 @@ describe('stabilitas daftar titik (regresi keluhan lapangan)', () => {
     expect(scopedGeofencePoints(points).map(p => p.id)).toEqual(['geo-1', 'geo-2'])
   })
 
-  it('titik yang rutenya cocok tetap lebih diprioritaskan daripada titik lain', () => {
+  it('titik yang rutenya cocok didahulukan, titik lain tetap ada untuk deteksi lokasi', () => {
     h.routes = [{ code: 'SJRE-SBDZ' }]
     const points: GeofencePoint[] = [POINT, { ...POINT, id: 'geo-2', allowedRoutes: ['SBDZ-SJRE'] }]
-    expect(scopedGeofencePoints(points).map(p => p.id)).toEqual(['geo-1'])
+    expect(scopedGeofencePoints(points).map(p => p.id)).toEqual(['geo-1', 'geo-2'])
   })
 
   it('petugas 2 dermaga menarik titik KEDUA dermaganya sekaligus (bukan cuma yang dipilih)', async () => {

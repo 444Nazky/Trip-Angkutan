@@ -8,6 +8,15 @@ import {
 } from '../../services/tripDraft'
 import DraftLockToast from '../../components/DraftLockToast'
 import { routeSequenceFor } from '../../services/routeSequence'
+import { getStoredDermaga, getStoredRoutes, type UiRoute } from '../../services/auth'
+import {
+  getActiveGeofenceSnapshot,
+  getLastKnownPosition,
+  normalizeRouteCode,
+  GEOFENCE_UPDATED_EVENT,
+  GPS_FIX_EVENT,
+  type GeofencePoint,
+} from '../../services/geofence'
 import { useState, useEffect, useCallback } from 'react'
 import type { MobileScreen } from '../types'
 
@@ -37,6 +46,69 @@ export default function HomeScreen({ go, onStartTrip }: HomeScreenProps) {
   // Urutan rute hari ini: setelah trip pertama, petugas hanya bisa memilih
   // arah sebaliknya. Sebelum trip pertama, notifikasi belum muncul.
   const sequence = routeSequenceFor(recordedTrips, String(officer.id), officer.name)
+
+  // Rute yang benar-benar diizinkan geofence di posisi petugas saat ini.
+  // Ditampilkan di beranda supaya petugas langsung tahu rute apa yang bisa
+  // dipakai begitu aplikasi dibuka — tanpa harus menebak atau menunggu.
+  // Sumbernya data master + titik geofence yang sudah tersinkron; kalau GPS
+  // belum ada fix, kartu ini tidak ditampilkan (tidak ada data karangan).
+  const [areaRoutes, setAreaRoutes] = useState<UiRoute[] | null>(null)
+  const [areaPoint, setAreaPoint] = useState<GeofencePoint | null>(null)
+  useEffect(() => {
+    let alive = true
+    let timer: ReturnType<typeof setTimeout> | null = null
+
+    const evaluate = async () => {
+      const last = getLastKnownPosition()
+      if (!last) {
+        if (alive) { setAreaRoutes(null); setAreaPoint(null) }
+        return
+      }
+      const dockId = getStoredDermaga()?.id ?? null
+      const snap = await getActiveGeofenceSnapshot(
+        { latitude: last.lat, longitude: last.lng },
+        dockId,
+        'start',
+      )
+      if (!alive) return
+      if (!snap.valid) {
+        setAreaRoutes([])
+        setAreaPoint(null)
+        return
+      }
+      const allowed = snap.unrestrictedRoutes === true
+        ? null
+        : (snap.allowedRoutes ?? [])
+      const routes = getStoredRoutes().filter(route =>
+        !dockId || !route.dermagaId || route.dermagaId === dockId,
+      )
+      const inArea = allowed === null
+        ? routes
+        : routes.filter(route =>
+            allowed.some(code => normalizeRouteCode(code) === normalizeRouteCode(route.code)),
+          )
+      setAreaPoint(snap.activePoint)
+      setAreaRoutes(inArea)
+    }
+
+    const onFix = () => {
+      if (timer) return
+      timer = setTimeout(() => { timer = null; void evaluate() }, 1_500)
+    }
+
+    void evaluate()
+    window.addEventListener('focus', evaluate)
+    window.addEventListener(GEOFENCE_UPDATED_EVENT, evaluate)
+    window.addEventListener(GPS_FIX_EVENT, onFix)
+    return () => {
+      alive = false
+      if (timer) clearTimeout(timer)
+      window.removeEventListener('focus', evaluate)
+      window.removeEventListener(GEOFENCE_UPDATED_EVENT, evaluate)
+      window.removeEventListener(GPS_FIX_EVENT, onFix)
+    }
+  }, [officer.id])
+
   // Status kirim per trip (antrean = sumber kebenaran, bukan `trip.synced`).
   const stateOf = (id: string, synced: boolean | undefined) =>
     classifyTripSync(id, synced, queue).state
@@ -142,6 +214,30 @@ export default function HomeScreen({ go, onStartTrip }: HomeScreenProps) {
           <p className="mt-1.5 text-[20px] font-black leading-tight text-slate-900">
             {sequence.nextFrom} <span className="text-slate-400">→</span> {sequence.nextTo}
           </p>
+        </div>
+      )}
+
+      {/* Rute yang tersedia di geofence tempat petugas berada saat ini. */}
+      {areaRoutes !== null && areaRoutes.length > 0 && (
+        <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4">
+          <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.16em] text-emerald-700">
+            <Truck size={13} /> Rute di area Anda
+          </div>
+          {areaPoint && (
+            <p className="mt-1 text-[11px] text-emerald-700">
+              Titik: <span className="font-semibold">{areaPoint.name}</span>
+            </p>
+          )}
+          <div className="mt-2 flex flex-wrap gap-1.5">
+            {areaRoutes.map(route => (
+              <span
+                key={route.code}
+                className="rounded-lg border border-emerald-200 bg-white px-2.5 py-1 text-[11px] font-bold text-emerald-800"
+              >
+                {route.from} <span className="text-emerald-400">→</span> {route.to}
+              </span>
+            ))}
+          </div>
         </div>
       )}
 

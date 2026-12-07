@@ -10,6 +10,12 @@ import { checkAndRequestLocationOnStartup } from "./services/permission"
 import { api } from "./services/api"
 import { ensureAdminSession, setAdminCredentials } from "./services/auth"
 import { appUpdate } from "./services/appUpdate"
+import {
+  prefetchAllCriticalData,
+  startMasterDataAutoSync,
+  stopMasterDataAutoSync,
+} from "./services/prefetch"
+import { silentMasterSync } from "./services/adminPull"
 import StoragePermissionPrompt from "./components/StoragePermissionPrompt"
 
 function Shell() {
@@ -26,14 +32,42 @@ function Shell() {
       initializeSync()
       void initOfflineDb()
       void checkAndRequestLocationOnStartup()
-      // Sinkron master data TIDAK lagi otomatis saat aplikasi dibuka. Data
-      // memakai cache lokal sampai petugas menekan tombol sinkron (gerbang
-      // wajib sinkron harian akan memandu).
       // GPS watch: fix GPS selalu hangat -> layar "Pilih Rute" tidak nunggu
       // cold start GPS (detik-detik) setiap kali dibuka.
       startGpsWatch()
     }
   }, [isAdminMode])
+
+  // Tarik master data (rute + geofence + tarif + akses dermaga + roster)
+  // otomatis begitu sesi petugas aktif, dan saat aplikasi kembali ke depan.
+  // Dulu sinkron master hanya terjadi lewat gerbang harian / tombol manual,
+  // sehingga perubahan geofence atau rute dari dashboard admin tidak pernah
+  // sampai ke HP sampai petugas restart aplikasi — geofence terlihat "stuck".
+  // Antrean trip TIDAK ikut disinkron di sini; hanya master data.
+  useEffect(() => {
+    if (isAdminMode || !loggedIn) return
+    void silentMasterSync()
+    startMasterDataAutoSync()
+
+    const onVisible = () => {
+      if (document.visibilityState === 'visible' && navigator.onLine) {
+        void prefetchAllCriticalData({ force: true }).catch(() => undefined)
+      }
+    }
+    const onOnline = () => {
+      if (navigator.onLine) void prefetchAllCriticalData({ force: true }).catch(() => undefined)
+    }
+    document.addEventListener('visibilitychange', onVisible)
+    window.addEventListener('online', onOnline)
+    window.addEventListener('focus', onVisible)
+
+    return () => {
+      stopMasterDataAutoSync()
+      document.removeEventListener('visibilitychange', onVisible)
+      window.removeEventListener('online', onOnline)
+      window.removeEventListener('focus', onVisible)
+    }
+  }, [isAdminMode, loggedIn])
 
   // Only use CapacitorApp if available (native mobile context)
   useEffect(() => {
@@ -44,9 +78,11 @@ function Shell() {
       let sub: { remove?: () => void } | undefined
       CapacitorApp.addListener('appStateChange', ({ isActive }) => {
         if (isActive) {
-          // Tanpa sinkron otomatis: hanya versi aplikasi & GPS yang disegarkan.
+          // Saat aplikasi kembali ke depan: segarkan versi, GPS, dan master
+          // data (rute/geofence) supaya perubahan admin langsung terpakai.
           void appUpdate.syncInstalledVersion()
           startGpsWatch()
+          void prefetchAllCriticalData({ force: true }).catch(() => undefined)
         } else {
           stopGpsWatch()
         }

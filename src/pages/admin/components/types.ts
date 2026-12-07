@@ -76,6 +76,8 @@ export interface GeofencePoint {
   longitude: string
   radiusMeters: string
   description: string
+  /** Kode rute kanonik "FROM-TO" yang diizinkan. Kosong = berlaku umum. */
+  allowedRouteCodes: string[]
 }
 
 

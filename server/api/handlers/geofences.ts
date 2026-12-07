@@ -68,6 +68,80 @@ export function normalizePointType(value: unknown): "start" | "end" | "both" {
   return "both";
 }
 
+/**
+ * Normalisasi kode rute agar nilai dari dashboard, mobile, dan data lama bisa
+ * dibandingkan: "SBDZ→SJRE", "SBDZ - SJRE", "sbdz-sjre" => "SBDZ-SJRE".
+ *
+ * Sama persis dengan `normalizeRouteCode` di src/services/geofence.ts supaya
+ * kode yang ditulis server selalu bisa dicocokkan oleh aplikasi petugas.
+ */
+export function normalizeRouteCode(code: unknown): string {
+  return String(code ?? "")
+    .toUpperCase()
+    .trim()
+    .replace(/→|->|>|–|—/g, "-")
+    .replace(/\s*-\s*/g, "-")
+    .replace(/\s+/g, "");
+}
+
+/** Ambil daftar kode rute mentah dari array maupun CSV text. */
+function rawRouteCodeList(value: unknown): string[] {
+  const items = Array.isArray(value) ? value : String(value ?? "").split(",");
+  return items
+    .map((item) => String(item ?? "").trim())
+    .filter((item) => item.length > 0);
+}
+
+/**
+ * Pastikan setiap kode rute yang dikirim benar-benar ada di tabel `routes`
+ * dan ubah ke bentuk KANONIK "FROM-TO" milik baris database.
+ *
+ * Mengembalikan `unknown` berisi kode yang tidak cocok supaya handler bisa
+ * menolak dengan 400 (bukan diam-diam menyimpan kode palsu). Daftar kosong
+ * berarti titik berlaku umum dan tidak perlu menyentuh tabel routes.
+ */
+async function canonicalizeAllowedRouteCodes(
+  value: unknown,
+): Promise<{ codes: string[]; unknown: string[] }> {
+  const rawCodes = rawRouteCodeList(value);
+  if (!rawCodes.length) return { codes: [], unknown: [] };
+
+  const { data, error } = await db
+    .from("routes")
+    .select("id, route_from, route_to");
+  if (error) throw error;
+
+  const known = new Map<string, string>();
+  for (const row of (data ?? []) as any[]) {
+    const canonical = normalizeRouteCode(`${row.route_from ?? ""}-${row.route_to ?? ""}`);
+    if (!canonical || canonical === "-") continue;
+    known.set(canonical, canonical);
+  }
+
+  const unknown: string[] = [];
+  const codes: string[] = [];
+  const seen = new Set<string>();
+  for (const raw of rawCodes) {
+    const normalized = normalizeRouteCode(raw);
+    if (!normalized) continue;
+    const canonical = known.get(normalized);
+    if (!canonical) {
+      if (!unknown.includes(normalized)) unknown.push(normalized);
+      continue;
+    }
+    if (!seen.has(canonical)) {
+      seen.add(canonical);
+      codes.push(canonical);
+    }
+  }
+
+  return { codes, unknown };
+}
+
+function unknownRouteCodesError(unknown: string[]): string {
+  return `Kode rute tidak dikenal: ${unknown.join(", ")}. Pilih kode rute yang benar-benar ada di master rute.`;
+}
+
 export function shape(rows: any[] | null): unknown[] {
   return (rows ?? []).map((r) => ({
     id: r.id,
@@ -163,6 +237,12 @@ export async function createGeofence(req: Request): Promise<Response> {
       return json({ error: "latitude & longitude wajib angka valid (bukan kosong/placeholder) — lat ±90, lng ±180" }, 400);
     }
 
+    // Tolak kode rute palsu: hanya kode yang punya baris di tabel routes.
+    const routeCodes = await canonicalizeAllowedRouteCodes(body.allowedRouteCodes);
+    if (routeCodes.unknown.length) {
+      return json({ error: unknownRouteCodesError(routeCodes.unknown) }, 400);
+    }
+
     const id = crypto.randomUUID();
     const { data, error } = await db
       .from("geofences")
@@ -174,7 +254,7 @@ export async function createGeofence(req: Request): Promise<Response> {
         latitude: lat,
         longitude: lng,
         radius_meters: clampRadius(body.radiusMeters),
-        allowed_route_codes: Array.isArray(body.allowedRouteCodes) ? body.allowedRouteCodes.join(",") : String(body.allowedRouteCodes ?? ""),
+        allowed_route_codes: routeCodes.codes.join(","),
         allowed_directions: Array.isArray(body.allowedDirections) ? body.allowedDirections.join(",") : String(body.allowedDirections ?? ""),
         description: body.description ? String(body.description) : "",
         enabled: body.enabled === undefined || body.enabled === null ? 1 : (body.enabled ? 1 : 0),
@@ -221,7 +301,13 @@ export async function updateGeofence(req: Request, id: string): Promise<Response
     if (lng !== undefined) updateData.longitude = lng;
     if (b.radiusMeters !== undefined) updateData.radius_meters = clampRadius(b.radiusMeters);
     if (b.allowedRouteCodes !== undefined) {
-      updateData.allowed_route_codes = Array.isArray(b.allowedRouteCodes) ? b.allowedRouteCodes.join(",") : String(b.allowedRouteCodes);
+      // Sama seperti create: tolak kode rute yang tidak ada di master rute,
+      // lalu simpan bentuk kanonik "FROM-TO" dari baris database.
+      const routeCodes = await canonicalizeAllowedRouteCodes(b.allowedRouteCodes);
+      if (routeCodes.unknown.length) {
+        return json({ error: unknownRouteCodesError(routeCodes.unknown) }, 400);
+      }
+      updateData.allowed_route_codes = routeCodes.codes.join(",");
     }
     if (b.allowedDirections !== undefined) {
       updateData.allowed_directions = Array.isArray(b.allowedDirections) ? b.allowedDirections.join(",") : String(b.allowedDirections);
