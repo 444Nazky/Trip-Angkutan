@@ -76,7 +76,7 @@ function TrafficBars({ buckets }: { buckets: MetricsBucket[] }) {
           return (
             <div
               key={b.minute}
-              className="flex h-full flex-1 items-end"
+              className="flex h-full min-w-0 flex-1 items-end rounded-[2px] bg-slate-800/40"
               title={`${label(b.minute)} · ${b.total} requests · ${b.err} errors`}
             >
               <div
