@@ -25,6 +25,7 @@ import * as imp from "./handlers/import.ts";
 import * as restore from "./handlers/restoreMobile.ts";
 import * as vts from "./handlers/vehicleTypes.ts";
 import * as setg from "./handlers/settings.ts";
+import * as bk from "./handlers/backups.ts";
 import { assertJwtSecret, corsHeaders, json, auth, serveStoredFile, type OfficerClaims } from "./_shared.ts";
 import { recordRequest } from "./_metrics.ts";
 import {
@@ -340,6 +341,7 @@ async function route(req: Request, url: URL, parts: string[]): Promise<Response>
   // grafik per menit, status komponen). Dipakai panel "Endpoint" di admin
   // dashboard untuk memantau server intranet port 3000.
   if (a === "server-stats" && req.method === "GET") return await srvst.serverStats(req);
+  if (a === "backups" && req.method === "GET") return await bk.listBackups(req);
 
   return notFound();
 }

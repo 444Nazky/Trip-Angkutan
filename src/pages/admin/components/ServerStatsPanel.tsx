@@ -1,11 +1,13 @@
-import { useEffect, useMemo, useRef, useState, type RefObject } from 'react'
-import { Activity, BarChart3, Cpu, Database, Globe, HardDrive, MemoryStick, RefreshCw, Server, ShieldCheck, Wifi } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { Activity, BarChart3, Cpu, Database, Download, FileArchive, FolderOpen, Globe, HardDrive, MemoryStick, RefreshCw, Server, ShieldCheck, Wifi } from 'lucide-react'
 import {
+  fetchBackups,
   fetchServerStats,
   formatBytes,
   formatMs,
   formatUptime,
   intranetStatsBaseUrl,
+  type BackupFile,
   type ComponentStatus,
   type MetricsBucket,
   type PathStat,
@@ -47,186 +49,60 @@ function Meter({ ratio, color }: { ratio: number; color: string }) {
   )
 }
 
-/** Lebar container yang diamati (dalam piksel) supaya SVG bisa digambar real-size. */
-function useElementWidth(): [RefObject<HTMLDivElement | null>, number] {
-  const ref = useRef<HTMLDivElement>(null)
-  const [width, setWidth] = useState(0)
-
-  useEffect(() => {
-    const el = ref.current
-    if (!el) return
-    const update = () => setWidth(el.getBoundingClientRect().width)
-    update()
-    // jsdom (unit test) tidak punya ResizeObserver -> pakai event resize.
-    if (typeof ResizeObserver === 'undefined') {
-      window.addEventListener('resize', update)
-      return () => window.removeEventListener('resize', update)
-    }
-    const ro = new ResizeObserver(update)
-    ro.observe(el)
-    return () => ro.disconnect()
-  }, [])
-
-  return [ref, width]
-}
-
-/**
- * Path kurva mulus (cardinal spline) dari titik-titik data.
- *
- * Inilah yang bikin grafik terasa "kripto": garisnya tidak patah-patah
- * seperti diagram batang, tapi melengkung mulus seperti grafik harga aset.
- */
-function smoothPath(points: { x: number; y: number }[]): string {
-  if (points.length === 0) return ''
-  if (points.length === 1) return `M ${points[0].x} ${points[0].y}`
-  let d = `M ${points[0].x} ${points[0].y}`
-  for (let i = 1; i < points.length; i++) {
-    const prev = points[i - 1]
-    const cur = points[i]
-    const midX = (prev.x + cur.x) / 2
-    d += ` C ${midX} ${prev.y}, ${midX} ${cur.y}, ${cur.x} ${cur.y}`
-  }
-  return d
-}
-
-/**
- * Grafik request per menit bergaya kripto: area gradien, garis melengkung
- * glowing, titik terakhir yang menonjol, plus garis tipis untuk error.
- */
-function TrafficChart({ buckets }: { buckets: MetricsBucket[] }) {
+/** Grafik batang CSS: tinggi tetap, tidak ada SVG yang bisa keluar batas. */
+function TrafficBars({ buckets }: { buckets: MetricsBucket[] }) {
   const data = useMemo(() => buckets.slice(-60), [buckets])
-  const [wrapRef, width] = useElementWidth()
-
-  const H = 180
-  const PAD_L = 34
-  // Cukup ruang untuk glow titik terakhir; dulu 8 px membuat ujung grafik
-  // terlihat terpotong di container.
-  const PAD_R = 18
-  const PAD_T = 10
-  const PAD_B = 24
-
   const max = Math.max(1, ...data.map(b => b.total))
   const peak = data.reduce((acc, b) => (b.total > acc.total ? b : acc), { minute: 0, total: 0, ok: 0, err: 0 })
-
-  const innerW = Math.max(0, width - PAD_L - PAD_R)
-  const innerH = H - PAD_T - PAD_B
-  const step = data.length > 1 ? innerW / (data.length - 1) : innerW
-
-  const toPoints = (value: (b: MetricsBucket) => number) =>
-    data.map((b, i) => ({
-      x: PAD_L + i * step,
-      y: PAD_T + innerH - (Math.max(0, value(b)) / max) * innerH,
-    }))
-
-  const linePts = toPoints(b => b.total)
-  const errPts = toPoints(b => b.err)
-  const linePath = smoothPath(linePts)
-  const errPath = smoothPath(errPts)
-  const areaPath = linePath
-    ? `${linePath} L ${linePts[linePts.length - 1].x} ${PAD_T + innerH} L ${linePts[0].x} ${PAD_T + innerH} Z`
-    : ''
-  const last = linePts[linePts.length - 1]
-
-  const gridLines = [0, 0.25, 0.5, 0.75, 1]
+  const total = data.reduce((sum, b) => sum + b.total, 0)
+  const label = (minute: number) => minute
+    ? new Date(minute).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })
+    : '-'
 
   return (
     <div className="flex min-h-40 flex-1 flex-col rounded-xl border border-slate-700/60 bg-slate-900/40 p-3">
-      <div ref={wrapRef} className="relative min-h-[180px] w-full flex-1">
+      <div
+        className="flex h-[180px] items-end gap-[2px] overflow-hidden rounded-lg bg-slate-900/30 px-1 pt-2"
+        role="img"
+        aria-label="Requests per minute bar chart"
+      >
         {data.length === 0 ? (
-          <div className="flex h-40 items-center justify-center text-[11px] text-slate-500">
+          <div className="flex h-full w-full items-center justify-center text-[11px] text-slate-500">
             No request data yet.
           </div>
-        ) : width > 0 && (
-          <svg
-            width={width}
-            height={H}
-            className="block overflow-hidden"
-            role="img"
-            aria-label="Requests per minute chart"
-          >
-            <defs>
-              <linearGradient id="trafficFill" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#22D3EE" stopOpacity={0.45} />
-                <stop offset="55%" stopColor="#3B82F6" stopOpacity={0.16} />
-                <stop offset="100%" stopColor="#3B82F6" stopOpacity={0} />
-              </linearGradient>
-              <linearGradient id="trafficStroke" x1="0" y1="0" x2="1" y2="0">
-                <stop offset="0%" stopColor="#3B82F6" />
-                <stop offset="60%" stopColor="#22D3EE" />
-                <stop offset="100%" stopColor="#A78BFA" />
-              </linearGradient>
-              <filter id="trafficGlow" x="-20%" y="-40%" width="140%" height="180%">
-                <feGaussianBlur stdDeviation="3" result="blur" />
-                <feMerge>
-                  <feMergeNode in="blur" />
-                  <feMergeNode in="SourceGraphic" />
-                </feMerge>
-              </filter>
-            </defs>
-
-            {/* Grid + label sumbu Y */}
-            {gridLines.map(r => {
-              const y = PAD_T + innerH - r * innerH
-              return (
-                <g key={r}>
-                  <line
-                    x1={PAD_L}
-                    y1={y}
-                    x2={PAD_L + innerW}
-                    y2={y}
-                    stroke="#334155"
-                    strokeWidth={r === 0 ? 1 : 0.5}
-                    strokeDasharray={r === 0 ? undefined : '3 4'}
+        ) : data.map(b => {
+          const height = b.total ? Math.max(2, (b.total / max) * 100) : 0
+          const errorHeight = b.total ? (b.err / b.total) * 100 : 0
+          return (
+            <div
+              key={b.minute}
+              className="flex h-full flex-1 items-end"
+              title={`${label(b.minute)} · ${b.total} requests · ${b.err} errors`}
+            >
+              <div
+                className="relative w-full rounded-t-[2px] bg-gradient-to-t from-blue-600 to-cyan-300"
+                style={{ height: `${height}%` }}
+              >
+                {b.err > 0 && (
+                  <div
+                    className="absolute inset-x-0 top-0 rounded-t-[2px] bg-red-500/80"
+                    style={{ height: `${errorHeight}%` }}
                   />
-                  <text x={PAD_L - 6} y={y + 3} textAnchor="end" fontSize={9} fill="#64748B" fontFamily="monospace">
-                    {Math.round(r * max)}
-                  </text>
-                </g>
-              )
-            })}
-
-            {/* Area gradien di bawah garis */}
-            <path d={areaPath} fill="url(#trafficFill)" />
-
-            {/* Garis error (merah tipis) */}
-            {data.some(b => b.err > 0) && (
-              <path d={errPath} fill="none" stroke="#EF4444" strokeWidth={1} strokeOpacity={0.7} />
-            )}
-
-            {/* Garis utama + glow */}
-            <path
-              d={linePath}
-              fill="none"
-              stroke="url(#trafficStroke)"
-              strokeWidth={2}
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              filter="url(#trafficGlow)"
-            />
-
-            {/* Titik terakhir */}
-            <circle cx={last.x} cy={last.y} r={9} fill="#22D3EE" fillOpacity={0.15} />
-            <circle cx={last.x} cy={last.y} r={3.5} fill="#22D3EE" stroke="#0F172A" strokeWidth={1.5} />
-
-            {/* Label sumbu X */}
-            <text x={PAD_L} y={H - 5} fontSize={9} fill="#64748B" fontFamily="monospace">
-              {data.length ? new Date(data[0].minute).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) : '-'}
-            </text>
-            <text x={PAD_L + innerW} y={H - 5} textAnchor="end" fontSize={9} fill="#64748B" fontFamily="monospace">
-              {data.length ? new Date(data[data.length - 1].minute).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) : '-'}
-            </text>
-          </svg>
-        )}
+                )}
+              </div>
+            </div>
+          )
+        })}
       </div>
-
       <div className="mt-2 flex items-center justify-between text-[10px] text-slate-500">
         <span className="flex items-center gap-3">
           <span className="flex items-center gap-1"><i className="inline-block h-2 w-2 rounded-full bg-[#22D3EE]" /> requests</span>
-          <span className="flex items-center gap-1"><i className="inline-block h-2 w-2 rounded-full" style={{ backgroundColor: '#EF4444' }} /> errors</span>
+          <span className="flex items-center gap-1"><i className="inline-block h-2 w-2 rounded-full bg-[#EF4444]" /> errors</span>
         </span>
         <span className="font-mono">
-peak {peak.total} req/min · total {data.reduce((s, b) => s + b.total, 0)} req
+          {data.length > 0 ? `${label(data[0].minute)} – ${label(data[data.length - 1].minute)}` : ''}
         </span>
+        <span className="font-mono">peak {peak.total}/min · total {total} req</span>
       </div>
     </div>
   )
@@ -373,6 +249,52 @@ average since boot {cpu.averageSinceBootPercent.toFixed(1)}%
   )
 }
 
+function BackupCard({
+  files,
+  loading,
+}: {
+  files: BackupFile[]
+  loading: boolean
+}) {
+  return (
+    <div className="col-span-2 flex min-h-[132px] flex-col rounded-xl border border-slate-700/60 bg-slate-800/40 p-3">
+      <div className="mb-2 flex items-center justify-between">
+        <span className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide text-slate-400">
+          <FolderOpen size={12} /> backups
+        </span>
+        <span className="font-mono text-[10px] text-slate-500">
+          {loading ? 'loading…' : `${files.length} zip`}
+        </span>
+      </div>
+      <div className="min-h-0 flex-1 space-y-1 overflow-auto pr-1">
+        {!loading && files.length === 0 && (
+          <p className="rounded-lg border border-dashed border-slate-700 px-3 py-3 text-[10px] text-slate-500">
+            No backup ZIPs in <span className="font-mono">/data/storage/backup</span>.
+          </p>
+        )}
+        {files.map(file => (
+          <a
+            key={file.name}
+            href={file.url}
+            download
+            className="flex items-center gap-2 rounded-lg border border-slate-700/60 bg-slate-900/30 px-2.5 py-1.5 text-slate-300 transition-colors hover:border-cyan-500/40 hover:bg-slate-800"
+            title={`Download ${file.name}`}
+          >
+            <FileArchive size={14} className="shrink-0 text-cyan-300" />
+            <span className="min-w-0 flex-1">
+              <span className="block truncate font-mono text-[10px] text-slate-200">{file.name}</span>
+              <span className="block text-[9px] text-slate-500">
+                {formatBytes(file.size)} · {file.modified ? formatAgo(Date.now() - file.modified) : '-'}
+              </span>
+            </span>
+            <Download size={12} className="shrink-0 text-slate-500" />
+          </a>
+        ))}
+      </div>
+    </div>
+  )
+}
+
 /** Bukti presentasi: beban endpoint laporan sebelum/sesudah filter-first. */
 function ReportLoadPanel({ paths }: { paths: PathStat[] }) {
   const report = paths.find(p => p.path === '/reports/trips')
@@ -449,6 +371,8 @@ export function ServerStatsPanel() {
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
   const [tick, setTick] = useState(0)
+  const [backups, setBackups] = useState<BackupFile[]>([])
+  const [backupsLoading, setBackupsLoading] = useState(true)
   const mounted = useRef(true)
 
   const load = async () => {
@@ -464,9 +388,18 @@ export function ServerStatsPanel() {
     setLoading(false)
   }
 
+  const loadBackups = async () => {
+    setBackupsLoading(true)
+    const files = await fetchBackups()
+    if (!mounted.current) return
+    setBackups(files)
+    setBackupsLoading(false)
+  }
+
   useEffect(() => {
     mounted.current = true
     void load()
+    void loadBackups()
     const id = setInterval(() => { void load() }, POLL_INTERVAL_MS)
     return () => { mounted.current = false; clearInterval(id) }
   }, [])
@@ -501,7 +434,7 @@ export function ServerStatsPanel() {
             </span>
           )}
           <button
-            onClick={() => { setLoading(true); void load() }}
+            onClick={() => { setLoading(true); void load(); void loadBackups() }}
             className="flex items-center gap-1.5 rounded-lg border border-slate-700 px-3 py-1.5 text-[11px] font-semibold text-slate-300 transition-colors hover:bg-slate-800"
           >
             <RefreshCw size={12} className={loading ? 'animate-spin' : ''} />
@@ -522,7 +455,7 @@ Reload
       {stats && m && (
         <div className="flex flex-1 flex-col gap-4">
           {/* Kartu metrik utama */}
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-6">
             <StatCard label="Total Requests" value={m.total.toLocaleString('en-US')} hint={`${m.ok} success · ${m.clientError} 4xx · ${m.serverError} 5xx`} color="#3B82F6" />
             <StatCard
               label="Success Rate"
@@ -530,6 +463,7 @@ Reload
               hint={`${m.clientError + m.serverError} failed of ${m.total} requests`}
               color={m.successRate >= 95 ? '#10B981' : m.successRate >= 80 ? '#F59E0B' : '#EF4444'}
             />
+            <BackupCard files={backups} loading={backupsLoading} />
             <StatCard label="Requests / Minute" value={String(m.rpsLastMinute)} hint={`${m.requestsLastHour} requests in the last hour`} color="#22D3EE" />
             <StatCard label="Average Latency" value={formatMs(m.avgMs)} hint={`p95 ${formatMs(m.p95Ms)} · max ${formatMs(m.maxMs)}`} color="#A78BFA" />
           </div>
@@ -592,7 +526,7 @@ Started {new Date(m.startedAt).toLocaleString('en-US')}
               <p className="mb-2 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide text-slate-400">
                 <Activity size={12} /> Requests per Minute
               </p>
-              <TrafficChart buckets={m.buckets} />
+              <TrafficBars buckets={m.buckets} />
               <TrafficTable buckets={m.buckets} />
             </div>
 

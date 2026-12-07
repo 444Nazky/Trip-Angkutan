@@ -154,6 +154,30 @@ export type ServerStatsResult =
   | { ok: true; data: ServerStats }
   | { ok: false; error: string; ms: number }
 
+export interface BackupFile {
+  name: string
+  size: number
+  modified: number
+  url: string
+}
+
+/** Daftar ZIP backup dari folder `storage/backup` di server Ubuntu. */
+export async function fetchBackups(): Promise<BackupFile[]> {
+  const base = intranetStatsBaseUrl()
+  if (!base) return []
+  const headers: Record<string, string> = { Accept: 'application/json' }
+  const token = getAuthToken()
+  if (token) headers['Authorization'] = `Bearer ${token}`
+  try {
+    const res = await fetch(`${base}/backups?_t=${Date.now()}`, { headers, cache: 'no-store' })
+    if (!res.ok) return []
+    const payload = await res.json() as { files?: BackupFile[] }
+    return Array.isArray(payload.files) ? payload.files : []
+  } catch {
+    return []
+  }
+}
+
 /**
  * Ambil statistik dari server intranet port 3000.
  *
