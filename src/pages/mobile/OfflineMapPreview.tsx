@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { PointerEvent as ReactPointerEvent } from 'react'
-import { LocateFixed } from 'lucide-react'
+import { LocateFixed, Minus, Plus } from 'lucide-react'
 import { loadIndonesiaMap, type IndonesiaMap } from '../../services/offlineMap'
 
 /**
@@ -10,9 +10,9 @@ import { loadIndonesiaMap, type IndonesiaMap } from '../../services/offlineMap'
  * selalu tampil tanpa internet. Ubin OpenStreetMap lama di IndexedDB hanya
  * menambah detail bila pernah tersimpan; tidak ada unduhan tile baru.
  *
- * Tampilan default 100 meter di sekitar petugas. Peta bisa digeser dan
- * digambar ulang setiap kali digeser, jadi layar tidak kosong saat dipindah.
- * Tidak ada tombol zoom in/out; tombol pusatkan mengembalikan ke posisi GPS.
+ * Tampilan default fit ke petugas + geofence (sekitar zoom 16, skala 200 m).
+ * Peta bisa digeser, di-zoom lewat tombol +/−, dan tombol pusatkan
+ * mengembalikan kamera ke fit awal.
  */
 export interface MapGeofence {
   lat: number
@@ -31,9 +31,10 @@ interface OfflineMapPreviewProps {
 
 const HEIGHT = 240
 const TILE_SIZE = 256
-// Zoom 3 = seluruh Indonesia muat di layar; zoom 18 = detail titik GPS.
-const MIN_ZOOM = 3
-const MAX_ZOOM = 18
+// Batasi ke rentang tile offline yang dibundel (z14-17) supaya peta jalan
+// selalu tersedia saat zoom in/out.
+const MIN_ZOOM = 14
+const MAX_ZOOM = 17
 /** Skala yang diutamakan di pojok kiri bawah. */
 const PREFERRED_SCALE_METERS = 200
 
@@ -143,6 +144,10 @@ function project(lng: number, lat: number, worldSize: number): { x: number; y: n
  * berada di sekitar zoom 16 dengan skala 200 m (bukan zoom jalan yang terlalu
  * sempit).
  */
+function clampZoom(zoom: number): number {
+  return Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, zoom))
+}
+
 function fitView(
   lat: number,
   lng: number,
@@ -174,7 +179,7 @@ function fitView(
   const raw = Math.log2(
     (156543.03392 * Math.cos(centerLat * Math.PI / 180)) / metersPerPixel,
   )
-  const zoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, Math.round(raw)))
+  const zoom = clampZoom(Math.round(raw))
   return { lat: (minLat + maxLat) / 2, lng: (minLng + maxLng) / 2, zoom }
 }
 
@@ -234,6 +239,10 @@ export default function OfflineMapPreview({
   const [width, setWidth] = useState(0)
   const [tilesReady, setTilesReady] = useState(0)
   const [map, setMap] = useState<IndonesiaMap | null>(null)
+  const [zoomAdjust, setZoomAdjust] = useState(0)
+
+  const baseView = fitView(lat, lng, geofence, width)
+  const currentZoom = clampZoom(baseView.zoom + zoomAdjust)
 
   useEffect(() => {
     let alive = true
@@ -283,7 +292,7 @@ export default function OfflineMapPreview({
 
     // Fit ke posisi petugas + seluruh lingkaran geofence (dengan margin).
     const view = fitView(lat, lng, geofence, width)
-    const zoom = view.zoom
+    const zoom = clampZoom(view.zoom + zoomAdjust)
     const worldSize = TILE_SIZE * Math.pow(2, zoom)
     const metersPerPixel =
       (156543.03392 * Math.cos((view.lat * Math.PI) / 180)) / Math.pow(2, zoom)
@@ -444,7 +453,7 @@ export default function OfflineMapPreview({
       12,
       scaleY - 5,
     )
-  }, [accuracy, geofence, inside, lat, lng, map, tilesReady, width])
+  }, [accuracy, geofence, inside, lat, lng, map, tilesReady, width, zoomAdjust])
 
   useEffect(() => {
     drawRef.current = draw
@@ -453,7 +462,21 @@ export default function OfflineMapPreview({
 
   const recenter = () => {
     panRef.current = { x: 0, y: 0 }
+    setZoomAdjust(0)
     drawRef.current()
+  }
+
+  const changeZoom = (delta: number) => {
+    const next = clampZoom(currentZoom + delta)
+    if (next === currentZoom) return
+    // Jaga titik tengah layar tetap sama saat zoom berubah.
+    const oldCenter = project(baseView.lng, baseView.lat, TILE_SIZE * Math.pow(2, currentZoom))
+    const newCenter = project(baseView.lng, baseView.lat, TILE_SIZE * Math.pow(2, next))
+    panRef.current = {
+      x: panRef.current.x + oldCenter.x - newCenter.x,
+      y: panRef.current.y + oldCenter.y - newCenter.y,
+    }
+    setZoomAdjust(next - baseView.zoom)
   }
 
   const onPointerDown = (event: ReactPointerEvent<HTMLCanvasElement>) => {
@@ -496,6 +519,27 @@ export default function OfflineMapPreview({
       <span className="pointer-events-none absolute left-2 top-2 rounded-lg bg-white/85 px-2 py-1 text-[10px] font-bold text-slate-600 backdrop-blur">
         Peta offline
       </span>
+      <div className="absolute bottom-14 right-2 flex flex-col overflow-hidden rounded-xl border border-slate-200 bg-white/90 shadow-sm backdrop-blur">
+        <button
+          type="button"
+          onClick={() => changeZoom(1)}
+          disabled={currentZoom >= MAX_ZOOM}
+          aria-label="Perbesar peta"
+          className="flex h-9 w-9 items-center justify-center text-slate-700 active:bg-slate-100 disabled:text-slate-300"
+        >
+          <Plus size={16} />
+        </button>
+        <span className="h-px bg-slate-200" />
+        <button
+          type="button"
+          onClick={() => changeZoom(-1)}
+          disabled={currentZoom <= MIN_ZOOM}
+          aria-label="Perkecil peta"
+          className="flex h-9 w-9 items-center justify-center text-slate-700 active:bg-slate-100 disabled:text-slate-300"
+        >
+          <Minus size={16} />
+        </button>
+      </div>
       <button
         type="button"
         onClick={recenter}
