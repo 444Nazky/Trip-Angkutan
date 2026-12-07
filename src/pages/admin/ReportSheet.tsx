@@ -484,13 +484,7 @@ export default function ReportSheet() {
                   )}
                 </tbody>
               ) : dateGroups.map(group => (
-                <tbody
-                  key={`date-${group.key}`}
-                  style={{
-                    contentVisibility: 'auto',
-                    containIntrinsicSize: `${Math.max(160, (group.rows.length + 1) * 40)}px`,
-                  }}
-                >
+                <tbody key={`date-${group.key}`}>
                     <tr className="bg-slate-800 text-white">
                       <td colSpan={10} className="px-3 py-2.5 border border-slate-700">
                         <span className="flex items-center gap-1.5 font-bold text-sm">
