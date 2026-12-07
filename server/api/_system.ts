@@ -346,8 +346,8 @@ export async function systemSnapshot(): Promise<SystemMetrics> {
     readCpu(),
     readMemory(),
     readUptimeSeconds(),
-    readDisk("Penyimpanan Data", storageDir),
-    readDisk("Disk Sistem", "/"),
+    readDisk("Data Storage", storageDir),
+    readDisk("System Disk", "/"),
   ]);
 
   const disks = [storageDisk, rootDisk].filter((d): d is DiskMetrics => d !== null);

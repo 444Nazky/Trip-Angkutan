@@ -920,21 +920,23 @@ export function ReportsTab({ revealed, onToggleReveal, baseUrl = '', onOpenCance
               })
             )}
           </tbody>
-          <tfoot>
-            <tr className="bg-[var(--admin-surface-sunken)] font-bold text-[var(--admin-text-soft)]">
-              <td colSpan={11} className="px-4 py-3 border-t-2 border-[var(--admin-border-strong)] text-right text-[12px]">
-                Total {totalTrip} trip - {totalUnit} unit
-                {reportTrips.some(t => (t.vehicles ?? []).length === 0) && (
-                  <span className="ml-3 text-[10px] font-semibold text-[var(--admin-text-faint)]">
-                    ({reportTrips.filter(t => (t.vehicles ?? []).length === 0).length} trip tanpa kendaraan)
+          {hasApplied && (
+            <tfoot>
+              <tr className="bg-[var(--admin-surface-sunken)] font-bold text-[var(--admin-text-soft)]">
+                <td colSpan={11} className="px-4 py-3 border-t-2 border-[var(--admin-border-strong)] text-right text-[12px]">
+                  Total {totalTrip} trip - {totalUnit} unit
+                  {reportTrips.some(t => (t.vehicles ?? []).length === 0) && (
+                    <span className="ml-3 text-[10px] font-semibold text-[var(--admin-text-faint)]">
+                      ({reportTrips.filter(t => (t.vehicles ?? []).length === 0).length} trip tanpa kendaraan)
+                    </span>
+                  )}
+                  <span className="ml-4">
+                    <CurrencyDisplay revealed={revealed} onToggleReveal={onToggleReveal} amount={totalRevenue} className="text-[var(--admin-success-text)] font-black" />
                   </span>
-                )}
-                <span className="ml-4">
-                  <CurrencyDisplay revealed={revealed} onToggleReveal={onToggleReveal} amount={totalRevenue} className="text-[var(--admin-success-text)] font-black" />
-                </span>
-              </td>
-            </tr>
-          </tfoot>
+                </td>
+              </tr>
+            </tfoot>
+          )}
         </table>
         </div>
       </div>
