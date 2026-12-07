@@ -216,6 +216,13 @@ export default function ReportSheet() {
   }, [])
 
   // Alt + scroll = geser tabel ke samping. Scroll biasa tetap vertikal.
+  // Setelah filter berubah, mulai dari atas. Tanpa ini tabel bisa mewarisi
+  // posisi scroll lama dan tampak "tidak bisa scroll ke bawah" saat isinya
+  // lebih pendek.
+  useEffect(() => {
+    if (tableScrollRef.current) tableScrollRef.current.scrollTop = 0
+  }, [filters])
+
   useEffect(() => {
     const el = tableScrollRef.current
     if (!el) return
