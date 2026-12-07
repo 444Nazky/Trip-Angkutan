@@ -302,12 +302,15 @@ export function ReportsTab({ showToast, revealed, onToggleReveal, baseUrl = '', 
 
   const dateIsOpen = (date: string) =>
     dateOpenOverrides[date] ?? (expandMode !== 'collapse')
-  const golIsOpen = (key: string) =>
-    golOpenOverrides[key] ?? (
+  const golIsOpen = (key: string) => {
+    // key = "<tanggal>|<golongan>"; filter hanya menyimpan nama golongan.
+    const golongan = key.includes('|') ? key.slice(key.indexOf('|') + 1) : key
+    return golOpenOverrides[key] ?? (
       expandMode === 'all' ||
       // Setelah filter golongan diterapkan, grup yang dipilih langsung terbuka.
-      (reportFilters.golongan === key && expandMode !== 'collapse')
+      (reportFilters.golongan === golongan && expandMode !== 'collapse')
     )
+  }
 
   const toggleDate = (date: string) =>
     setDateOpenOverrides(prev => ({ ...prev, [date]: !dateIsOpen(date) }))
