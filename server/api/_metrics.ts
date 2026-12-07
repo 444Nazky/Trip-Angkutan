@@ -94,6 +94,25 @@ const MAX_PATHS = 200;
 
 const startedAt = Date.now();
 
+// Grafik request per menit harus bertahan setelah container restart.
+// File hanya dipakai bila STORAGE_DIR diset (container API); test tidak
+// menyentuh disk.
+const metricsFile = Deno.env.get("STORAGE_DIR")
+  ? `${Deno.env.get("STORAGE_DIR")!.replace(/\/$/, "")}/.metrics-buckets.json`
+  : "";
+
+let persistTimer: ReturnType<typeof setTimeout> | null = null;
+function persistSoon(): void {
+  if (!metricsFile || persistTimer) return;
+  persistTimer = setTimeout(() => {
+    persistTimer = null;
+    const rows = [...buckets.values()];
+    Deno.writeTextFile(metricsFile, JSON.stringify(rows)).catch(() => {
+      // Gagal menulis metrik tidak boleh mengganggu request.
+    });
+  }, 5_000);
+}
+
 const counters = {
   total: 0,
   ok: 0,
@@ -104,6 +123,28 @@ const counters = {
 
 let latencySamples: number[] = [];
 const buckets = new Map<number, MetricsBucket>();
+
+if (metricsFile) {
+  try {
+    const saved = JSON.parse(Deno.readTextFileSync(metricsFile)) as unknown;
+    if (Array.isArray(saved)) {
+      for (const row of saved) {
+        const b = row as Partial<MetricsBucket>;
+        if (
+          typeof b.minute === "number" &&
+          typeof b.total === "number" &&
+          typeof b.ok === "number" &&
+          typeof b.err === "number"
+        ) {
+          buckets.set(b.minute, { minute: b.minute, total: b.total, ok: b.ok, err: b.err });
+        }
+      }
+    }
+  } catch {
+    // Belum ada file / file rusak: mulai dari kosong.
+  }
+}
+
 const paths = new Map<string, { count: number; errors: number; totalMs: number; lastMs: number; rows: number }>();
 /** Batas grup error yang disimpan (kode+path) dan riwayat kegagalan terakhir. */
 const MAX_ERROR_GROUPS = 20;
@@ -219,6 +260,7 @@ export function recordRequest(input: RecordInput): void {
 
   lastRequestAt = now;
   sweep(now);
+  persistSoon();
 }
 
 function percentile(sorted: number[], p: number): number {
