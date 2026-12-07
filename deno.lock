@@ -5010,6 +5010,7 @@
         "npm:eslint-plugin-react-hooks@^7.1.1",
         "npm:eslint@^10.10.0",
         "npm:fake-indexeddb@^6.2.5",
+        "npm:js-sha256@~0.11.1",
         "npm:jsdom@26",
         "npm:jszip@^3.10.2",
         "npm:lucide-react@^1.47.0",
