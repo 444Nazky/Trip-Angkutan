@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { PointerEvent as ReactPointerEvent } from 'react'
-import { LocateFixed, Minus, Plus } from 'lucide-react'
+import { LocateFixed } from 'lucide-react'
 import { loadIndonesiaMap, type IndonesiaMap } from '../../services/offlineMap'
 
 /**
@@ -11,8 +11,8 @@ import { loadIndonesiaMap, type IndonesiaMap } from '../../services/offlineMap'
  * menambah detail bila pernah tersimpan; tidak ada unduhan tile baru.
  *
  * Tampilan default fit ke petugas + geofence (sekitar zoom 16, skala 200 m).
- * Peta bisa digeser, di-zoom lewat tombol +/−, dan tombol pusatkan
- * mengembalikan kamera ke fit awal.
+ * Peta bisa digeser dan di-zoom dengan cubit dua jari (pinch); tombol
+ * pusatkan mengembalikan kamera ke fit awal.
  */
 export interface MapGeofence {
   lat: number
@@ -235,6 +235,15 @@ export default function OfflineMapPreview({
   const drawRef = useRef<() => void>(() => {})
   const panRef = useRef({ x: 0, y: 0 })
   const dragRef = useRef<{ x: number; y: number; panX: number; panY: number } | null>(null)
+  const pointersRef = useRef(new Map<number, { x: number; y: number }>())
+  const pinchRef = useRef<{
+    distance: number
+    zoom: number
+    midX: number
+    midY: number
+    panX: number
+    panY: number
+  } | null>(null)
   const mapPathsRef = useRef<{ worldSize: number; land: Path2D; provinces: Path2D } | null>(null)
   const [width, setWidth] = useState(0)
   const [tilesReady, setTilesReady] = useState(0)
@@ -466,30 +475,72 @@ export default function OfflineMapPreview({
     drawRef.current()
   }
 
-  const changeZoom = (delta: number) => {
-    const next = clampZoom(currentZoom + delta)
-    if (next === currentZoom) return
-    // Jaga titik tengah layar tetap sama saat zoom berubah.
-    const oldCenter = project(baseView.lng, baseView.lat, TILE_SIZE * Math.pow(2, currentZoom))
-    const newCenter = project(baseView.lng, baseView.lat, TILE_SIZE * Math.pow(2, next))
-    panRef.current = {
-      x: panRef.current.x + oldCenter.x - newCenter.x,
-      y: panRef.current.y + oldCenter.y - newCenter.y,
-    }
-    setZoomAdjust(next - baseView.zoom)
-  }
-
-  const onPointerDown = (event: ReactPointerEvent<HTMLCanvasElement>) => {
-    dragRef.current = {
-      x: event.clientX,
-      y: event.clientY,
+  const startPinch = () => {
+    const points = [...pointersRef.current.values()]
+    if (points.length < 2) return
+    const [a, b] = points
+    pinchRef.current = {
+      distance: Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)),
+      zoom: currentZoom,
+      midX: (a.x + b.x) / 2,
+      midY: (a.y + b.y) / 2,
       panX: panRef.current.x,
       panY: panRef.current.y,
     }
+    dragRef.current = null
+  }
+
+  const onPointerDown = (event: ReactPointerEvent<HTMLCanvasElement>) => {
+    pointersRef.current.set(event.pointerId, { x: event.clientX, y: event.clientY })
     event.currentTarget.setPointerCapture(event.pointerId)
+    if (pointersRef.current.size === 1) {
+      dragRef.current = {
+        x: event.clientX,
+        y: event.clientY,
+        panX: panRef.current.x,
+        panY: panRef.current.y,
+      }
+    } else {
+      startPinch()
+    }
   }
 
   const onPointerMove = (event: ReactPointerEvent<HTMLCanvasElement>) => {
+    const point = pointersRef.current.get(event.pointerId)
+    if (!point) return
+    pointersRef.current.set(event.pointerId, { x: event.clientX, y: event.clientY })
+
+    // Cubit dua jari: zoom mengikuti rasio jarak antar-jari, tetap berpusat
+    // di titik tengah cubitan.
+    if (pointersRef.current.size >= 2) {
+      const pinch = pinchRef.current
+      if (!pinch) { startPinch(); return }
+      const points = [...pointersRef.current.values()]
+      const [a, b] = points
+      const distance = Math.max(1, Math.hypot(a.x - b.x, a.y - b.y))
+      const nextZoom = clampZoom(
+        pinch.zoom + Math.round(Math.log2(distance / pinch.distance)),
+      )
+      const midX = (a.x + b.x) / 2
+      const midY = (a.y + b.y) / 2
+      const ratio = Math.pow(2, nextZoom - pinch.zoom)
+      const oldWorld = TILE_SIZE * Math.pow(2, pinch.zoom)
+      const newWorld = oldWorld * ratio
+      const baseOld = project(baseView.lng, baseView.lat, oldWorld)
+      const baseNew = project(baseView.lng, baseView.lat, newWorld)
+      const oldLeft = baseOld.x - width / 2 + pinch.panX
+      const oldTop = baseOld.y - HEIGHT / 2 + pinch.panY
+      const anchorX = (oldLeft + pinch.midX) * ratio - midX
+      const anchorY = (oldTop + pinch.midY) * ratio - midY
+      panRef.current = {
+        x: anchorX - baseNew.x + width / 2,
+        y: anchorY - baseNew.y + HEIGHT / 2,
+      }
+      if (nextZoom !== currentZoom) setZoomAdjust(nextZoom - baseView.zoom)
+      drawRef.current()
+      return
+    }
+
     const drag = dragRef.current
     if (!drag) return
     panRef.current = {
@@ -500,8 +551,18 @@ export default function OfflineMapPreview({
     drawRef.current()
   }
 
-  const endDrag = () => {
-    dragRef.current = null
+  const endDrag = (event: ReactPointerEvent<HTMLCanvasElement>) => {
+    pointersRef.current.delete(event.pointerId)
+    pinchRef.current = null
+    const remaining = [...pointersRef.current.values()][0]
+    dragRef.current = remaining
+      ? {
+          x: remaining.x,
+          y: remaining.y,
+          panX: panRef.current.x,
+          panY: panRef.current.y,
+        }
+      : null
   }
 
   return (
@@ -519,27 +580,6 @@ export default function OfflineMapPreview({
       <span className="pointer-events-none absolute left-2 top-2 rounded-lg bg-white/85 px-2 py-1 text-[10px] font-bold text-slate-600 backdrop-blur">
         Peta offline
       </span>
-      <div className="absolute bottom-14 right-2 flex flex-col overflow-hidden rounded-xl border border-slate-200 bg-white/90 shadow-sm backdrop-blur">
-        <button
-          type="button"
-          onClick={() => changeZoom(1)}
-          disabled={currentZoom >= MAX_ZOOM}
-          aria-label="Perbesar peta"
-          className="flex h-9 w-9 items-center justify-center text-slate-700 active:bg-slate-100 disabled:text-slate-300"
-        >
-          <Plus size={16} />
-        </button>
-        <span className="h-px bg-slate-200" />
-        <button
-          type="button"
-          onClick={() => changeZoom(-1)}
-          disabled={currentZoom <= MIN_ZOOM}
-          aria-label="Perkecil peta"
-          className="flex h-9 w-9 items-center justify-center text-slate-700 active:bg-slate-100 disabled:text-slate-300"
-        >
-          <Minus size={16} />
-        </button>
-      </div>
       <button
         type="button"
         onClick={recenter}
