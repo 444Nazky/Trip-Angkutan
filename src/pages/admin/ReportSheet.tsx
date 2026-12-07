@@ -585,6 +585,9 @@ export default function ReportSheet() {
                 </tfoot>
               )}
             </table>
+            {/* Ruang untuk bar tombol geser yang fixed: tanpa ini baris terakhir
+                tertutup tombol dan scroll terasa mentok di fullscreen. */}
+            <div className="h-16" aria-hidden="true" />
           </div>
         </div>
       </main>
