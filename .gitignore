@@ -99,3 +99,6 @@ server/api/.env.secrets
 
 # Cache build Angular (hasil `ng build`/vitest, bukan sumber)
 /.angular/
+
+# Ubin peta offline hasil `npm run download-maps` (binary, dibuat ulang)
+/public/assets/maps/**/*.png

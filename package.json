@@ -1,6 +1,6 @@
 {
   "name": "ionic-app-base",
-  "version": "1.3.14",
+  "version": "1.3.15",
   "author": "Ionic Framework",
   "homepage": "https://ionicframework.com/",
   "engines": {
@@ -17,6 +17,7 @@
     "watch": "ng build --watch --configuration development",
     "test:unit": "vitest run",
     "test:unit:watch": "vitest",
+    "download-maps": "node scripts/download-tiles.js",
     "docs:screenshots": "node scripts/capture-screenshots.mjs",
     "lint": "ng lint",
     "typecheck": "tsc --noEmit"

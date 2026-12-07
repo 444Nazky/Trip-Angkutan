@@ -34,10 +34,8 @@ const TILE_SIZE = 256
 // Zoom 3 = seluruh Indonesia muat di layar; zoom 18 = detail titik GPS.
 const MIN_ZOOM = 3
 const MAX_ZOOM = 18
-/** Tampilan default: area 100 meter di sekitar posisi petugas. */
-const FIT_METERS = 100
-/** Angka skala yang ditampilkan di pojok peta (100 m, bukan 50 m). */
-const PREFERRED_SCALE_METERS = 100
+/** Skala yang diutamakan di pojok kiri bawah. */
+const PREFERRED_SCALE_METERS = 200
 
 const images = new Map<string, HTMLImageElement>()
 const objectUrls = new Map<string, string>()
@@ -80,16 +78,34 @@ async function readCachedTile(key: string): Promise<Blob | null> {
   })
 }
 
+/** Muat ubin bawaan APK `/assets/maps/{z}/{x}/{y}.png` tanpa jaringan. */
+function loadLocalTile(key: string): Promise<HTMLImageElement | null> {
+  return new Promise(resolve => {
+    const image = new Image()
+    image.decoding = 'async'
+    image.onload = () => resolve(image)
+    image.onerror = () => resolve(null)
+    image.src = `/assets/maps/${key}.png`
+  })
+}
+
 /**
- * Muat satu ubin DARI CACHE saja (tanpa jaringan). Peta dasar sudah dibundel
- * sebagai vektor Indonesia; ubin lama yang pernah tersimpan hanya menambah
- * detail. Jadi layar Lokasi Aktif tidak memakai kuota data saat dibuka.
- * `onReady` dipanggil sekali saat gambar siap digambar.
+ * Muat satu ubin: utamakan file bawaan APK, lalu cache IndexedDB lama.
+ * TIDAK ada request ke tile server online, jadi peta jalan langsung tampil
+ * sejak instalasi pertama tanpa kuota data.
  */
 function ensureTile(key: string, onReady: () => void): void {
   if (images.has(key) || objectUrls.has(key) || failed.has(key)) return
   objectUrls.set(key, '') // kunci sementara supaya tidak dimuat ganda
   void (async () => {
+    const local = await loadLocalTile(key)
+    if (local) {
+      objectUrls.delete(key)
+      images.set(key, local)
+      onReady()
+      return
+    }
+
     const blob = await readCachedTile(key)
     if (!blob) {
       objectUrls.delete(key)
@@ -121,10 +137,45 @@ function project(lng: number, lat: number, worldSize: number): { x: number; y: n
   }
 }
 
-function chooseZoom(fitMeters: number, lat: number): number {
-  const metersPerPixel = fitMeters / HEIGHT
-  const raw = Math.log2((156543.03392 * Math.cos((lat * Math.PI) / 180)) / metersPerPixel)
-  return Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, Math.round(raw)))
+/**
+ * Fit view: pusat di antara petugas dan geofence, zoom cukup untuk memuat
+ * seluruh lingkaran geofence + margin. Minimum 640 m supaya tampilan awal
+ * berada di sekitar zoom 16 dengan skala 200 m (bukan zoom jalan yang terlalu
+ * sempit).
+ */
+function fitView(
+  lat: number,
+  lng: number,
+  geofence: MapGeofence | null | undefined,
+  width: number,
+): { lat: number; lng: number; zoom: number } {
+  const radius = Math.max(0, geofence?.radiusMeters ?? 0)
+  const gLat = geofence?.lat ?? lat
+  const gLng = geofence?.lng ?? lng
+  const margin = Math.max(80, radius * 0.5)
+  const centerLat = (lat + gLat) / 2
+  const latPad = (radius + margin) / 111_320
+  const lngPad = (radius + margin) / (111_320 * Math.cos(centerLat * Math.PI / 180))
+
+  const minLat = Math.min(lat, gLat) - latPad
+  const maxLat = Math.max(lat, gLat) + latPad
+  const minLng = Math.min(lng, gLng) - lngPad
+  const maxLng = Math.max(lng, gLng) + lngPad
+
+  const spanMeters = Math.max(
+    (maxLat - minLat) * 111_320,
+    (maxLng - minLng) * 111_320 * Math.cos(centerLat * Math.PI / 180),
+    640,
+  )
+  const metersPerPixel = Math.max(
+    spanMeters / HEIGHT,
+    width > 0 ? spanMeters / width : 0,
+  )
+  const raw = Math.log2(
+    (156543.03392 * Math.cos(centerLat * Math.PI / 180)) / metersPerPixel,
+  )
+  const zoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, Math.round(raw)))
+  return { lat: (minLat + maxLat) / 2, lng: (minLng + maxLng) / 2, zoom }
 }
 
 /**
@@ -184,8 +235,6 @@ export default function OfflineMapPreview({
   const [tilesReady, setTilesReady] = useState(0)
   const [map, setMap] = useState<IndonesiaMap | null>(null)
 
-  const zoom = chooseZoom(FIT_METERS, lat)
-
   useEffect(() => {
     let alive = true
     void loadIndonesiaMap().then(data => {
@@ -232,11 +281,14 @@ export default function OfflineMapPreview({
     canvas.style.height = `${HEIGHT}px`
     context.setTransform(dpr, 0, 0, dpr, 0, 0)
 
+    // Fit ke posisi petugas + seluruh lingkaran geofence (dengan margin).
+    const view = fitView(lat, lng, geofence, width)
+    const zoom = view.zoom
     const worldSize = TILE_SIZE * Math.pow(2, zoom)
     const metersPerPixel =
-      (156543.03392 * Math.cos((lat * Math.PI) / 180)) / Math.pow(2, zoom)
+      (156543.03392 * Math.cos((view.lat * Math.PI) / 180)) / Math.pow(2, zoom)
 
-    const center = project(lng, lat, worldSize)
+    const center = project(view.lng, view.lat, worldSize)
     const pan = panRef.current
     const left = center.x - width / 2 + pan.x
     const top = center.y - HEIGHT / 2 + pan.y
@@ -375,7 +427,7 @@ export default function OfflineMapPreview({
     // pickScale() hanya dipakai sebagai cadangan di layar yang sangat sempit.
     const maxScalePixels = Math.max(0, width - 16)
     const preferredPixels = PREFERRED_SCALE_METERS / metersPerPixel
-    const scale = preferredPixels >= 56 && preferredPixels <= maxScalePixels
+    const scale = preferredPixels >= 40 && preferredPixels <= maxScalePixels
       ? { meters: PREFERRED_SCALE_METERS, pixels: preferredPixels }
       : pickScale(metersPerPixel)
     const scaleY = HEIGHT - 14
@@ -392,7 +444,7 @@ export default function OfflineMapPreview({
       12,
       scaleY - 5,
     )
-  }, [accuracy, geofence, inside, lat, lng, map, tilesReady, width, zoom])
+  }, [accuracy, geofence, inside, lat, lng, map, tilesReady, width])
 
   useEffect(() => {
     drawRef.current = draw
