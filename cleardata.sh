@@ -194,10 +194,10 @@ run_backup() {
     if [ "$MODE" = "local" ]; then
         docker exec "$API_CTR" deno run \
             --allow-env --allow-net --allow-read --allow-write \
-            --node-modules-dir=none /srv/api/scripts/backup_trips.ts "$BACKUP_NAME"
+            --node-modules-dir=none /srv/api/api/scripts/backup_trips.ts "$BACKUP_NAME"
     else
         "${SSH[@]}" "$HOST" \
-            "docker exec $API_CTR deno run --allow-env --allow-net --allow-read --allow-write --node-modules-dir=none /srv/api/scripts/backup_trips.ts '$BACKUP_NAME'"
+            "docker exec $API_CTR deno run --allow-env --allow-net --allow-read --allow-write --node-modules-dir=none /srv/api/api/scripts/backup_trips.ts '$BACKUP_NAME'"
     fi
 }
 
