@@ -1,4 +1,4 @@
-import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Calendar, ChevronLeft, ChevronRight, Download, ExternalLink, Image as ImageIcon, MapPin, RefreshCw, Table2, X } from 'lucide-react'
 import { ensureAdminSession } from '../../services/auth'
@@ -52,7 +52,15 @@ const ThumbnailCell = ({ foto_path, no_trip, label }: { foto_path: string | null
         className="w-7 h-7 rounded border border-slate-200 overflow-hidden hover:ring-2 hover:ring-blue-400 transition-all shrink-0 bg-slate-50"
         title="Lihat foto kendaraan"
       >
-        <img src={url} alt="kendaraan" className="w-full h-full object-cover" loading="lazy" />
+        <img
+          src={url}
+          alt="kendaraan"
+          width={28}
+          height={28}
+          className="w-full h-full object-cover"
+          loading="lazy"
+          decoding="async"
+        />
       </button>
       <a
         href={url}
@@ -450,7 +458,7 @@ export default function ReportSheet() {
 
       <main className="p-5">
         <div className="bg-white border border-slate-200 shadow-sm rounded-2xl overflow-hidden">
-          <div ref={tableScrollRef} className="overflow-auto max-h-[calc(100vh-220px)]">
+          <div ref={tableScrollRef} className="overflow-auto overscroll-contain max-h-[calc(100vh-220px)]">
             <table className="w-full border-collapse text-[13px] min-w-[1900px]">
               <thead className="sticky top-0 z-10">
                 <tr className="bg-slate-100 text-[10px] uppercase tracking-wide text-slate-500">
@@ -465,15 +473,24 @@ export default function ReportSheet() {
                   ))}
                 </tr>
               </thead>
-              <tbody>
-                {state === 'offline' ? (
-                  <tr><td colSpan={COLUMNS.length} className="p-10 text-center text-slate-400">Tidak tersambung ke server</td></tr>
-                ) : state === 'loading' && rows.length === 0 ? (
-                  <tr><td colSpan={COLUMNS.length} className="p-10 text-center text-slate-400 animate-pulse">Memuat laporan...</td></tr>
-                ) : dateGroups.length === 0 ? (
-                  <tr><td colSpan={COLUMNS.length} className="p-10 text-center text-slate-400">Tidak ada data pada filter ini</td></tr>
-                ) : dateGroups.map(group => (
-                  <Fragment key={`date-${group.key}`}>
+              {state === 'offline' || (state === 'loading' && rows.length === 0) || dateGroups.length === 0 ? (
+                <tbody>
+                  {state === 'offline' ? (
+                    <tr><td colSpan={COLUMNS.length} className="p-10 text-center text-slate-400">Tidak tersambung ke server</td></tr>
+                  ) : state === 'loading' && rows.length === 0 ? (
+                    <tr><td colSpan={COLUMNS.length} className="p-10 text-center text-slate-400 animate-pulse">Memuat laporan...</td></tr>
+                  ) : (
+                    <tr><td colSpan={COLUMNS.length} className="p-10 text-center text-slate-400">Tidak ada data pada filter ini</td></tr>
+                  )}
+                </tbody>
+              ) : dateGroups.map(group => (
+                <tbody
+                  key={`date-${group.key}`}
+                  style={{
+                    contentVisibility: 'auto',
+                    containIntrinsicSize: `${Math.max(160, (group.rows.length + 1) * 40)}px`,
+                  }}
+                >
                     <tr className="bg-slate-800 text-white">
                       <td colSpan={10} className="px-3 py-2.5 border border-slate-700">
                         <span className="flex items-center gap-1.5 font-bold text-sm">
@@ -496,7 +513,7 @@ export default function ReportSheet() {
                       const v = r.vehicle
                       const hasLoad = Number(v.has_load) > 0
                       return (
-                        <tr key={`veh-${r.trip.id}-${v.id}`} className={idx % 2 === 1 ? 'bg-white' : 'bg-slate-50/40'}>
+                        <tr key={`veh-${r.trip.id}-${v.id}`} className={idx % 2 === 1 ? 'bg-white' : 'bg-slate-50'}>
                           <td className="px-3 py-2 border border-slate-200 font-mono text-[11px] font-semibold text-slate-700 whitespace-nowrap">{r.trip.no_trip}</td>
                           <td className="px-3 py-2 border border-slate-200 text-[11px] text-slate-500 whitespace-nowrap">{r.date}</td>
                           <td className="px-3 py-2 border border-slate-200 text-[11px] text-slate-500 tabular-nums whitespace-nowrap">{r.time}</td>
@@ -550,9 +567,8 @@ export default function ReportSheet() {
                         </tr>
                       )
                     })}
-                  </Fragment>
-                ))}
-              </tbody>
+                </tbody>
+              ))}
               {vehicleRows.length > 0 && (
                 <tfoot>
                   <tr className="bg-slate-100 font-bold text-slate-700">
@@ -573,7 +589,7 @@ export default function ReportSheet() {
       </main>
 
       {/* Tombol geser mengikuti layar (sticky) supaya admin tidak perlu tahu Alt+scroll. */}
-      <div className="fixed bottom-5 left-1/2 z-40 flex -translate-x-1/2 items-center gap-2 rounded-2xl border border-slate-200 bg-white/95 px-2 py-1.5 shadow-xl backdrop-blur">
+      <div className="fixed bottom-5 left-1/2 z-40 flex -translate-x-1/2 items-center gap-2 rounded-2xl border border-slate-200 bg-white px-2 py-1.5 shadow-lg">
         <button
           type="button"
           onClick={() => scrollTable(-1)}
