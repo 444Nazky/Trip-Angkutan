@@ -256,7 +256,7 @@ function defaultReportFilters(): ReportFilters {
   }
 }
 
-export function ReportsTab({ revealed, onToggleReveal, baseUrl = '', onOpenCancellations }: ReportsTabProps) {
+export function ReportsTab({ showToast, revealed, onToggleReveal, baseUrl = '', onOpenCancellations }: ReportsTabProps) {
   const [reportTrips, setReportTrips] = useState<ReportTrip[]>([])
   const [reportState, setReportState] = useState<'idle' | 'loading' | 'ready' | 'offline'>('idle')
   const [reportError, setReportError] = useState<string | null>(null)
@@ -507,6 +507,12 @@ export function ReportsTab({ revealed, onToggleReveal, baseUrl = '', onOpenCance
   }
 
   const applyFilters = () => {
+    // Jangan izinkan laporan tanpa rentang tanggal: itu akan menarik semua
+    // trip dan mengembalikan beban yang sedang kita hilangkan.
+    if (!pendingFilters.startDate || !pendingFilters.endDate) {
+      showToast('Isi rentang tanggal terlebih dahulu agar laporan tidak menarik semua trip.', 'error')
+      return
+    }
     setHasApplied(true)
     setReportFilters(pendingFilters)
     void loadReports(pendingFilters)
