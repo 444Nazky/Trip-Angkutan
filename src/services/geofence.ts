@@ -161,13 +161,17 @@ export function belongsTo(point: GeofencePoint, dockId: string | null): boolean 
 }
 
 /**
- * Filter titik yang cocok dengan dermaga/rute petugas.
+ * Filter titik yang boleh dipakai petugas.
  *
  * LOGIKA:
- * - Jika routes tersimpan: filter geofence berdasarkan route codes yang diizinkan
- * - Jika routes KOSONG: tampilkan SEMUA geofence aktif (fallback untuk debugging)
- * - Titik dengan allowedRoutes kosong tidak pernah ditampilkan
- * - Titik dengan dermagaId yang tidak match akan difilter (ditangani di getActiveGeofenceSnapshot)
+ * - Hanya titik aktif.
+ * - Jika daftar dermaga petugas diketahui: buang titik milik dermaga LAIN.
+ * - Titik yang kode rutenya cocok dengan penugasan diurutkan paling depan,
+ *   tetapi TIDAK dibuang. Dulu titik yang tidak cocok dihapus dari daftar;
+ *   akibatnya petugas yang berdiri di titik SBDZ tetap dianggap "di luar
+ *   area" ketika rute arah sebaliknya belum ada di cache / master rute
+ *   masih satu arah. Titik terdekatlah yang menentukan lokasi, bukan
+ *   penugasan rute di perangkat.
  */
 export function scopedGeofencePoints(points: GeofencePoint[]): GeofencePoint[] {
   const routes = getStoredRoutes()
@@ -181,30 +185,34 @@ export function scopedGeofencePoints(points: GeofencePoint[]): GeofencePoint[] {
     routeCodes: [...routeCodes],
   })
 
-  // Fallback: jika tidak ada routes tersimpan, tampilkan semua titik aktif
-  // Ini mencegah "Belum ada titik geofence" saat routes belum sync
-  if (routeCount === 0) {
-    console.debug('[geofence] Tidak ada routes tersimpan - menampilkan semua titik aktif')
-    const fallback = points.filter(p => p.enabled)
-    console.debug('[geofence] Fallback: ditampilkan', fallback.length, 'titik')
-    return fallback
-  }
-
   const active = points.filter(p => {
     if (!p.enabled) return false
     return !assignedDockIds.size || !p.dermagaId || !isUuid(p.dermagaId) || assignedDockIds.has(p.dermagaId)
   })
-  const matching = active.filter(p => p.allowedRoutes.length === 0 || p.allowedRoutes.some(r => routeCodes.has(normalizeRouteCode(r))))
-  // Jika route assignment dan kode dari master berbeda, jangan membuat layar
-  // geofence kosong total. Validasi trip tetap membatasi rute saat dipilih.
-  const filtered = matching.length ? matching : active
 
+  // Tanpa penugasan rute tersimpan, tidak ada gunanya mengurutkan: pakai
+  // semua titik aktif (fallback supaya layar tidak kosong sebelum sync).
+  if (routeCount === 0) {
+    console.debug('[geofence] Tidak ada routes tersimpan - menampilkan semua titik aktif')
+    return active
+  }
+
+  const matching: GeofencePoint[] = []
+  const rest: GeofencePoint[] = []
+  for (const point of active) {
+    const matches = point.allowedRoutes.length === 0
+      || point.allowedRoutes.some(r => routeCodes.has(normalizeRouteCode(r)))
+    ;(matches ? matching : rest).push(point)
+  }
+
+  const ordered = [...matching, ...rest]
   console.debug('[geofence] scopedGeofencePoints hasil:', {
     input: points.length,
-    output: filtered.length,
+    output: ordered.length,
+    matched: matching.length,
   })
 
-  return filtered
+  return ordered
 }
 
 // ─── Foreign route detection ───────────────────────────────────────────────────
