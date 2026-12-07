@@ -17,7 +17,6 @@ export async function syncOnResume(force = false): Promise<void> {
     if (forced) localStorage.removeItem(FORCE_ROSTER_SYNC_KEY)
     const last = Number(localStorage.getItem(LAST_SYNC_KEY) || 0)
     if (!force && !forced && Date.now() - last < LAST_SYNC_MS) return
-    localStorage.setItem(LAST_SYNC_KEY, String(Date.now()))
   } catch { /* quota */ }
 
   // ponytail: renew DULU sebelum 4 panggilan authed paralel. Dulu semuanya
@@ -26,6 +25,10 @@ export async function syncOnResume(force = false): Promise<void> {
   // padahal petugas sudah login. Tanpa sesi valid, jangan tembak sama sekali.
   const sessionOk = await renewSessionIfNeeded().catch(() => false)
   if (!sessionOk) return
+
+  // Catat sync HANYA setelah sesi valid. Dulu timestamp ditulis sebelum
+  // renew, jadi kegagalan sesi tetap menunda percobaan berikutnya 5 menit.
+  try { localStorage.setItem(LAST_SYNC_KEY, String(Date.now())) } catch { /* quota */ }
 
   // ponytail: SATU prefetch mengambil semua yang dibutuhkan (rute + geofence
   // + tarif + akses dermaga + roster petugas) secara PARALEL. Dulu tiap

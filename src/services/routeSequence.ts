@@ -1,11 +1,12 @@
 import type { Trip } from '../pages/store'
 
 /**
- * Urutan rute petugas.
+ * Urutan rute petugas berdasarkan riwayat trip HARI INI di perangkat.
  *
- * Aturan demo: rute yang baru dipakai tidak boleh dipakai dua kali berturut-
- * turut. Setelah SJRE–SBDZ, satu-satunya rute berikutnya adalah SBDZ–SJRE
- * (arah sebaliknya). Sebelum trip pertama hari itu, belum ada batasan.
+ * Aturan operasional: rute yang baru dipakai tidak boleh diulang berturut-
+ * turut; rute berikutnya adalah arah kebalikannya. Setelah SJRE–SBDZ,
+ * disarankan SBDZ–SJRE. Sebelum trip pertama hari itu, belum ada batasan.
+ * Ini bukan master data: sumbernya trip yang benar-benar dicatat petugas.
  */
 export interface RouteSequenceState {
   /** Sudah ada trip hari ini? Notifikasi baru muncul setelah trip pertama. */

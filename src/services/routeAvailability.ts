@@ -2,10 +2,14 @@ import { normalizeRouteCode } from './geofence'
 import type { UiRoute } from './auth'
 
 /**
- * Apakah sebuah rute diizinkan oleh titik geofence aktif.
+ * Apakah sebuah rute ada di daftar izin titik geofence.
  *
  * Memakai `normalizeRouteCode` yang sama dengan validasi trip, jadi
  * "SBDZ→SJRE", "sbdz - sjre", dan "SBDZ-SJRE" dianggap rute yang sama.
+ *
+ * Fungsi ini mencocokkan arah PERSIS. Arah kebalikan ditambahkan oleh
+ * `getActiveGeofenceSnapshot` sesuai peran titik (titik 'end' menghasilkan
+ * arah pulang), sehingga kontrol arah tetap di tangan admin.
  */
 export function routeAllowed(code: string, allowedRoutes: string[] | null | undefined): boolean {
   if (!allowedRoutes?.length) return false
@@ -53,6 +57,10 @@ export function pickAutoRouteCode(opts: {
 }): string | null {
   const { routes, allowedRoutes, currentCode } = opts
   if (currentCode && routeAllowed(currentCode, allowedRoutes)) return currentCode
-  const first = routes.find(route => routeAllowed(route.code, allowedRoutes))
-  return first?.code ?? null
+  if (!allowedRoutes?.length) return null
+
+  // Utamakan kode yang ditulis admin (arah persis).
+  const normalizedAllowed = new Set(allowedRoutes.map(normalizeRouteCode))
+  const exact = routes.find(route => normalizedAllowed.has(normalizeRouteCode(route.code)))
+  return exact?.code ?? null
 }

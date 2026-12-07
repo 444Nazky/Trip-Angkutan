@@ -18,6 +18,20 @@ export function clampRadius(value: unknown): number {
   return n;
 }
 
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * Resolve dermaga dari UUID atau kode lama ("BADAU-D1"), lalu pastikan hasilnya
+ * UUID. Dulu create/update menulis nilai mentah ke kolom uuid sehingga klien
+ * lama menghasilkan HTTP 500.
+ */
+async function resolveDermagaUuidOrNull(raw: unknown): Promise<string | null> {
+  const value = String(raw ?? "").trim();
+  if (!value) return null;
+  const resolved = await resolveDermagaId(value);
+  return UUID_RE.test(resolved) ? resolved : null;
+}
+
 function parseCoordsFromText(text: string): { latitude: number; longitude: number } | null {
   if (!text) return null;
   const patterns = [
@@ -167,8 +181,27 @@ export async function getGeofences(req: Request, url: URL): Promise<Response> {
     const ctx = await auth(req);
     if (!ctx) return json({ error: "Invalid token" }, 401);
 
-    const dermagaId = await resolveDermagaId(url.searchParams.get("dermagaId"));
+    const rawDermagaId = url.searchParams.get("dermagaId");
+    const dermagaId = await resolveDermagaId(rawDermagaId);
     const scopeAll = String(url.searchParams.get("scope") ?? "").toLowerCase() === "all";
+
+    // Nilai non-UUID tidak boleh masuk ke filter PostgREST `.or()` — selain
+    // gagal 500, teks mentah bisa menyuntik sintaks filter.
+    if (rawDermagaId && !UUID_RE.test(dermagaId)) {
+      return json({ error: "dermagaId tidak valid" }, 400);
+    }
+
+    // Petugas hanya boleh menarik titik dermaga yang memang menjadi aksesnya.
+    if (dermagaId && ctx.role !== "admin" && ctx.officerId) {
+      const { data: access, error: accessError } = await db
+        .from("officer_dermagas")
+        .select("dermaga_id")
+        .eq("officer_id", ctx.officerId)
+        .eq("dermaga_id", dermagaId)
+        .limit(1);
+      if (accessError) throw accessError;
+      if (!access?.length) return json({ error: "Tidak punya akses ke dermaga ini" }, 403);
+    }
 
     if (!dermagaId || scopeAll) {
       const { data, error } = await db
@@ -246,6 +279,11 @@ export async function createGeofence(req: Request): Promise<Response> {
       return json({ error: unknownRouteCodesError(routeCodes.unknown) }, 400);
     }
 
+    const dermagaId = await resolveDermagaUuidOrNull(body.dermagaId);
+    if (body.dermagaId && !dermagaId) {
+      return json({ error: "Dermaga tidak valid atau tidak ditemukan" }, 400);
+    }
+
     const id = crypto.randomUUID();
     const { data, error } = await db
       .from("geofences")
@@ -253,7 +291,7 @@ export async function createGeofence(req: Request): Promise<Response> {
         id,
         name: String(body.locationName).trim(),
         location_name: String(body.locationName).trim(),
-        dermaga_id: body.dermagaId ? String(body.dermagaId) : null,
+        dermaga_id: dermagaId,
         latitude: lat,
         longitude: lng,
         radius_meters: clampRadius(body.radiusMeters),
@@ -317,7 +355,13 @@ export async function updateGeofence(req: Request, id: string): Promise<Response
     }
     if (b.description !== undefined) updateData.description = String(b.description ?? "");
     if (b.pointType !== undefined) updateData.point_type = normalizePointType(b.pointType);
-    if (b.dermagaId !== undefined) updateData.dermaga_id = b.dermagaId ? String(b.dermagaId) : null;
+    if (b.dermagaId !== undefined) {
+      const dermagaId = await resolveDermagaUuidOrNull(b.dermagaId);
+      if (b.dermagaId && !dermagaId) {
+        return json({ error: "Dermaga tidak valid atau tidak ditemukan" }, 400);
+      }
+      updateData.dermaga_id = dermagaId;
+    }
     if (b.enabled !== undefined) updateData.enabled = b.enabled ? 1 : 0;
 
     if (Object.keys(updateData).length) {

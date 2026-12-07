@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { ChevronLeft, MapPin, RefreshCw, AlertTriangle, Lock } from 'lucide-react'
+import { ChevronLeft, MapPin, RefreshCw, AlertTriangle } from 'lucide-react'
 import {
   getStoredGeofencePoints,
   getActiveGeofenceSnapshot,
@@ -135,14 +135,6 @@ export default function GeofenceConfigScreen({ go }: GeofenceConfigScreenProps) 
             {error}
           </div>
         )}
-
-        <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-[11px] leading-snug text-slate-600 flex items-start gap-2">
-          <Lock size={14} className="mt-0.5 shrink-0 text-slate-400" />
-          <p>
-            Titik lokasi hanya bisa diubah admin melalui dashboard. Data di layar ini
-            adalah salinan terakhir yang diterima dari server.
-          </p>
-        </div>
 
         <div className="space-y-3">
           {points.map(p => (

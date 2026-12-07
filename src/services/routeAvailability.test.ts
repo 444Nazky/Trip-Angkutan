@@ -20,6 +20,11 @@ describe('routeAllowed', () => {
     expect(routeAllowed('sbdz - sjre', ['SBDZ-SJRE'])).toBe(true)
   })
 
+  it('mencocokkan arah persis; arah pulang ditambahkan oleh snapshot sesuai peran titik', () => {
+    expect(routeAllowed('SBDZ-SJRE', ['SJRE-SBDZ'])).toBe(false)
+    expect(routeAllowed('SJRE-SBDZ', ['SBDZ-SJRE'])).toBe(false)
+  })
+
   it('tanpa daftar izin, semua rute dianggap tidak diizinkan', () => {
     expect(routeAllowed('SBDZ-SJRE', [])).toBe(false)
     expect(routeAllowed('SBDZ-SJRE', null)).toBe(false)

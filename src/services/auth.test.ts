@@ -89,16 +89,18 @@ describe('enkripsi hash PIN', () => {
     expect(await verifyPin('tidak-ada', PIN_A)).toBe(false)
   })
 
-  it('mendukung format bcrypt milik server & hash legacy (PIN polos tercatat)', async () => {
+  it('mendukung bcrypt server, tetapi MENOLAK PIN plaintext legacy', async () => {
     const bcryptId = 'off-bcrypt'
     await setPinHash(bcryptId, bcrypt.hashSync(PIN_A, 4))
     expect((await getPinHash(bcryptId))?.startsWith('$2')).toBe(true)
     expect(await verifyPin(bcryptId, PIN_A)).toBe(true)
     expect(await verifyPin(bcryptId, '000000')).toBe(false)
 
+    // Data lama `plain:123456` tidak boleh lagi diterima — itu jalur PIN
+    // default yang bisa dipakai siapa pun tanpa server.
     const legacyId = 'off-legacy'
-    await setPinHash(legacyId, `plain:${PIN_A}`) // migrasi data lama
-    expect(await verifyPin(legacyId, PIN_A)).toBe(true)
+    await setPinHash(legacyId, `plain:${PIN_A}`)
+    expect(await verifyPin(legacyId, PIN_A)).toBe(false)
   })
 })
 

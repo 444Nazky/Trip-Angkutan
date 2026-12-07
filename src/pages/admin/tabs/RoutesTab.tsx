@@ -231,6 +231,7 @@ export function RoutesTab({ showToast }: RoutesTabProps) {
         radiusMeters: String(p.radiusMeters),
         description: p.description || '',
         allowedRouteCodes: (p.allowedRouteCodes ?? []).map(c => normalizeRouteCode(c)),
+        dermagaId: p.dermagaId ?? null,
       }))
       .sort((a, b) => a.locationName.localeCompare(b.locationName))
     setGeofencePoints(mapped)
@@ -267,6 +268,7 @@ export function RoutesTab({ showToast }: RoutesTabProps) {
       radiusMeters: '100',
       description: '',
       allowedRouteCodes: currentCode ? [currentCode] : [],
+      dermagaId: currentRouteForGeofence?.dermaga_id ?? null,
     })
     clearResolveTimer()
     setMapsLink('')
@@ -398,13 +400,19 @@ export function RoutesTab({ showToast }: RoutesTabProps) {
       longitude: Number(lon),
       radiusMeters: Number(rad),
       description: description.trim(),
-      dermagaId: currentRouteForGeofence.dermaga_id ?? null,
+      // Titik lama mempertahankan dermaga aslinya. Dulu edit titik umum
+      // (dermaga_id NULL) diam-diam mengubahnya menjadi milik satu dermaga.
+      dermagaId: id ? (activeGeofence.dermagaId ?? null) : (currentRouteForGeofence.dermaga_id ?? null),
       allowedRouteCodes: [...allowedRouteCodes],
       allowedDirections: [],
     }
 
     if (id) {
-      const res = await updateGeofenceRule(id, data)
+      // Jangan kirim allowedDirections saat update: UI tidak memuatnya, dan
+      // nilai [] akan menghapus data lama di database.
+      const updateData: Partial<typeof data> = { ...data }
+      delete updateData.allowedDirections
+      const res = await updateGeofenceRule(id, updateData)
       if (!res.ok) {
         showToast(res.reason ?? 'Titik koordinat gagal diperbarui karena server menolak permintaan', 'error')
         return

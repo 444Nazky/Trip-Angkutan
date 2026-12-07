@@ -121,10 +121,21 @@ export function clearAuth(): void {
 /**
  * Semua rute yang tersimpan, dikonversi ke bentuk UI.
  */
+/** UUID atau kode dermaga lama (BADAU-D1); `'default'` bukan dermaga. */
+function isDockRef(id: string): boolean {
+  const value = String(id ?? '').trim()
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value)
+    || /^[A-Z]+-D\d+$/i.test(value)
+}
+
 export function getStoredRoutes(): UiRoute[] {
   const map = getStoredRoutesMap()
   const result: UiRoute[] = []
-  for (const [dermagaId, routes] of Object.entries(map)) {
+  for (const [key, routes] of Object.entries(map)) {
+    // Cache rute versi lama memakai key `'default'` saat backend belum
+    // mengirim dermaga_id. Itu BUKAN dermaga: kalau diteruskan, filter akses
+    // dermaga membuang semua rute dan layar "Pilih Rute" jadi kosong.
+    const dermagaId = isDockRef(key) ? key : undefined
     for (const r of routes) {
       const code = `${r.route_from}-${r.route_to}`
       result.push({
@@ -597,7 +608,15 @@ export async function refreshStoredRoutes(
         if (cached.length) return cached
       }
     }
-    const res = await api.get<Route[]>('/routes/mine')
+    const fetchRoutes = () => api.get<Route[]>('/routes/mine')
+    let res = await fetchRoutes()
+    if (!res.ok && (res.error?.code === '401' || res.error?.code === '403')) {
+      // Token basi: login ulang sekali dari PIN tersimpan, lalu ulangi sekali.
+      // Offline (NETWORK/TIMEOUT) langsung return null seperti sebelumnya.
+      try {
+        if (await refreshBackendSession()) res = await fetchRoutes()
+      } catch { /* offline: jatuh ke return null di bawah */ }
+    }
     if (!res.ok || !Array.isArray(res.data)) return null
     const map: Record<string, Route[]> = {}
     for (const r of res.data) {

@@ -1129,8 +1129,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
       }
     } catch { /* fallthrough */ }
     // Tidak ada roster (belum sync / belum login) -> petugas kosong, bukan
-    // data contoh. Dulu fallback-nya `officerList[0]` (petugas palsu).
-    return officers[0] ?? (EMPTY_OFFICER as Officer)
+    // petugas lain. Dulu fallback-nya `officers[0]`, sehingga aplikasi bisa
+    // memakai nama/akses dermaga petugas yang berbeda dari sesi yang login —
+    // filter geofence dan rute ikut salah. Petugas harus login/sinkron ulang.
+    return EMPTY_OFFICER as Officer
   }, [officers, officerId])
 
   const login = useCallback((type: 'admin' | 'member') => {

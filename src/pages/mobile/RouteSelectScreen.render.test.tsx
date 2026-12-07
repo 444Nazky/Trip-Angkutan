@@ -67,6 +67,18 @@ vi.mock('../../services/geofence', () => ({
         }
       : { valid: false, activePoint: null, blocked: true },
   forceSyncGeofencesFromBackend: async () => ({ ok: true, count: 1 }),
+  validateRouteForCurrentLocation: async () => ({
+    valid: true,
+    activePoint: {
+      id: 'g1',
+      name: 'Dermaga A',
+      latitude: 0,
+      longitude: 0,
+      radiusMeters: 100,
+      allowedRoutes: ['SBDZ-SJRE'],
+      enabled: true,
+    },
+  }),
 }))
 
 let container: HTMLDivElement

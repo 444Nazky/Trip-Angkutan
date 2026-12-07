@@ -11,11 +11,13 @@ export function mergeBackendOfficers(rows: BackendOfficerRow[], prev: Officer[])
   return rows.map(b => {
     const old = prev.find(o => String(o.id) === String(b.id)) ?? prev.find(o => o.name === b.name)
     const regions = (b.regions ?? []).map(r => r.name)
-    const region = regions[0] ?? b.region_code ?? b.region_id ?? '-'
+    // Jangan menampilkan UUID sebagai nama wilayah, dan jangan mengarang
+    // username login dari nama — keduanya bukan nilai yang ada di database.
+    const region = regions[0] ?? b.region_code ?? '-'
     return {
       id: String(b.id),
       name: b.name,
-      username: b.username || b.name?.toLowerCase().replace(/\s+/g, '') || b.id,
+      username: b.username || '',
       initials: b.name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2),
       region,
       regions,

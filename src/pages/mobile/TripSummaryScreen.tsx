@@ -84,7 +84,14 @@ export default function TripSummaryScreen({ go }: TripSummaryScreenProps) {
     return () => clearInterval(timer)
   }, [confirmDialog.isOpen, confirmDialog.countdown])
 
-  const route = activeRoutes().find(r => r.code === draft.routeCode) ?? activeRoutes()[0]
+  // Rute ringkasan HARUS berasal dari draft yang dipilih petugas. Jangan
+  // pernah jatuh ke `activeRoutes()[0]`: kalau rute dihapus/diubah admin,
+  // layar dulu menampilkan rute lain (data palsu) atau crash saat cache kosong.
+  const knownRoute = activeRoutes().find(r => r.code === draft.routeCode)
+  const [draftFrom, draftTo] = String(draft.routeCode ?? '').split('-')
+  const routeFrom = knownRoute?.from || draftFrom || ''
+  const routeTo = knownRoute?.to || draftTo || ''
+  const hasRoute = !!routeFrom && !!routeTo
   const vehicles = draft.vehicles
   // Draft terkunci (lewat 15 menit) tidak bisa diedit lagi, jadi tombol
   // kembali tidak boleh membuka langkah yang bisa mengubah isian.
@@ -151,7 +158,11 @@ export default function TripSummaryScreen({ go }: TripSummaryScreenProps) {
                   {draft.condition === 'kosong' ? 'Ponton tanpa muatan' : 'Ponton dengan muatan'}
                 </span>
               </div>
-              <p className="text-3xl font-black leading-tight tracking-tight text-white">{route.from} <span className="text-white/50">→</span> {route.to}</p>
+              <p className="text-3xl font-black leading-tight tracking-tight text-white">
+                {hasRoute
+                  ? <>{routeFrom} <span className="text-white/50">→</span> {routeTo}</>
+                  : <span className="text-xl">Rute tidak tersedia</span>}
+              </p>
             </div>
           </section>
 
@@ -336,7 +347,7 @@ export default function TripSummaryScreen({ go }: TripSummaryScreenProps) {
       <CancelTripDialog
         open={cancelOpen}
         title="Batalkan Trip"
-        summary={`${route.from} → ${route.to} · ${vehicles.length} kendaraan`}
+        summary={`${hasRoute ? `${routeFrom} → ${routeTo}` : 'Rute tidak tersedia'} · ${vehicles.length} kendaraan`}
         onClose={() => setCancelOpen(false)}
         onConfirm={(reason) => {
           if (cancelDraft(reason)) {

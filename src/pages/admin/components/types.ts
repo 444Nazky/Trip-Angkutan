@@ -78,6 +78,8 @@ export interface GeofencePoint {
   description: string
   /** Kode rute kanonik "FROM-TO" yang diizinkan. Kosong = berlaku umum. */
   allowedRouteCodes: string[]
+  /** Dermaga asli titik (null = berlaku umum). Dipertahankan saat edit. */
+  dermagaId?: string | null
 }
 
 

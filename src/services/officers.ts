@@ -1,6 +1,6 @@
 import { api } from './api'
 import { ensureBackendSession } from './auth'
-import { getPinHash, listOfficers, saveOfficers, setPinHash } from './offlineDb'
+import { clearPinHash, getPinHash, listOfficers, pruneOfficers, saveOfficers, setPinHash } from './offlineDb'
 
 
 
@@ -120,8 +120,14 @@ function toMobileOfficer(bo: BackendOfficer) {
 
 export async function syncOfficersToLocal(force = false): Promise<ReturnType<typeof toMobileOfficer>[]> {
   const backendOfficers = await fetchBackendOfficers(force)
-  // sesi mati / offline → roster lokal dipakai apa adanya
-  if (!backendOfficers?.length) return []
+  // null = sesi mati/offline → roster lokal dipakai apa adanya.
+  if (backendOfficers === null) return []
+  // Array kosong = server benar-benar tidak punya petugas (mis. semua
+  // dihapus admin). Jangan biarkan roster lama tetap bisa login offline.
+  if (backendOfficers.length === 0) {
+    try { await pruneOfficers([]) } catch { /* lanjut */ }
+    return []
+  }
   const mobileOfficers = backendOfficers.map(toMobileOfficer)
 
   const missingPinHash = backendOfficers.filter(o => o.is_active && !o.pin_hash)
@@ -146,7 +152,12 @@ export async function syncOfficersToLocal(force = false): Promise<ReturnType<typ
   // perubahan admin di dashboard tidak pernah sampai ke HP.
   const pinFailures: string[] = []
   for (const bo of backendOfficers) {
-    if (!bo.pin_hash) continue
+    if (!bo.pin_hash) {
+      // Admin mengosongkan PIN → hash lama di perangkat harus ikut hilang.
+      // Dulu `continue` membuat hash lama tetap bisa dipakai login offline.
+      try { await clearPinHash(String(bo.id)) } catch { /* lanjut */ }
+      continue
+    }
     try {
       await setPinHash(String(bo.id), bo.pin_hash)
       if (await getPinHash(String(bo.id)) !== bo.pin_hash) {
@@ -156,6 +167,10 @@ export async function syncOfficersToLocal(force = false): Promise<ReturnType<typ
       pinFailures.push(String(bo.id))
     }
   }
+
+  // Petugas yang sudah dihapus admin tidak boleh tetap ada (dan bisa login
+  // offline) di perangkat.
+  try { await pruneOfficers(mobileOfficers.map(o => String(o.id))) } catch { /* lanjut */ }
   if (pinFailures.length) {
     console.warn('[officers] Hash PIN gagal disimpan untuk:', pinFailures.join(', '))
   }

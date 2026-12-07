@@ -313,6 +313,66 @@ function fnv1a(str: string): string {
 
 
 
+/**
+ * Hapus hash PIN petugas.
+ *
+ * Dipakai saat server mengirim `pin_hash = null` (admin mengosongkan PIN).
+ * Dulu hash lama tetap tersimpan dan masih bisa dipakai login offline.
+ */
+export async function clearPinHash(officerId: string): Promise<void> {
+  if (!officerId) return
+  await initOfflineDb()
+  if (backend === 'sqlite' && conn) {
+    try {
+      await conn.run('DELETE FROM credentials WHERE officer_id = ?', [String(officerId)])
+      return
+    } catch (err) {
+      console.warn('[offline-db] gagal hapus kredensial:', err)
+    }
+  }
+  try {
+    const map = lsCredentials()
+    delete map[String(officerId)]
+    localStorage.setItem(LS_CREDENTIALS, JSON.stringify(map))
+  } catch { /* quota */ }
+}
+
+/**
+ * Hapus petugas yang tidak ada lagi di roster server.
+ *
+ * `saveOfficers` hanya upsert; petugas yang dihapus admin tetap tersimpan
+ * (dan bisa login offline) tanpa prune ini.
+ */
+export async function pruneOfficers(keepIds: string[]): Promise<void> {
+  const keep = new Set((keepIds ?? []).map(String))
+  officersCache = null
+  await initOfflineDb()
+  if (backend === 'sqlite' && conn) {
+    try {
+      const rows = await conn.query('SELECT id FROM officers')
+      const existing = ((rows.values ?? []) as Array<{ id?: unknown }>).map(row => String(row.id))
+      for (const id of existing) {
+        if (!keep.has(id)) {
+          await conn.run('DELETE FROM officers WHERE id = ?', [id])
+          await conn.run('DELETE FROM credentials WHERE officer_id = ?', [id])
+        }
+      }
+      return
+    } catch (err) {
+      console.warn('[offline-db] gagal prune petugas:', err)
+    }
+  }
+  try {
+    const rows = lsOfficers().filter(row => keep.has(String(row.id)))
+    localStorage.setItem(LS_OFFICERS, JSON.stringify(rows))
+    const creds = lsCredentials()
+    for (const id of Object.keys(creds)) {
+      if (!keep.has(String(id)) && !id.startsWith('member:')) delete creds[id]
+    }
+    localStorage.setItem(LS_CREDENTIALS, JSON.stringify(creds))
+  } catch { /* quota */ }
+}
+
 export async function setPinHash(officerId: string, hash: string, migrating = false): Promise<void> {
   if (!officerId || !hash) return
   if (!migrating) await initOfflineDb()
@@ -370,5 +430,8 @@ export async function verifyPin(officerId: string, pin: string): Promise<boolean
   if (stored.startsWith('sha256:') || stored.startsWith('fnv1a:')) {
     return stored === (await hashPin(officerId, pin))
   }
-  return stored === pin || stored === `plain:${pin}`
+  // Format hash tidak dikenal (termasuk PIN plaintext versi lama seperti
+  // `plain:123456`) DITOLAK. Dulu nilai plaintext diterima apa adanya,
+  // sehingga PIN default hasil seed lama tetap bisa dipakai offline.
+  return false
 }

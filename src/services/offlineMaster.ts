@@ -96,11 +96,13 @@ function parsePack(raw: string | null): OfflineMasterPack | null {
       : []
     const plates: OfflinePlate[] = Array.isArray(p.plates)
       ? p.plates
-          .filter((x): x is OfflinePlate => !!x && typeof x === 'object')
+          // Status tak dikenal TIDAK boleh diubah menjadi `internal` (yang
+          // berarti bebas tarif). Baris rusak dibuang, bukan dikarang.
+          .filter((x): x is OfflinePlate => !!x && typeof x === 'object' && isPlateStatus(x.status))
           .map(x => ({
             key: normalizePlateKey(x.key || x.plate),
             plate: String(x.plate ?? '').toUpperCase(),
-            status: isPlateStatus(x.status) ? x.status : 'internal',
+            status: x.status,
             originRegionId: x.originRegionId ? String(x.originRegionId) : null,
             originRegionCode: x.originRegionCode ? String(x.originRegionCode) : null,
           }))
@@ -108,11 +110,14 @@ function parsePack(raw: string | null): OfflineMasterPack | null {
       : []
     const regionTariffs: OfflineRegionTariff[] = Array.isArray(p.regionTariffs)
       ? p.regionTariffs
-          .filter((t): t is OfflineRegionTariff => !!t && typeof t === 'object')
+          // Jenis tarif tak dikenal tidak boleh diam-diam menjadi 'lokal'.
+          .filter((t): t is OfflineRegionTariff =>
+            !!t && typeof t === 'object' && (t.tariffType === 'lokal' || t.tariffType === 'eksternal'),
+          )
           .map((t): OfflineRegionTariff => ({
             regionId: String(t.regionId ?? ''),
             regionCode: t.regionCode ? String(t.regionCode) : null,
-            tariffType: t.tariffType === 'eksternal' ? 'eksternal' : 'lokal',
+            tariffType: t.tariffType,
             nominalTariff: Number(t.nominalTariff ?? 0) || 0,
             isActive: t.isActive !== false,
           }))

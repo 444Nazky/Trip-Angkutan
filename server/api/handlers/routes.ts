@@ -127,16 +127,116 @@ export async function createRoute(req: Request): Promise<Response> {
   }
 }
 
+/** "SBDZ→SJRE" / "sbdz - sjre" => "SBDZ-SJRE" (sama dengan handler geofence). */
+function normalizeRouteCode(code: unknown): string {
+  return String(code ?? "")
+    .toUpperCase()
+    .trim()
+    .replace(/→|->|>|–|—/g, "-")
+    .replace(/\s*-\s*/g, "-")
+    .replace(/\s+/g, "");
+}
+
+function routeCodeOf(row: { route_from?: unknown; route_to?: unknown }): string {
+  return normalizeRouteCode(`${row.route_from ?? ""}-${row.route_to ?? ""}`);
+}
+
+type GeofenceCodeRow = { id: string; allowed_route_codes?: string | null; enabled?: number | null };
+
+async function readGeofenceCodeRows(): Promise<GeofenceCodeRow[]> {
+  const { data, error } = await db
+    .from("geofences")
+    .select("id, allowed_route_codes, enabled");
+  if (error) throw error;
+  return (data ?? []) as GeofenceCodeRow[];
+}
+
+/**
+ * Ganti kode rute lama dengan kode baru di semua titik geofence.
+ *
+ * `allowed_route_codes` disimpan sebagai CSV tanpa foreign key, jadi rename
+ * rute dulu meninggalkan kode lama di geofence. Petugas kemudian melihat titik
+ * yang mengizinkan rute yang sudah tidak ada dan SEMUA rute terkunci.
+ */
+async function rewriteGeofenceRouteCode(oldCode: string, newCode: string): Promise<void> {
+  if (!oldCode || !newCode || oldCode === newCode) return;
+  for (const row of await readGeofenceCodeRows()) {
+    const codes = String(row.allowed_route_codes ?? "")
+      .split(",")
+      .map((code) => normalizeRouteCode(code))
+      .filter(Boolean);
+    if (!codes.includes(oldCode)) continue;
+    const next = [...new Set(codes.map((code) => code === oldCode ? newCode : code))];
+    const { error } = await db
+      .from("geofences")
+      .update({ allowed_route_codes: next.join(",") })
+      .eq("id", row.id);
+    if (error) throw error;
+  }
+}
+
+/**
+ * Hapus kode rute yang dihapus dari semua titik geofence. Titik yang tidak
+ * punya kode lain DINONAKTIFKAN — array kosong berarti "berlaku semua rute",
+ * jadi membiarkannya kosong akan membuka seluruh rute secara tidak sengaja.
+ */
+async function removeGeofenceRouteCode(code: string): Promise<void> {
+  if (!code) return;
+  for (const row of await readGeofenceCodeRows()) {
+    const codes = String(row.allowed_route_codes ?? "")
+      .split(",")
+      .map((item) => normalizeRouteCode(item))
+      .filter(Boolean);
+    if (!codes.includes(code)) continue;
+    const next = codes.filter((item) => item !== code);
+    const { error } = await db
+      .from("geofences")
+      .update({
+        allowed_route_codes: next.join(","),
+        enabled: next.length === 0 ? 0 : (row.enabled ?? 1),
+      })
+      .eq("id", row.id);
+    if (error) throw error;
+  }
+}
+
 export async function updateRoute(req: Request, id: string): Promise<Response> {
   try {
     const ctx = await requireAdmin(req);
     if (!ctx) return json({ error: "Admin access required" }, 403);
     const { name, route_from, route_to, distance, duration } = await req.json().catch(() => ({})) as any;
+
+    const cleanName = String(name ?? "").trim();
+    const cleanFrom = String(route_from ?? "").trim().toUpperCase();
+    const cleanTo = String(route_to ?? "").trim().toUpperCase();
+    if (!cleanName) return json({ error: "Nama rute wajib diisi" }, 400);
+    if (!cleanFrom) return json({ error: "Rute asal wajib diisi" }, 400);
+    if (!cleanTo) return json({ error: "Rute tujuan wajib diisi" }, 400);
+
+    const { data: existingRows, error: readError } = await db
+      .from("routes")
+      .select("id, route_from, route_to")
+      .eq("id", id)
+      .limit(1);
+    if (readError) throw readError;
+    const existing = (existingRows as any[] | null)?.[0];
+    if (!existing) return json({ error: "Rute tidak ditemukan" }, 404);
+
     const { error } = await db
       .from("routes")
-      .update({ name, route_from, route_to, distance: distance || null, duration: duration || null })
+      .update({
+        name: cleanName,
+        route_from: cleanFrom,
+        route_to: cleanTo,
+        distance: distance || null,
+        duration: duration || null,
+      })
       .eq("id", id);
     if (error) throw error;
+
+    // Jaga konsistensi geofence: kode rute yang berubah ikut diperbarui.
+    await rewriteGeofenceRouteCode(routeCodeOf(existing), normalizeRouteCode(`${cleanFrom}-${cleanTo}`));
+
     return json({ success: true });
   } catch (error) {
     console.error("Update route error:", error);
@@ -198,8 +298,22 @@ export async function deleteRoute(req: Request, id: string): Promise<Response> {
   try {
     const ctx = await requireAdmin(req);
     if (!ctx) return json({ error: "Admin access required" }, 403);
+
+    const { data: existingRows, error: readError } = await db
+      .from("routes")
+      .select("id, route_from, route_to")
+      .eq("id", id)
+      .limit(1);
+    if (readError) throw readError;
+    const existing = (existingRows as any[] | null)?.[0];
+    if (!existing) return json({ error: "Rute tidak ditemukan" }, 404);
+
     const { error } = await db.from("routes").delete().eq("id", id);
     if (error) throw error;
+
+    // Kode rute yang dihapus tidak boleh tertinggal di titik geofence.
+    await removeGeofenceRouteCode(routeCodeOf(existing));
+
     return json({ success: true });
   } catch (error) {
     console.error("Delete route error:", error);

@@ -74,6 +74,11 @@ export function normalizeRouteCode(code: string): string {
     .replace(/\s+/g, '')
 }
 
+/** Kode rute arah sebaliknya ("SJRE-SBDZ" → "SBDZ-SJRE"). */
+export function reverseRouteCode(code: string): string {
+  return normalizeRouteCode(code).split('-').reverse().join('-')
+}
+
 // ─── Storage keys ───────────────────────────────────────────────────────────────
 
 const GEOFENCE_KEY = 'trip.geofence.points'
@@ -144,6 +149,20 @@ export function isUuid(id: string): boolean {
   return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(id))
 }
 
+/**
+ * Apakah nilai bisa dipakai sebagai referensi dermaga.
+ *
+ * Cache rute versi lama menyimpan key `'default'` ketika backend belum
+ * mengirim `dermaga_id`. Kalau nilai itu ikut dipakai sebagai filter, semua
+ * titik geofence (yang memakai UUID) dibuang dan petugas melihat "area belum
+ * tersedia". Nilai selain UUID / kode dermaga (`BADAU-D1`) diabaikan.
+ */
+export function isDockRef(id: string | null | undefined): boolean {
+  const value = String(id ?? '').trim()
+  if (!value) return false
+  return isUuid(value) || /^[A-Z]+-D\d+$/i.test(value)
+}
+
 // ─── Geofence matching ─────────────────────────────────────────────────────────
 
 export function pointIsForOtherDermaga(point: PartialGeofencePoint, dockId: string): boolean {
@@ -176,7 +195,7 @@ export function belongsTo(point: GeofencePoint, dockId: string | null): boolean 
 export function scopedGeofencePoints(points: GeofencePoint[]): GeofencePoint[] {
   const routes = getStoredRoutes()
   const routeCodes = new Set(routes.map(r => normalizeRouteCode(r.code)))
-  const assignedDockIds = new Set(routes.map(r => r.dermagaId).filter((id): id is string => !!id))
+  const assignedDockIds = new Set(routes.map(r => r.dermagaId).filter((id): id is string => isDockRef(id)))
   const routeCount = routes.length
 
   console.debug('[geofence] scopedGeofencePoints:', {
@@ -290,6 +309,22 @@ export interface SyncResult {
   error?: string
 }
 
+/**
+ * Token basi: login ulang sekali dari PIN tersimpan.
+ *
+ * Dynamic import (bukan static import dari './auth') supaya tidak ada cycle
+ * statis auth <-> geofence — auth.ts hanya me-load modul ini secara dinamis.
+ */
+async function refreshSessionOnce(): Promise<boolean> {
+  try {
+    const m = await import('./auth')
+    if (typeof m.refreshBackendSession !== 'function') return false
+    return await m.refreshBackendSession()
+  } catch {
+    return false
+  }
+}
+
 export async function syncFromServer(): Promise<SyncResult> {
   const cached = getStoredGeofencePoints()
   console.debug('[geofence] syncFromServer mulai', { cachedCount: cached.length, isAuthenticated: api.isAuthenticated })
@@ -302,7 +337,10 @@ export async function syncFromServer(): Promise<SyncResult> {
   }
 
   try {
-    const rows = await fetchGeofenceRows()
+    let rows = await fetchGeofenceRows()
+    if (!rows.ok && rows.reason === 'unauthorized' && await refreshSessionOnce()) {
+      rows = await fetchGeofenceRows()
+    }
     if (!rows.ok) {
       return { ok: false, count: cached.length, reason: rows.reason, error: rows.error }
     }
@@ -338,7 +376,10 @@ export async function forceSyncGeofencesFromBackend(): Promise<ForceSyncResult> 
   }
 
   try {
-    const rows = await fetchGeofenceRows()
+    let rows = await fetchGeofenceRows()
+    if (!rows.ok && rows.reason === 'unauthorized' && await refreshSessionOnce()) {
+      rows = await fetchGeofenceRows()
+    }
     if (!rows.ok) {
       return { ok: false, count: cached.length, reason: rows.reason, error: rows.error }
     }
@@ -374,14 +415,25 @@ type FetchRowsResult = { ok: true; data: GeofenceRaw[] } | { ok: false; reason: 
 async function fetchGeofenceRows(): Promise<FetchRowsResult> {
   const officer = getStoredOfficer()
   const accessibleIds = new Set<string>([
-    ...(officer?.dermagaAccess ?? []).map(d => d.id).filter(Boolean),
-    ...getStoredRoutes().map(route => route.dermagaId).filter((id): id is string => !!id),
+    ...(officer?.dermagaAccess ?? []).map(d => d.id).filter((id): id is string => isDockRef(id)),
+    // `'default'` (cache rute lama) bukan dermaga — jangan dikirim sebagai
+    // filter; query ke PostgREST dengan nilai non-UUID akan gagal 500 dan
+    // seluruh sinkronisasi geofence berhenti.
+    ...getStoredRoutes().map(route => route.dermagaId).filter((id): id is string => isDockRef(id)),
   ])
   const selected = getStoredDermaga()?.id
-  if (selected) accessibleIds.add(selected)
+  // Jangan menambahkan dermaga tersimpan yang sudah tidak menjadi akses
+  // petugas: server akan menolak (403) dan SELURUH sinkronisasi gagal.
+  if (selected && isDockRef(selected) && (!accessibleIds.size || accessibleIds.has(selected))) {
+    accessibleIds.add(selected)
+  }
 
-  const paths = accessibleIds.size
-    ? [...accessibleIds].map(id => `/geofences?dermagaId=${encodeURIComponent(id)}`)
+  // Hanya UUID yang dikirim sebagai filter. Kode dermaga lama yang tidak
+  // ditemukan server akan dibalas 400 dan menggagalkan SELURUH sinkronisasi;
+  // titik lama ber-kode tersebut tetap masuk lewat query tanpa filter.
+  const requestIds = [...accessibleIds].filter(isUuid)
+  const paths = requestIds.length
+    ? requestIds.map(id => `/geofences?dermagaId=${encodeURIComponent(id)}`)
     : ['/geofences']
   const responses = await Promise.all(paths.map(path => api.get<GeofenceRaw[]>(path, 15000)))
   const failed = responses.find(response => !response.ok)
@@ -421,11 +473,13 @@ function saveSyncedRows(rows: GeofenceRaw[], cached: GeofencePoint[]): SyncResul
   const routes = getStoredRoutes()
   const routeCodes = new Set(routes.map(route => normalizeRouteCode(route.code)))
   const accessibleIds = new Set<string>([
-    ...(getStoredOfficer()?.dermagaAccess ?? []).map(d => d.id).filter(Boolean),
-    ...routes.map(route => route.dermagaId).filter((id): id is string => !!id),
+    ...(getStoredOfficer()?.dermagaAccess ?? []).map(d => d.id).filter((id): id is string => isDockRef(id)),
+    ...routes.map(route => route.dermagaId).filter((id): id is string => isDockRef(id)),
   ])
   const selectedId = getStoredDermaga()?.id
-  if (selectedId) accessibleIds.add(selectedId)
+  if (selectedId && isDockRef(selectedId) && (!accessibleIds.size || accessibleIds.has(selectedId))) {
+    accessibleIds.add(selectedId)
+  }
 
   const points = rows.map(mapGeofence).filter((point): point is GeofencePoint => !!point)
     .filter(point => point.enabled)
@@ -435,7 +489,17 @@ function saveSyncedRows(rows: GeofenceRaw[], cached: GeofencePoint[]): SyncResul
     })
 
   if (!points.length) {
-    return { ok: true, count: cached.length, reason: cached.length ? 'ok' : 'empty' }
+    // Server mengirim baris tetapi tidak ada satu pun titik aktif untuk
+    // petugas ini (semua dinonaktifkan / dihapus admin). Cache lama HARUS
+    // dikosongkan; dulu perangkat tetap memakai titik yang sudah tidak
+    // berlaku sehingga geofence seolah-olah "nyangkut".
+    if (cached.length) {
+      saveGeofencePoints([])
+      saveDiagnosis(buildDiagnosis([]))
+      try { localStorage.setItem(LAST_SYNC_KEY, String(Date.now())) } catch {}
+      try { window.dispatchEvent(new CustomEvent(GEOFENCE_UPDATED_EVENT, { detail: { count: 0 } })) } catch { /* ignore */ }
+    }
+    return { ok: true, count: 0, reason: 'empty' }
   }
 
   // Yang DISIMPAN adalah semua titik aktif milik dermaga yang boleh diakses
@@ -626,15 +690,35 @@ function pointsForDock(points: GeofencePoint[], dockId?: string | null): Geofenc
 }
 
 /**
+ * Rute yang boleh DIMULAI dari sebuah titik.
+ *
+ * - Titik `start`/`both` mengizinkan kode yang tertulis.
+ * - Titik `end` hanya mengizinkan arah PULANG (kebalikan kode). Contoh:
+ *   titik tujuan "SJRE-SBDZ" di SBDZ boleh dipakai memulai "SBDZ-SJRE",
+ *   tetapi tidak boleh memulai "SJRE-SBDZ" dari SBDZ.
+ * - Titik `both` (data lama) mengizinkan kedua arah.
+ */
+function startRouteCodesFor(point: GeofencePoint): string[] {
+  const role = normalizeGeofenceRole(point.pointType)
+  if (role === 'both') {
+    return [...point.allowedRoutes, ...point.allowedRoutes.map(reverseRouteCode)]
+  }
+  if (role === 'end') return point.allowedRoutes.map(reverseRouteCode)
+  return [...point.allowedRoutes]
+}
+
+/**
  * Gabungan rute dari semua titik yang mencakup posisi petugas.
  *
  * Titik tanpa `allowedRoutes` berarti umum: seluruh rute di dermaga itu
- * boleh dipakai (`unrestricted = true`). Titik lain menyumbang kode rutenya.
+ * boleh dipakai (`unrestricted = true`). Titik lain menyumbang kode rutenya,
+ * disesuaikan dengan peran titik untuk tahap yang diminta.
  */
 function routesAtPosition(
   points: GeofencePoint[],
   pos: { latitude: number; longitude: number },
   dockId?: string | null,
+  phase?: GeofencePhase,
 ): { routes: string[]; unrestricted: boolean } {
   const inRange = points.filter(point =>
     belongsTo(point, dockId ?? null)
@@ -645,7 +729,8 @@ function routesAtPosition(
   const seen = new Set<string>()
   const routes: string[] = []
   for (const point of inRange) {
-    for (const route of point.allowedRoutes) {
+    const codes = phase === 'start' ? startRouteCodesFor(point) : point.allowedRoutes
+    for (const route of codes) {
       const key = normalizeRouteCode(route)
       if (!key || seen.has(key)) continue
       seen.add(key)
@@ -670,43 +755,47 @@ export async function getActiveGeofenceSnapshot(
   phase?: GeofencePhase,
 ): Promise<ActiveSnapshot> {
   const scoped = scopedGeofencePoints(getStoredGeofencePoints())
+  if (scoped.length === 0) {
+    return { valid: false, activePoint: null, blocked: true, configMissing: true }
+  }
+
   const phasePoints = phase
     ? scoped.filter(point => geofenceRoleServes(point.pointType, phase))
     : scoped
-
-  if (scoped.length > 0 && phasePoints.length === 0) {
-    // Konfigurasi ADA, hanya belum ada titik untuk tahap ini. Jangan ditandai
-    // configMissing: itu memicu sinkron ulang terus dan menyembunyikan sebab
-    // sebenarnya (admin belum mengatur titik tujuan).
-    return {
-      valid: false,
-      activePoint: null,
-      blocked: true,
-      reason: phase === 'end'
-        ? 'Titik tujuan (end trip) belum diatur admin.'
-        : 'Titik awal (input) belum diatur admin.',
-    }
-  }
-
-  const points = pointsForDock(phasePoints, dockId)
-  if (points.length === 0) {
-    return { valid: false, activePoint: null, blocked: true, configMissing: true }
-  }
+  const allForDock = pointsForDock(scoped, dockId)
 
   const pos = await resolvePosition(gpsPosition)
   if (!pos) {
     return { valid: false, activePoint: null, blocked: true, reason: 'GPS tidak tersedia' }
   }
 
-  const activePoint = pickPointAt(points, pos, dockId, phase)
+  // Utamakan titik yang sesuai tahap (start/end). Kalau di lokasi petugas
+  // TIDAK ADA titik untuk tahap itu, jangan langsung memblokir: satu titik
+  // terminal bisa ditandai admin sebagai 'end' untuk rute masuk, tetapi
+  // petugas yang berdiri di sana justru perlu memulai rute kebalikannya.
+  // Fallback ke titik mana pun yang mencakup posisi, selama rutenya cocok
+  // (lihat routeAllowed yang menerima arah terbalik).
+  let activePoint = pickPointAt(pointsForDock(phasePoints, dockId), pos, dockId, phase)
   if (!activePoint) {
-    return { valid: false, activePoint: null, blocked: true }
+    activePoint = pickPointAt(allForDock, pos, dockId, phase)
+  }
+  if (!activePoint) {
+    return {
+      valid: false,
+      activePoint: null,
+      blocked: true,
+      reason: phase && phasePoints.length === 0
+        ? (phase === 'end'
+          ? 'Titik tujuan (end trip) belum diatur admin.'
+          : 'Titik awal (input) belum diatur admin.')
+        : undefined,
+    }
   }
 
   // Satu area bisa punya beberapa titik (mis. satu titik per arah rute).
   // Semua rute dari titik yang mencakup posisi ini digabung, supaya petugas
   // bisa memilih rute mana pun yang memang diizinkan di area tersebut.
-  const access = routesAtPosition(points, pos, dockId)
+  const access = routesAtPosition(allForDock, pos, dockId, phase)
   return {
     valid: true,
     activePoint,
@@ -786,14 +875,19 @@ export async function validateRouteForCurrentLocation(
     return { valid: false, blocked: true, configMissing: true }
   }
 
-  // Titik awal dikenali dari kode asal pada nama titik (mis. "TITIK SJRE").
-  // Peran point_type dipakai sebagai cadangan karena data lama bisa punya
-  // peran tertukar; tanpa ini petugas di titik awal yang benar tetap diblokir.
-  const routePoints = scoped.filter(point => routeMatchesPoint(point, routeCode))
+  // Titik awal dikenali dari kode asal pada nama titik (mis. "TITIK SJRE"),
+  // lalu diperiksa peran titik: titik 'end' hanya boleh memulai arah pulang.
+  const allowsStart = (point: GeofencePoint): boolean => {
+    if (!point.allowedRoutes.length) return true
+    const target = normalizeRouteCode(routeCode)
+    return startRouteCodesFor(point).some(code => normalizeRouteCode(code) === target)
+  }
+  const routePoints = scoped.filter(allowsStart)
+  // Nama titik yang memuat kode asal (mis. "TITIK SJRE") menang atas peran
+  // point_type untuk data lama yang perannya tertukar. Titik tujuan biasa
+  // (namanya memuat kode tujuan) tidak ikut aturan ini.
   const originPoints = routeEndpointPoints(routeCode).origin
-  const startCapable = originPoints.length
-    ? originPoints
-    : routePoints.filter(point => geofenceRoleServes(point.pointType, 'start'))
+  const startCapable = originPoints.length ? originPoints : routePoints
 
   // Tidak ada titik awal yang mengizinkan rute ini sama sekali.
   if (startCapable.length === 0) {
@@ -816,6 +910,12 @@ export async function validateRouteForCurrentLocation(
         reason: 'Titik awal (input) belum diatur admin.',
       }
     }
+    // Titik aktif bisa berupa titik 'end' di terminal yang sama. Kalau titik
+    // itu mengizinkan rute ini sebagai arah PULANG, rute sah dipakai —
+    // jangan mengembalikan "tidak diizinkan" hanya karena peran titiknya end.
+    if (allowsStart(snap.activePoint)) {
+      return { valid: true, activePoint: snap.activePoint }
+    }
     const allowed = snap.activePoint.allowedRoutes.join(', ')
     return {
       valid: false,
@@ -830,7 +930,12 @@ export async function validateRouteForCurrentLocation(
     return { valid: false, blocked: true, activePoint: null, reason: 'GPS tidak tersedia' }
   }
 
-  const activePoint = pickPointAt(pointsForDock(startCapable, dockId), pos, dockId, 'start')
+  let activePoint = pickPointAt(pointsForDock(startCapable, dockId), pos, dockId, 'start')
+  if (!activePoint && routePoints.length) {
+    // Titik bernama kode asal bisa berada jauh (nama lama), sementara titik
+    // lain di posisi petugas tetap mengizinkan rute ini. Jangan blokir.
+    activePoint = pickPointAt(pointsForDock(routePoints, dockId), pos, dockId, 'start')
+  }
   if (!activePoint) {
     return { valid: false, blocked: true, activePoint: null }
   }

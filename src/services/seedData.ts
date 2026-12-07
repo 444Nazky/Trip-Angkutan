@@ -22,9 +22,21 @@ const ROUTES_KEY = 'trip.auth.routes.v1'
  * tidak melihat petugas/rute yang tidak ada di database.
  */
 export function purgeLegacySeedData(): void {
+  // Hanya jalankan SEKALI per versi. Dulu fungsi ini dipanggil setiap app
+  // start dan menghapus `trip.officers.v1` — padahal itu key roster AKTIF
+  // hasil sinkron server. Akibatnya roster (dan akses dermaga untuk filter
+  // geofence) kosong sampai sinkron berikutnya selesai.
+  let currentVersion = 0
+  try { currentVersion = Number(localStorage.getItem(SEED_VERSION_KEY) || 0) } catch { /* quota */ }
+  if (currentVersion >= SEED_VERSION) return
+
   try {
     localStorage.removeItem(ROSTER_KEY)
     localStorage.removeItem(ROUTES_KEY)
+    // Kredensial PIN versi lama (plaintext) tidak boleh tersisa dan lolos
+    // verifikasi offline.
+    localStorage.removeItem('trip.auth.pin.v1')
+    localStorage.removeItem('trip.officers.credentials.v1')
   } catch {
     /* quota / storage dibatasi */
   }

@@ -138,6 +138,17 @@ export async function myRegionOfficers(req: Request): Promise<Response> {
     const { data: myOfficerRegions } = await db.from("officer_regions").select("region_id").eq("officer_id", meId);
     const myRegionIds = new Set((myOfficerRegions ?? []).map((r: any) => r.region_id));
 
+    // Data lama hanya menyimpan wilayah di officers.region_id (tanpa baris
+    // officer_regions). Tanpa fallback ini roster hanya berisi diri sendiri
+    // dan petugas tidak bisa login offline.
+    const { data: meRow } = await db
+      .from("officers")
+      .select("region_id")
+      .eq("id", meId)
+      .limit(1);
+    const myPrimaryRegion = (meRow as any[] | null)?.[0]?.region_id;
+    if (myPrimaryRegion) myRegionIds.add(myPrimaryRegion);
+
     const { data: officers } = await db
       .from("officers")
       .select("*, regions!officers_region_id_fkey(id, name, code)")

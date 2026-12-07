@@ -1,20 +1,16 @@
--- Reset all officer PINs to "123456"
--- Run this migration via Supabase Dashboard SQL Editor or:
---   supabase db execute -f server/db/reset-officer-pins.sql
-
--- The bcrypt hash for "123456" (cost factor 10)
--- Hash generated with: bcrypt.hashSync('123456', 10)
-UPDATE officers
-SET pin = '$2b$10$uJvyypn3huZHokoxV5ctfOkZ.wg0C5dD34yHFPPmaEwAvj5gW7jW2'
-WHERE is_active = 1;
-
--- Also update any inactive officers (in case they get reactivated)
-UPDATE officers
-SET pin = '$2b$10$uJvyypn3huZHokoxV5ctfOkZ.wg0C5dD34yHFPPmaEwAvj5gW7jW2'
-WHERE pin IS NULL OR pin = '';
-
--- Verify the update
-SELECT id, name, username, is_active,
-       CASE WHEN pin IS NOT NULL THEN 'SET' ELSE 'NULL' END as pin_status
-FROM officers
-ORDER BY name;
+-- DIHAPUS: skrip ini dulu menimpa PIN SEMUA petugas aktif dengan "123456".
+--
+-- PIN default yang sama untuk semua akun adalah data palsu/kredensial default:
+-- siapa pun yang mengetahui skrip ini bisa login sebagai petugas mana pun,
+-- termasuk saat offline. Karena itu UPDATE massal di bawah TIDAK dijalankan.
+--
+-- Kalau benar-benar perlu mereset PIN satu petugas, gunakan endpoint admin
+-- (dashboard Petugas → Ubah PIN) yang menyimpan hash bcrypt per petugas, atau
+-- jalankan UPDATE untuk SATU id tertentu dengan PIN acak yang dibuat sendiri:
+--
+--   UPDATE officers
+--   SET pin = '<bcrypt-hash-dari-pin-acak>'
+--   WHERE id = '<uuid-petugas>' AND is_active = 1;
+--
+-- Jangan pernah memakai satu PIN bersama untuk seluruh petugas.
+SELECT 'reset-officer-pins.sql sengaja tidak mengubah apa pun' AS notice;

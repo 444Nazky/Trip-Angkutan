@@ -55,14 +55,16 @@ export async function tryOfflineLogin(u: string, p: string): Promise<boolean> {
       const pinValid = await verifyPinOffline(String(match.id), p)
       if (pinValid) {
         api.setToken(null)
-        localStorage.setItem('trip.auth.officer.v1', JSON.stringify({
-          id: String(match.id),
-          name: match.name,
-          regionId: match.region,
-          regionName: match.region,
-      regionCode: match.region,
+        // Pakai roster tersimpan apa adanya: regionId tetap UUID (kalau ada),
+        // kode region tidak dimasukkan ke kolom ID, dan dermagaAccess ikut
+        // terbawa supaya geofence/rute tidak dianggap "tanpa akses".
+        const session = {
+          ...match,
+          pin: '',
           offlineMode: true,
-        }))
+        }
+        localStorage.setItem('trip.auth.officer.v1', JSON.stringify(session))
+        localStorage.setItem('trip.officer', JSON.stringify(session))
         window.dispatchEvent(new Event(SESSION_READY_EVENT))
         return true
       }

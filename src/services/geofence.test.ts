@@ -198,9 +198,9 @@ describe('kebijakan sinkronisasi', () => {
 
   it('respons kosong karena filter dermaga TIDAK menghapus cache bila master masih berisi', async () => {
     saveGeofencePoints([{ id: 'lama', name: 'Titik Lama', latitude: -6.1, longitude: 106.8, radiusMeters: 100, allowedRoutes: ['A-B'], enabled: true }])
-    h.dermaga = { id: 'dm-badau-1' }
+    h.dermaga = { id: '33333333-3333-4333-8333-333333333333' }
     h.byPath = {
-      '/geofences?dermagaId=dm-badau-1': { ok: true, data: [] },
+      '/geofences?dermagaId=33333333-3333-4333-8333-333333333333': { ok: true, data: [] },
       '/geofences': { ok: true, data: [backendRow({ id: 'geo-lain', dermagaId: 'dm-lain' })] },
     }
 
@@ -288,24 +288,24 @@ describe('purge-first, scoping penugasan & jalur sesi habis', () => {
   })
 
   it('dermaga aktif dipakai sebagai filter permintaan ke backend', async () => {
-    h.dermaga = { id: 'dm-badau-1' }
+    h.dermaga = { id: '33333333-3333-4333-8333-333333333333' }
     h.response = { ok: true, data: [backendRow()] }
 
     await forceSyncGeofencesFromBackend()
 
-    expect(h.paths[0]).toBe('/geofences?dermagaId=dm-badau-1')
+    expect(h.paths[0]).toBe('/geofences?dermagaId=33333333-3333-4333-8333-333333333333')
   })
 
   it('titik geofence di-sidebar: satu-dermaga device hanya dapat titik dermaga + umum (bukan semua device)', async () => {
     // Hanya titik yang dermagaId-nya cocok atau NULL yang masuk device ini. Titik
     // milik dermaga lain TIDAK boleh masuk — itu krusial supaya sinkronisasi benar-
     // benar berbeda per device (bukan semua device dapat semua titik).
-    h.dermaga = { id: 'dm-badau-1' }
+    h.dermaga = { id: '33333333-3333-4333-8333-333333333333' }
     h.byPath = {
-      '/geofences?dermagaId=dm-badau-1': { ok: true, data: [
+      '/geofences?dermagaId=33333333-3333-4333-8333-333333333333': { ok: true, data: [
         backendRow({ id: 'geo-d1', allowedRouteCodes: ['SJRE-SBDZ'] }),
         backendRow({ id: 'geo-umum', dermagaId: '', allowedRouteCodes: ['SJRE-SBDZ'] }),
-        backendRow({ id: 'geo-d2', dermagaId: 'dm-badau-2', allowedRouteCodes: ['ENT-SRN'] }),
+        backendRow({ id: 'geo-d2', dermagaId: '44444444-4444-4444-8444-444444444444', allowedRouteCodes: ['ENT-SRN'] }),
       ] },
     }
 
@@ -313,7 +313,7 @@ describe('purge-first, scoping penugasan & jalur sesi habis', () => {
 
     // Hanya satu permintaan: tidak ada fallback master (frontend tidak memaksa
     // /geofences kedua kalinya; filter terjadi di sisi klien).
-    expect(h.paths).toEqual(['/geofences?dermagaId=dm-badau-1'])
+    expect(h.paths).toEqual(['/geofences?dermagaId=33333333-3333-4333-8333-333333333333'])
     expect(result.ok).toBe(true)
     expect(result.count).toBe(2)
     expect(getStoredGeofencePoints().map(p => p.id)).toEqual([
@@ -322,6 +322,17 @@ describe('purge-first, scoping penugasan & jalur sesi habis', () => {
       // geo-d2 TIDAK ikut — milik dermaga lain.
     ])
     expect(getStoredGeofencePoints().filter(p => p.id === 'geo-d2')).toEqual([])
+  })
+
+  it("cache rute lama dengan key 'default' tidak mengosongkan titik geofence", () => {
+    // Backend lama menyimpan rute tanpa dermaga_id sehingga key-nya 'default'.
+    // Nilai itu bukan dermaga dan tidak boleh dipakai untuk membuang titik
+    // ber-UUID — dulu semua titik hilang dan petugas melihat "area belum ada".
+    const dermaga1 = '11111111-1111-4111-8111-111111111111'
+    h.routes = [{ code: 'SJRE-SBDZ', dermagaId: 'default' }]
+    const points: GeofencePoint[] = [{ ...POINT, id: 'geo-d1', dermagaId: dermaga1 }]
+
+    expect(scopedGeofencePoints(points).map(point => point.id)).toEqual(['geo-d1'])
   })
 
   it('route code SJRE-SBDZ pada D1 tidak menampilkan titik geofence milik D2', () => {
@@ -338,9 +349,9 @@ describe('purge-first, scoping penugasan & jalur sesi habis', () => {
   })
 
   it('filter dermaga kosong & master juga kosong → tetap kosong (admin memang belum menyimpan titik)', async () => {
-    h.dermaga = { id: 'dm-badau-1' }
+    h.dermaga = { id: '33333333-3333-4333-8333-333333333333' }
     h.byPath = {
-      '/geofences?dermagaId=dm-badau-1': { ok: true, data: [] },
+      '/geofences?dermagaId=33333333-3333-4333-8333-333333333333': { ok: true, data: [] },
       '/geofences': { ok: true, data: [] },
     }
 
@@ -565,7 +576,11 @@ describe('validasi lokasi terhadap konfigurasi', () => {
 
     const snap = await getActiveGeofenceSnapshot(undefined, null, 'start')
     expect(snap.valid).toBe(true)
-    expect(new Set(snap.allowedRoutes)).toEqual(new Set(['SBDZ-SJRE', 'SBDZ-TJPN']))
+    // Titik 'both' (data lama) juga mengizinkan arah pulang, jadi keempat
+    // arah pasangan rute tersedia.
+    expect(new Set(snap.allowedRoutes)).toEqual(
+      new Set(['SBDZ-SJRE', 'SBDZ-TJPN', 'SJRE-SBDZ', 'TJPN-SBDZ']),
+    )
     expect(snap.unrestrictedRoutes).toBe(false)
   })
 
@@ -763,8 +778,8 @@ describe('validasi end trip terhadap titik tujuan', () => {
     expect(res.activePoint?.id).toBe('geo-sjre')
   })
 
-  it('input kendaraan tidak memakai titik tujuan', async () => {
-    h.routes = [{ code: 'SJRE-SBDZ' }]
+  it('input kendaraan tidak memakai titik tujuan untuk rute yang sama', async () => {
+    h.routes = [{ code: 'SJRE-SBDZ' }, { code: 'SBDZ-SJRE' }]
     saveGeofencePoints([END])
 
     const res = await validateRouteForCurrentLocation('SJRE-SBDZ', {
@@ -772,6 +787,18 @@ describe('validasi end trip terhadap titik tujuan', () => {
       longitude: END.longitude,
     })
     expect(res.blocked).toBe(true)
+  })
+
+  it('titik tujuan boleh memulai rute PULANG (arah kebalikannya)', async () => {
+    h.routes = [{ code: 'SJRE-SBDZ' }, { code: 'SBDZ-SJRE' }]
+    saveGeofencePoints([END])
+
+    const res = await validateRouteForCurrentLocation('SBDZ-SJRE', {
+      latitude: END.latitude,
+      longitude: END.longitude,
+    })
+    expect(res.valid).toBe(true)
+    expect(res.activePoint?.id).toBe('geo-end')
   })
 
   it('titik lama tanpa peran (both) tetap bisa dipakai submit', async () => {

@@ -3,6 +3,7 @@ import { ChevronLeft, ChevronDown, ChevronUp, Map, MapPin, Ruler, Clock, Lock, R
 import { refreshStoredRoutes, getStoredRoutes, type UiRoute } from '../../services/auth'
 import {
   getActiveGeofenceSnapshot,
+  validateRouteForCurrentLocation,
   forceSyncGeofencesFromBackend,
   getCurrentPosition,
   getLastKnownPosition,
@@ -13,7 +14,7 @@ import {
   GPS_FIX_EVENT,
   type GeofencePoint,
 } from '../../services/geofence'
-import { partitionRoutes, pickAutoRouteCode, routeAllowed } from '../../services/routeAvailability'
+import { pickAutoRouteCode, routeAllowed } from '../../services/routeAvailability'
 import { regionDisplayName } from '../../services/adminPull'
 import { routeSequenceFor } from '../../services/routeSequence'
 import { useApp } from '../store'
@@ -338,10 +339,12 @@ export default function RouteSelectScreen({ go, selectedDockId }: RouteSelectScr
 
   // ponytail: SEMUA rute dock ditampilkan; rute yang tidak cocok dengan titik
   // GPS aktif di-lock (bukan disembunyikan). Bila rute untuk dock terpilih
-  // belum tersinkron (mis. ID dermaga berbeda / cache lama), tampilkan seluruh
-  // rute tersimpan supaya petugas tidak melihat daftar kosong.
+  // belum tersinkron, fallback HANYA ke rute tanpa dermaga (data lama) —
+  // jangan menampilkan rute milik dermaga lain.
   const dockRoutes = dockId ? dermagaFiltered : scopedRoutes
-  const list = dockRoutes.length ? dockRoutes : scopedRoutes
+  const list = dockRoutes.length
+    ? dockRoutes
+    : scopedRoutes.filter(route => !route.dermagaId)
 
   // Normalisasi kode rute memakai aturan yang sama dengan validasi trip
   // (services/geofence.ts): "SBDZ-SJRE" == "SBDZ→SJRE" == "sbdz - sjre" —
@@ -351,38 +354,60 @@ export default function RouteSelectScreen({ go, selectedDockId }: RouteSelectScr
   // `allowedRoutes` = gabungan rute dari SEMUA titik yang mencakup posisi
   // petugas. Jadi kalau satu area mengizinkan lebih dari satu rute, semuanya
   // bisa dipilih. Titik umum (tanpa daftar rute) berarti semua rute dermaga.
+  const configuredCodes = routeAccess.unrestricted ? [] : routeAccess.allowedRoutes
+  const matchedCodes = configuredCodes.filter(code =>
+    list.some(route => normalizeRouteCode(route.code) === normalizeRouteCode(code)),
+  )
+  // Kode geofence yang sudah tidak ada di master (rute di-rename/dihapus admin)
+  // tidak boleh mengunci SEMUA rute. Server sekarang menolak kode palsu saat
+  // menyimpan; sisa kode basi diperlakukan sebagai titik tanpa batas rute
+  // sambil dicatat agar bisa diperbaiki admin.
+  const staleConfig = !routeAccess.unrestricted
+    && configuredCodes.length > 0
+    && matchedCodes.length === 0
+  if (staleConfig) {
+    console.warn('[geofence] Kode rute pada titik tidak ada di master rute:', configuredCodes)
+  }
   const allowedRoutes = geoStatus === 'inside'
-    ? (routeAccess.unrestricted ? list.map(route => route.code) : routeAccess.allowedRoutes)
+    ? (routeAccess.unrestricted || staleConfig
+      ? list.map(route => route.code)
+      : matchedCodes)
     : []
 
-  // Rute berikutnya = kebalikan trip terakhir (saran). Tidak mengunci pilihan
-  // lain yang diizinkan geofence, sesuai aturan "pilih rute apa saja yang ada
-  // di geofence; rute berikutnya tetap kebalikannya".
+  // Rute berikutnya yang disarankan = kebalikan trip terakhir.
+  //
+  // Aturan: petugas boleh memilih rute APA SAJA yang diizinkan geofence,
+  // tetapi tidak boleh mengulang rute yang baru saja dipakai. Setelah trip
+  // selesai, `routeSequenceFor` otomatis menghasilkan arah kebalikannya, jadi
+  // rute berikutnya selalu kebalikan dari rute yang baru dipilih.
   const sequenceNext = sequence.nextCode ? normalizeRouteCode(sequence.nextCode) : null
+  const lastUsed = sequence.lastCode ? normalizeRouteCode(sequence.lastCode) : null
   const recommendedCode = sequenceNext
     ? list.find(route => normalizeRouteCode(route.code) === sequenceNext)?.code ?? null
     : null
-  // Aturan "rute berikutnya harus kebalikannya" hanya ditegakkan bila arah
-  // kebalikan itu memang tersedia di geofence. Kalau tidak tersedia (mis.
-  // petugas berada di area yang hanya punya satu arah), jangan mengunci
-  // semuanya — pilihan dibatasi geofence saja.
-  const sequenceApplies = !!recommendedCode
-    && !!sequenceNext
-    && allowedRoutes.some(code => normalizeRouteCode(code) === sequenceNext)
+  const isLastUsed = (code: string): boolean =>
+    !!lastUsed && normalizeRouteCode(code) === lastUsed
 
+  // Ada rute lain yang sah? Kalau ya, rute yang baru dipakai dikunci agar
+  // petugas mengambil arah kebalikannya. Kalau geofence hanya menyediakan satu
+  // rute, jangan mengunci satu-satunya pilihan (petugas tidak boleh deadlock).
+  const hasAlternativeRoute = list.some(route =>
+    !isLastUsed(route.code) && routeAllowed(route.code, allowedRoutes),
+  )
   const isRouteLocked = (code: string): boolean => {
     if (!routeAllowed(code, allowedRoutes)) return true
-    if (sequenceApplies) return normalizeRouteCode(code) !== sequenceNext
-    return false
+    return hasAlternativeRoute && isLastUsed(code)
   }
 
   const validSelected = draft.routeCode && !isRouteLocked(draft.routeCode)
     ? draft.routeCode
     : null
 
-  // Rute yang diizinkan geofence tampil paling atas dan rute terkunci dilipat,
-  // supaya petugas tidak perlu scroll untuk menemukan rute yang bisa dipakai.
-  const { available, locked } = partitionRoutes(list, allowedRoutes)
+  // Rute yang benar-benar bisa dipilih tampil paling atas; sisanya dilipat.
+  // Memakai isRouteLocked (bukan hanya izin geofence) supaya rute yang
+  // dikunci aturan arah kebalikan tidak tampil seolah-olah tersedia.
+  const available = list.filter(route => !isRouteLocked(route.code))
+  const locked = list.filter(route => isRouteLocked(route.code))
   const [showLocked, setShowLocked] = useState(false)
 
   // Auto-select: begitu GPS memastikan petugas di titik yang benar, pilihan
@@ -393,21 +418,32 @@ export default function RouteSelectScreen({ go, selectedDockId }: RouteSelectScr
   const listKey = list.map(r => r.code).join('|')
   useEffect(() => {
     if (geoStatus !== 'inside') return
-    if (sequenceApplies && recommendedCode) {
-      if (draft.routeCode !== recommendedCode) patchDraft({ routeCode: recommendedCode })
-      return
-    }
-    if (draft.routeCode && routeAllowed(draft.routeCode, allowedRoutes)) return
-    const pick = pickAutoRouteCode({ routes: list, allowedRoutes, currentCode: null })
+    // Pilihan petugas dipertahankan selama masih sah (dan bukan rute yang
+    // baru saja dipakai).
+    if (draft.routeCode && !isRouteLocked(draft.routeCode)) return
+    const selectable = list.filter(route => !isRouteLocked(route.code))
+    const pick = recommendedCode
+      && !isRouteLocked(recommendedCode)
+      && routeAllowed(recommendedCode, allowedRoutes)
+      ? recommendedCode
+      : pickAutoRouteCode({ routes: selectable, allowedRoutes, currentCode: null })
     if (pick && pick !== draft.routeCode) patchDraft({ routeCode: pick })
     // `allowedKey`/`listKey` mewakili isi array; array-nya sendiri dibuat ulang
     // tiap render sehingga tidak boleh dipakai sebagai dependency.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [geoStatus, allowedKey, listKey, draft.routeCode, recommendedCode, sequenceApplies, patchDraft])
+  }, [geoStatus, allowedKey, listKey, draft.routeCode, recommendedCode, lastUsed, patchDraft])
 
-  const handleContinue = () => {
+  const handleContinue = async () => {
     if (!draft.condition) { go('trip-condition'); return }
     if (!validSelected || isRouteLocked(validSelected)) return
+    // Validasi ulang tepat sebelum lanjut: status layar bisa saja sudah basi
+    // (petugas bergerak / GPS berubah) setelah rute dipilih.
+    const check = await validateRouteForCurrentLocation(validSelected, undefined, dockId ?? undefined)
+    if (!check.valid) {
+      setGeoStatus('blocked')
+      setSyncNote(check.reason ?? 'Lokasi Anda tidak lagi sesuai titik geofence.')
+      return
+    }
     // Durasi trip mulai dihitung saat rute dipilih, bukan saat Mulai Trip
     // ditekan atau saat data akhirnya tersinkron ke server.
     startTrip()
@@ -471,8 +507,8 @@ export default function RouteSelectScreen({ go, selectedDockId }: RouteSelectScr
           <p className="mt-2 ml-[52px] text-[10px] font-medium text-slate-500 flex items-center gap-1">
             <AlertTriangle size={10} className="text-slate-400 shrink-0" />
             {geoStatus === 'inside'
-              ? sequenceApplies
-                ? 'Rute berikutnya harus arah kebalikannya'
+              ? isLastUsed(r.code)
+                ? 'Baru saja dipakai — pilih arah kebalikannya'
                 : 'Tidak diizinkan di area ini'
               : geoStatus === 'checking'
                 ? 'Memeriksa lokasi GPS...'
@@ -624,7 +660,17 @@ export default function RouteSelectScreen({ go, selectedDockId }: RouteSelectScr
         )}
         {!loading && available.map(renderRouteCard)}
 
-        {!loading && locked.length > 0 && (
+        {/* Kalau belum ada satu pun rute yang cocok, JANGAN sembunyikan
+            semuanya di balik tombol lipat — petugas harus tetap melihat rute
+            yang tersedia di geofence (statusnya terkunci + alasannya). */}
+        {!loading && available.length === 0 && locked.length > 0 && (
+          <p className="px-1 pt-0.5 text-[10px] font-black uppercase tracking-[0.14em] text-slate-400">
+            Rute tersedia (terkunci sementara)
+          </p>
+        )}
+        {!loading && (available.length === 0 ? locked : []).map(renderRouteCard)}
+
+        {!loading && available.length > 0 && locked.length > 0 && (
           <button
             onClick={() => setShowLocked(v => !v)}
             className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white py-2.5 text-[11px] font-semibold text-slate-500 active:scale-[0.99]"
@@ -633,7 +679,7 @@ export default function RouteSelectScreen({ go, selectedDockId }: RouteSelectScr
             Rute lainnya ({locked.length})
           </button>
         )}
-        {!loading && showLocked && locked.map(renderRouteCard)}
+        {!loading && available.length > 0 && showLocked && locked.map(renderRouteCard)}
       </div>
 
       <button

@@ -36,6 +36,7 @@ CREATE TABLE IF NOT EXISTS routes (
   route_to text,
   distance text,
   duration text,
+  sort_order integer NOT NULL DEFAULT 0,
   created_at timestamptz DEFAULT CURRENT_TIMESTAMP
 );
 
@@ -192,6 +193,7 @@ CREATE TABLE IF NOT EXISTS geofences (
   description text DEFAULT '',
   enabled integer DEFAULT 1,
   strict_enforce_outside integer DEFAULT 1,
+  point_type text NOT NULL DEFAULT 'both',
   created_at timestamptz DEFAULT CURRENT_TIMESTAMP
 );
 

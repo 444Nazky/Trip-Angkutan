@@ -128,11 +128,30 @@ async function doPrefetch(): Promise<PrefetchResult> {
 
   console.log('[prefetch] Memulai prefetch data kritis...')
 
+  // Offline murni: tetap pakai cache, tanpa retry (sekali pun).
+  const canRetryOnline = (): boolean => {
+    try {
+      if (typeof navigator !== 'undefined' && typeof navigator.onLine === 'boolean') {
+        return navigator.onLine
+      }
+    } catch { /* abaikan */ }
+    return true
+  }
+
   // Jalankan semua fetch secara paralel
   const [routesResult, geoResult, tariffResult, vehicleResult, accessResult, rosterResult, masterResult] = await Promise.allSettled([
     // Rute — selalu refresh dari server (murah, 1 request)
     (async () => {
-      const fresh = await refreshStoredRoutes({ force: true })
+      let fresh = await refreshStoredRoutes({ force: true })
+      if (!fresh && canRetryOnline()) {
+        // null kemungkinan token basi (401/403): login ulang sekali dari PIN
+        // tersimpan lalu ulangi sekali. Offline tetap pakai cache.
+        try {
+          if (await refreshBackendSession().catch(() => false)) {
+            fresh = await refreshStoredRoutes({ force: true })
+          }
+        } catch { /* abaikan: pakai cache */ }
+      }
       routes = fresh ?? getStoredRoutes()
       console.log('[prefetch] Rute:', routes.length)
       return routes
@@ -140,7 +159,15 @@ async function doPrefetch(): Promise<PrefetchResult> {
 
     // Geofence — sync titik lokasi
     (async () => {
-      const sync = await syncGeofencesFromBackend({ force: true })
+      let sync = await syncGeofencesFromBackend({ force: true })
+      if (sync.reason === 'unauthorized') {
+        // Token basi: login ulang sekali lalu ulangi fetch sekali.
+        try {
+          if (await refreshBackendSession().catch(() => false)) {
+            sync = await syncGeofencesFromBackend({ force: true })
+          }
+        } catch { /* abaikan: pakai cache */ }
+      }
       geofencePoints = getStoredGeofencePoints()
       console.log('[prefetch] Geofence:', geofencePoints.length, '(', sync.reason, ')')
       return geofencePoints

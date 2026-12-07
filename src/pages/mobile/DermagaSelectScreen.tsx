@@ -1,5 +1,5 @@
 import { Anchor, Check } from 'lucide-react'
-import { selectDermaga, selectDermagaLocal, type Dermaga } from '../../services/auth'
+import { selectDermagaLocal, type Dermaga } from '../../services/auth'
 import { useState } from 'react'
 import type { MobileScreen } from '../types'
 
@@ -26,19 +26,18 @@ export default function DermagaSelectScreen({ dermagas, onSelected, onCancel }: 
     setLoading(true)
     setError('')
 
-    let result = await selectDermaga(selected)
-    if (!result.success) {
-      const chosen = dermagas.find(d => d.id === selected)
-      result = await selectDermagaLocal(selected, {
-        name: chosen?.name,
-        code: chosen?.code,
-        regionName: chosen?.region_name,
-        regionCode: chosen?.region_code,
-      })
-    }
+    // Simpan dermaga YANG DIPILIH. Dulu `selectDermaga(selected)` tanpa objek
+    // dermaga memakai dermaga lama dari storage, jadi pilihan baru tidak
+    // pernah tersimpan dan geofence/rute tetap dievaluasi untuk dermaga lama.
+    const chosen = dermagas.find(d => d.id === selected)
+    const result = await selectDermagaLocal(selected, {
+      name: chosen?.name,
+      code: chosen?.code,
+      regionName: chosen?.region_name,
+      regionCode: chosen?.region_code,
+    })
     if (result.success) {
-      const dermaga = dermagas.find(d => d.id === selected)
-      if (dermaga) onSelected(dermaga)
+      if (chosen) onSelected(chosen)
     } else {
       setError(result.error || 'Gagal memilih dermaga')
     }
