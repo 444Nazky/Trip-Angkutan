@@ -25,6 +25,8 @@ export type PathStat = {
   /** Latensi rata-rata (ms) untuk path ini. */
   avgMs: number;
   lastMs: number;
+  /** Total baris yang dikembalikan endpoint ini (bukti beban payload). */
+  rows: number;
 };
 
 /** Rincian kegagalan per kode HTTP + path — penyebab langsung Success Rate turun. */
@@ -102,7 +104,7 @@ const counters = {
 
 let latencySamples: number[] = [];
 const buckets = new Map<number, MetricsBucket>();
-const paths = new Map<string, { count: number; errors: number; totalMs: number; lastMs: number }>();
+const paths = new Map<string, { count: number; errors: number; totalMs: number; lastMs: number; rows: number }>();
 /** Batas grup error yang disimpan (kode+path) dan riwayat kegagalan terakhir. */
 const MAX_ERROR_GROUPS = 20;
 const MAX_RECENT_ERRORS = 10;
@@ -142,6 +144,8 @@ export type RecordInput = {
   status: number;
   ms: number;
   ip?: string;
+  /** Jumlah baris response, bila handler mengirim header X-Row-Count. */
+  rows?: number;
 };
 
 /**
@@ -173,10 +177,11 @@ export function recordRequest(input: RecordInput): void {
   if (input.status >= 400) b.err += 1;
   else b.ok += 1;
 
-  const stat = paths.get(input.path) ?? { count: 0, errors: 0, totalMs: 0, lastMs: 0 };
+  const stat = paths.get(input.path) ?? { count: 0, errors: 0, totalMs: 0, lastMs: 0, rows: 0 };
   stat.count += 1;
   stat.totalMs += input.ms;
   stat.lastMs = input.ms;
+  stat.rows += Math.max(0, input.rows ?? 0);
   if (input.status >= 400) stat.errors += 1;
   paths.set(input.path, stat);
 
@@ -284,6 +289,7 @@ export function snapshot(): MetricsSnapshot {
       errors: s.errors,
       avgMs: s.count ? Math.round(s.totalMs / s.count) : 0,
       lastMs: s.lastMs,
+      rows: s.rows,
     }))
     .sort((a, b) => b.count - a.count)
     .slice(0, 12);

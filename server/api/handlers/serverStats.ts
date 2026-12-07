@@ -47,17 +47,17 @@ async function checkDatabase(): Promise<Component> {
       const keyProblem = /kredensial|unauthorized|auth/i.test(msg);
       return {
         id: "database",
-        label: "Database Lokal",
+        label: "Local Database",
         status: keyProblem ? "degraded" : "down",
-        detail: keyProblem ? `Host database hidup tapi kredensial salah: ${msg}` : msg,
+        detail: keyProblem ? `Database host is up but credentials are wrong: ${msg}` : msg,
         ms,
       };
     }
     return {
       id: "database",
-      label: "Database Lokal",
+      label: "Local Database",
       status: "ok",
-      detail: "PostgreSQL terjangkau, query SELECT berhasil",
+      detail: "PostgreSQL reachable, SELECT query succeeded",
       ms,
     };
   } catch (e) {
@@ -83,17 +83,17 @@ async function checkStorage(): Promise<Component> {
     }
     return {
       id: "storage",
-      label: "Penyimpanan File",
+      label: "File Storage",
       status: "ok",
-      detail: `${dir} terjangkau (${files} berkas)`,
+      detail: `${dir} reachable (${files} files)`,
       ms: Date.now() - started,
     };
   } catch (e) {
     return {
       id: "storage",
-      label: "Penyimpanan File",
+      label: "File Storage",
       status: "down",
-      detail: e instanceof Error ? e.message : "direktori penyimpanan tidak terbaca",
+      detail: e instanceof Error ? e.message : "storage directory unreadable",
       ms: Date.now() - started,
     };
   }
@@ -104,26 +104,26 @@ function checkAuth(): Component {
   if (!secret) {
     return {
       id: "auth",
-      label: "Autentikasi (JWT)",
+      label: "Authentication (JWT)",
       status: "down",
-      detail: "JWT_SECRET kosong - token tidak dapat diverifikasi",
+      detail: "JWT_SECRET is empty - tokens cannot be verified",
       ms: 0,
     };
   }
   if (secret === "trip-angkut-secret-key") {
     return {
       id: "auth",
-      label: "Autentikasi (JWT)",
+      label: "Authentication (JWT)",
       status: "degraded",
-      detail: "JWT_SECRET masih memakai nilai default - wajib diganti",
+      detail: "JWT_SECRET still uses the default value - must be changed",
       ms: 0,
     };
   }
   return {
     id: "auth",
-    label: "Autentikasi (JWT)",
+    label: "Authentication (JWT)",
     status: "ok",
-    detail: "JWT_SECRET terpasang",
+    detail: "JWT_SECRET configured",
     ms: 0,
   };
 }
@@ -138,9 +138,9 @@ export async function serverStats(req: Request): Promise<Response> {
   const components: Component[] = [
     {
       id: "api",
-      label: "Proses API",
+      label: "API Process",
       status: "ok",
-      detail: `Server intranet aktif, sudah jalan ${formatUptime(metrics.uptimeMs)}`,
+      detail: `Intranet server running for ${formatUptime(metrics.uptimeMs)}`,
       ms: 0,
     },
     await checkDatabase(),
@@ -167,7 +167,7 @@ function formatUptime(ms: number): string {
   const h = Math.floor(s / 3600);
   const m = Math.floor((s % 3600) / 60);
   const sec = s % 60;
-  if (h > 0) return `${h} jam ${m} menit`;
-  if (m > 0) return `${m} menit ${sec} detik`;
-  return `${sec} detik`;
+  if (h > 0) return `${h}h ${m}m`;
+  if (m > 0) return `${m}m ${sec}s`;
+  return `${sec}s`;
 }

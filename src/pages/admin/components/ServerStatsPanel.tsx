@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type RefObject } from 'react'
-import { Activity, Cpu, Database, Globe, HardDrive, MemoryStick, RefreshCw, Server, ShieldCheck, Wifi } from 'lucide-react'
+import { Activity, BarChart3, Cpu, Database, Globe, HardDrive, MemoryStick, RefreshCw, Server, ShieldCheck, Wifi } from 'lucide-react'
 import {
   fetchServerStats,
   formatBytes,
@@ -8,6 +8,7 @@ import {
   intranetStatsBaseUrl,
   type ComponentStatus,
   type MetricsBucket,
+  type PathStat,
   type ServerStats,
   type SystemMetrics,
 } from '../../../services/serverStats'
@@ -23,10 +24,10 @@ const STATUS_COLOR: Record<ComponentStatus, string> = {
 }
 
 const STATUS_LABEL: Record<ComponentStatus, string> = {
-  ok: 'Normal',
-  degraded: 'Terbatas',
-  down: 'Gangguan',
-  unknown: 'Tidak diketahui',
+  ok: 'Healthy',
+  degraded: 'Degraded',
+  down: 'Down',
+  unknown: 'Unknown',
 }
 
 function statusIcon(status: ComponentStatus) {
@@ -98,9 +99,11 @@ function TrafficChart({ buckets }: { buckets: MetricsBucket[] }) {
 
   const H = 180
   const PAD_L = 34
-  const PAD_R = 8
+  // Cukup ruang untuk glow titik terakhir; dulu 8 px membuat ujung grafik
+  // terlihat terpotong di container.
+  const PAD_R = 18
   const PAD_T = 10
-  const PAD_B = 20
+  const PAD_B = 24
 
   const max = Math.max(1, ...data.map(b => b.total))
   const peak = data.reduce((acc, b) => (b.total > acc.total ? b : acc), { minute: 0, total: 0, ok: 0, err: 0 })
@@ -131,10 +134,16 @@ function TrafficChart({ buckets }: { buckets: MetricsBucket[] }) {
       <div ref={wrapRef} className="relative min-h-[180px] w-full flex-1">
         {data.length === 0 ? (
           <div className="flex h-40 items-center justify-center text-[11px] text-slate-500">
-            Belum ada data request.
+            No request data yet.
           </div>
         ) : width > 0 && (
-          <svg width={width} height={H} className="block overflow-visible">
+          <svg
+            width={width}
+            height={H}
+            className="block overflow-hidden"
+            role="img"
+            aria-label="Requests per minute chart"
+          >
             <defs>
               <linearGradient id="trafficFill" x1="0" y1="0" x2="0" y2="1">
                 <stop offset="0%" stopColor="#22D3EE" stopOpacity={0.45} />
@@ -212,11 +221,11 @@ function TrafficChart({ buckets }: { buckets: MetricsBucket[] }) {
 
       <div className="mt-2 flex items-center justify-between text-[10px] text-slate-500">
         <span className="flex items-center gap-3">
-          <span className="flex items-center gap-1"><i className="inline-block h-2 w-2 rounded-full bg-[#22D3EE]" /> request</span>
-          <span className="flex items-center gap-1"><i className="inline-block h-2 w-2 rounded-full" style={{ backgroundColor: '#EF4444' }} /> error</span>
+          <span className="flex items-center gap-1"><i className="inline-block h-2 w-2 rounded-full bg-[#22D3EE]" /> requests</span>
+          <span className="flex items-center gap-1"><i className="inline-block h-2 w-2 rounded-full" style={{ backgroundColor: '#EF4444' }} /> errors</span>
         </span>
         <span className="font-mono">
-          puncak {peak.total} req/menit · total {data.reduce((s, b) => s + b.total, 0)} req
+peak {peak.total} req/min · total {data.reduce((s, b) => s + b.total, 0)} req
         </span>
       </div>
     </div>
@@ -233,10 +242,10 @@ function TrafficTable({ buckets }: { buckets: MetricsBucket[] }) {
       <table className="w-full text-left text-[11px]">
         <thead className="bg-slate-800/60 text-[10px] uppercase tracking-wide text-slate-400">
           <tr>
-            <th className="px-3 py-2 font-semibold">Waktu</th>
-            <th className="px-3 py-2 font-semibold">Request</th>
-            <th className="px-3 py-2 font-semibold">Sukses</th>
-            <th className="px-3 py-2 font-semibold">Error</th>
+            <th className="px-3 py-2 font-semibold">Time</th>
+            <th className="px-3 py-2 font-semibold">Requests</th>
+            <th className="px-3 py-2 font-semibold">Success</th>
+            <th className="px-3 py-2 font-semibold">Errors</th>
             <th className="px-3 py-2 font-semibold">Success Rate</th>
           </tr>
         </thead>
@@ -279,8 +288,8 @@ function SystemPanel({ system }: { system: SystemMetrics }) {
           <Server size={12} /> {system.hostname}
         </span>
         <span>{system.os}</span>
-        <span>uptime mesin {formatUptime(system.uptimeSeconds * 1000)}</span>
-        {!system.available && <span className="text-amber-400">metrik sistem tidak terbaca di server ini</span>}
+        <span>host uptime {formatUptime(system.uptimeSeconds * 1000)}</span>
+        {!system.available && <span className="text-amber-400">system metrics unavailable on this server</span>}
       </div>
 
       <div className="grid grid-cols-1 gap-3 lg:grid-cols-3">
@@ -302,7 +311,7 @@ function SystemPanel({ system }: { system: SystemMetrics }) {
             </span>
           </div>
           <p className="mt-1 text-[10px] text-slate-600">
-            rata-rata sejak boot {cpu.averageSinceBootPercent.toFixed(1)}%
+average since boot {cpu.averageSinceBootPercent.toFixed(1)}%
           </p>
         </div>
 
@@ -310,7 +319,7 @@ function SystemPanel({ system }: { system: SystemMetrics }) {
         <div className="rounded-xl border border-slate-700/60 bg-slate-800/40 p-3">
           <div className="mb-2 flex items-center justify-between">
             <span className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide text-slate-400">
-              <MemoryStick size={12} /> Memori (RAM)
+              <MemoryStick size={12} /> Memory (RAM)
             </span>
             <span className="font-mono text-[11px] font-bold" style={{ color: memColor }}>
               {mem.usedPercent.toFixed(1)}%
@@ -321,7 +330,7 @@ function SystemPanel({ system }: { system: SystemMetrics }) {
             {formatBytes(mem.used)} / {formatBytes(mem.total)}
           </p>
           <div className="mt-2 grid grid-cols-2 gap-2 font-mono text-[10px] text-slate-400">
-            <span>bebas {formatBytes(mem.available)}</span>
+            <span>free {formatBytes(mem.available)}</span>
             <span className="text-right">
               swap {formatBytes(mem.swapUsed)} / {formatBytes(mem.swapTotal)}
             </span>
@@ -332,14 +341,14 @@ function SystemPanel({ system }: { system: SystemMetrics }) {
         <div className="rounded-xl border border-slate-700/60 bg-slate-800/40 p-3">
           <div className="mb-2 flex items-center justify-between">
             <span className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide text-slate-400">
-              <HardDrive size={12} /> Penyimpanan
+              <HardDrive size={12} /> Storage
             </span>
             <span className="font-mono text-[10px] text-slate-500">
               {system.disks.length} filesystem
             </span>
           </div>
           {system.disks.length === 0 ? (
-            <p className="text-[10px] text-slate-500">Informasi disk tidak tersedia.</p>
+            <p className="text-[10px] text-slate-500">Disk information unavailable.</p>
           ) : (
             <div className="space-y-2.5">
               {system.disks.map(d => (
@@ -352,7 +361,7 @@ function SystemPanel({ system }: { system: SystemMetrics }) {
                     <Meter ratio={d.usedPercent / 100} color={d.usedPercent >= 85 ? '#EF4444' : d.usedPercent >= 60 ? '#F59E0B' : '#10B981'} />
                   </div>
                   <p className="mt-0.5 font-mono text-[10px] text-slate-500" title={d.path}>
-                    {formatBytes(d.used)} terpakai / {formatBytes(d.total)} · {formatBytes(d.free)} bebas
+                    {formatBytes(d.used)} used / {formatBytes(d.total)} · {formatBytes(d.free)} free
                   </p>
                 </div>
               ))}
@@ -360,6 +369,75 @@ function SystemPanel({ system }: { system: SystemMetrics }) {
           )}
         </div>
       </div>
+    </div>
+  )
+}
+
+/** Bukti presentasi: beban endpoint laporan sebelum/sesudah filter-first. */
+function ReportLoadPanel({ paths }: { paths: PathStat[] }) {
+  const report = paths.find(p => p.path === '/reports/trips')
+  const trips = paths.find(p => p.path === '/trips')
+  const requests = report?.count ?? 0
+  const rows = report?.rows ?? 0
+  const errors = report?.errors ?? 0
+  const avgMs = report?.avgMs ?? 0
+
+  return (
+    <div className="rounded-xl border border-cyan-500/30 bg-cyan-500/5 p-4">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <BarChart3 size={14} className="text-cyan-300" />
+          <p className="text-[11px] font-bold uppercase tracking-wide text-cyan-200">Report Load Evidence</p>
+        </div>
+        <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-bold text-emerald-300">
+          Filter-first: ON
+        </span>
+      </div>
+      <p className="mb-3 text-[11px] text-slate-400">
+        The dashboard no longer requests report data on open. It calls the report API only after
+        <strong className="text-slate-200"> Apply</strong>, using the selected date range.
+      </p>
+      <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
+        {[
+          ['Report requests', requests.toLocaleString('en-US'), '#22D3EE'],
+          ['Rows returned', rows.toLocaleString('en-US'), '#A78BFA'],
+          ['Avg report latency', formatMs(avgMs), '#34D399'],
+          ['Report errors', errors.toLocaleString('en-US'), errors ? '#EF4444' : '#64748B'],
+        ].map(([label, value, color]) => (
+          <div key={label} className="rounded-lg border border-slate-700/60 bg-slate-900/40 px-3 py-2">
+            <p className="text-[9px] font-bold uppercase tracking-wide text-slate-500">{label}</p>
+            <p className="mt-1 font-mono text-sm font-black" style={{ color }}>{value}</p>
+          </div>
+        ))}
+      </div>
+      <div className="mt-3 overflow-x-auto rounded-lg border border-slate-700/60">
+        <table className="w-full text-left text-[10px]">
+          <thead className="bg-slate-800/60 uppercase tracking-wide text-slate-500">
+            <tr>
+              <th className="px-3 py-1.5 font-semibold">Endpoint</th>
+              <th className="px-3 py-1.5 font-semibold">Requests</th>
+              <th className="px-3 py-1.5 font-semibold">Rows</th>
+              <th className="px-3 py-1.5 font-semibold">Avg</th>
+              <th className="px-3 py-1.5 font-semibold">Errors</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-slate-800 text-slate-300">
+            {[report, trips].filter(Boolean).map(p => (
+              <tr key={p!.path}>
+                <td className="px-3 py-1.5 font-mono">{p!.path}</td>
+                <td className="px-3 py-1.5 font-mono">{p!.count.toLocaleString('en-US')}</td>
+                <td className="px-3 py-1.5 font-mono">{(p!.rows ?? 0).toLocaleString('en-US')}</td>
+                <td className="px-3 py-1.5 font-mono">{formatMs(p!.avgMs)}</td>
+                <td className="px-3 py-1.5 font-mono" style={{ color: p!.errors ? '#EF4444' : '#64748B' }}>{p!.errors}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="mt-2 text-[10px] text-slate-500">
+        How to verify: open the dashboard Network tab → no <span className="font-mono text-slate-400">/reports/trips</span> request on load;
+        press Apply → one request, limited rows. Rows returned is a proxy for payload size.
+      </p>
     </div>
   )
 }
@@ -410,7 +488,7 @@ export function ServerStatsPanel() {
             <Server size={18} />
           </span>
           <div>
-            <h3 className="text-sm font-bold text-slate-100">Statistik Server Port 3000</h3>
+            <h3 className="text-sm font-bold text-slate-100">Server Statistics · Port 3000</h3>
             <p className="font-mono text-[10px] text-slate-500">{base}/server-stats</p>
           </div>
         </div>
@@ -425,7 +503,7 @@ export function ServerStatsPanel() {
             className="flex items-center gap-1.5 rounded-lg border border-slate-700 px-3 py-1.5 text-[11px] font-semibold text-slate-300 transition-colors hover:bg-slate-800"
           >
             <RefreshCw size={12} className={loading ? 'animate-spin' : ''} />
-            Muat ulang
+Reload
           </button>
         </div>
       </div>
@@ -434,8 +512,8 @@ export function ServerStatsPanel() {
       {!stats && (
         <div className={`rounded-xl border px-4 py-3 text-[12px] ${error ? 'border-red-500/40 bg-red-500/10 text-red-300' : 'border-slate-700 bg-slate-800/40 text-slate-400'}`}>
           {error
-            ? `Server tidak dapat dibaca: ${error}. Cek port 3000 dan URL.`
-            : 'Menghubungi server intranet port 3000…'}
+            ? `Server unreachable: ${error}. Check port 3000 and the URL.`
+            : 'Contacting intranet server on port 3000…'}
         </div>
       )}
 
@@ -443,23 +521,25 @@ export function ServerStatsPanel() {
         <div className="flex flex-1 flex-col gap-4">
           {/* Kartu metrik utama */}
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            <StatCard label="Total Requests" value={m.total.toLocaleString('id-ID')} hint={`${m.ok} sukses · ${m.clientError} 4xx · ${m.serverError} 5xx`} color="#3B82F6" />
+            <StatCard label="Total Requests" value={m.total.toLocaleString('en-US')} hint={`${m.ok} success · ${m.clientError} 4xx · ${m.serverError} 5xx`} color="#3B82F6" />
             <StatCard
               label="Success Rate"
               value={`${m.successRate}%`}
-              hint={`${m.clientError + m.serverError} gagal dari ${m.total} request`}
+              hint={`${m.clientError + m.serverError} failed of ${m.total} requests`}
               color={m.successRate >= 95 ? '#10B981' : m.successRate >= 80 ? '#F59E0B' : '#EF4444'}
             />
-            <StatCard label="Request / Menit" value={String(m.rpsLastMinute)} hint={`${m.requestsLastHour} request dalam 1 jam terakhir`} color="#22D3EE" />
-            <StatCard label="Latensi Rata-rata" value={formatMs(m.avgMs)} hint={`p95 ${formatMs(m.p95Ms)} · maks ${formatMs(m.maxMs)}`} color="#A78BFA" />
+            <StatCard label="Requests / Minute" value={String(m.rpsLastMinute)} hint={`${m.requestsLastHour} requests in the last hour`} color="#22D3EE" />
+            <StatCard label="Average Latency" value={formatMs(m.avgMs)} hint={`p95 ${formatMs(m.p95Ms)} · max ${formatMs(m.maxMs)}`} color="#A78BFA" />
           </div>
+
+          <ReportLoadPanel paths={m.topPaths} />
 
           {/* Bilah sumber daya + uptime */}
           <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
             <div className="rounded-xl border border-slate-700/60 bg-slate-800/40 p-3">
               <div className="mb-2 flex items-center justify-between">
                 <span className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide text-slate-400">
-                  <HardDrive size={12} /> Memori RSS
+                  <HardDrive size={12} /> RSS Memory
                 </span>
                 <span className="font-mono text-[11px] font-bold text-slate-200">{formatBytes(m.memory.rss)}</span>
               </div>
@@ -478,19 +558,19 @@ export function ServerStatsPanel() {
               </div>
               <Meter ratio={Math.min(1, m.uptimeMs / (24 * 3600 * 1000))} color="#10B981" />
               <p className="mt-1.5 text-[10px] text-slate-500">
-                Mulai {new Date(m.startedAt).toLocaleString('id-ID')}
+Started {new Date(m.startedAt).toLocaleString('en-US')}
               </p>
             </div>
 
             <div className="rounded-xl border border-slate-700/60 bg-slate-800/40 p-3">
               <div className="mb-2 flex items-center justify-between">
                 <span className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide text-slate-400">
-                  <Globe size={12} /> Klien Aktif
+                  <Globe size={12} /> Active Clients
                 </span>
                 <span className="font-mono text-[11px] font-bold text-slate-200">{m.uniqueClientsLastHour}</span>
               </div>
               <Meter ratio={Math.min(1, m.uniqueClientsLastHour / 50)} color="#F59E0B" />
-              <p className="mt-1.5 text-[10px] text-slate-500">IP unik dalam 1 jam terakhir</p>
+              <p className="mt-1.5 text-[10px] text-slate-500">Unique IPs in the last hour</p>
             </div>
           </div>
 
@@ -498,7 +578,7 @@ export function ServerStatsPanel() {
           {stats.system && (
             <div className="flex flex-col">
               <p className="mb-2 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide text-slate-400">
-                <Cpu size={12} /> Kondisi Hardware Server
+                <Cpu size={12} /> Server Hardware
               </p>
               <SystemPanel system={stats.system} />
             </div>
@@ -508,7 +588,7 @@ export function ServerStatsPanel() {
           <div className="grid min-h-0 flex-1 grid-cols-1 gap-3 lg:grid-cols-5">
             <div className="flex min-h-0 flex-col lg:col-span-3">
               <p className="mb-2 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide text-slate-400">
-                <Activity size={12} /> Grafik Request per Menit
+                <Activity size={12} /> Requests per Minute
               </p>
               <TrafficChart buckets={m.buckets} />
               <TrafficTable buckets={m.buckets} />
@@ -516,7 +596,7 @@ export function ServerStatsPanel() {
 
             <div className="min-h-0 lg:col-span-2">
               <p className="mb-2 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide text-slate-400">
-                <Database size={12} /> Status Komponen Server
+                <Database size={12} /> Server Component Status
               </p>
               <div className="space-y-2">
                 {stats.components.map(c => (
@@ -539,13 +619,13 @@ export function ServerStatsPanel() {
 
           {/* Rincian error — penyebab langsung turunnya Success Rate */}
           <div className="flex min-h-0 flex-1 flex-col">
-            <p className="mb-2 text-[11px] font-bold uppercase tracking-wide text-slate-400">Penyebab Error (per kode &amp; endpoint)</p>
+            <p className="mb-2 text-[11px] font-bold uppercase tracking-wide text-slate-400">Errors by Status &amp; Endpoint</p>
             {(() => {
               const groups = m.topErrors ?? []
               if (groups.length === 0) {
                 return (
                   <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-2.5 text-[11px] text-emerald-300">
-                    Tidak ada request gagal sejak server dijalankan.
+                    No failed requests since the server started.
                   </div>
                 )
               }
@@ -554,10 +634,10 @@ export function ServerStatsPanel() {
                   <table className="w-full text-left text-[11px]">
                     <thead className="bg-slate-800/60 text-[10px] uppercase tracking-wide text-slate-400">
                       <tr>
-                        <th className="px-3 py-2 font-semibold">Kode</th>
+                        <th className="px-3 py-2 font-semibold">Code</th>
                         <th className="px-3 py-2 font-semibold">Path</th>
-                        <th className="px-3 py-2 font-semibold">Jumlah</th>
-                        <th className="px-3 py-2 font-semibold">Terakhir</th>
+                        <th className="px-3 py-2 font-semibold">Count</th>
+                        <th className="px-3 py-2 font-semibold">Last</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-800">
@@ -576,7 +656,7 @@ export function ServerStatsPanel() {
             })()}
             {(m.recentErrors?.length ?? 0) > 0 && (
               <p className="mt-2 truncate text-[10px] text-slate-500" title={(m.recentErrors ?? []).map(e => `${new Date(e.at).toLocaleTimeString('id-ID')} ${e.method} ${e.path} → ${e.status} (${e.ip ?? '-'})`).join('\n')}>
-                Terakhir: {m.recentErrors?.[0].method} {m.recentErrors?.[0].path} → {m.recentErrors?.[0].status}
+                Last: {m.recentErrors?.[0].method} {m.recentErrors?.[0].path} → {m.recentErrors?.[0].status}
                 {' '}· {m.recentErrors?.[0].ip ?? '-'} · {m.recentErrors?.[0].at ? new Date(m.recentErrors[0].at).toLocaleTimeString('id-ID') : '-'}
               </p>
             )}
@@ -585,16 +665,16 @@ export function ServerStatsPanel() {
           {/* Top endpoint */}
           {m.topPaths.length > 0 && (
             <div className="flex min-h-0 flex-1 flex-col">
-              <p className="mb-2 text-[11px] font-bold uppercase tracking-wide text-slate-400">Endpoint Teramai</p>
+              <p className="mb-2 text-[11px] font-bold uppercase tracking-wide text-slate-400">Busiest Endpoints</p>
               <div className="min-h-0 flex-1 overflow-auto rounded-xl border border-slate-700/60">
                 <table className="w-full text-left text-[11px]">
                   <thead className="bg-slate-800/60 text-[10px] uppercase tracking-wide text-slate-400">
                     <tr>
                       <th className="px-3 py-2 font-semibold">Path</th>
-                      <th className="px-3 py-2 font-semibold">Request</th>
-                      <th className="px-3 py-2 font-semibold">Error</th>
-                      <th className="px-3 py-2 font-semibold">Rata-rata</th>
-                      <th className="px-3 py-2 font-semibold">Terakhir</th>
+                      <th className="px-3 py-2 font-semibold">Requests</th>
+                      <th className="px-3 py-2 font-semibold">Errors</th>
+                      <th className="px-3 py-2 font-semibold">Avg</th>
+                      <th className="px-3 py-2 font-semibold">Last</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-800">
@@ -614,8 +694,8 @@ export function ServerStatsPanel() {
           )}
 
           <p className="text-[10px] text-slate-600">
-            Diperbarui {new Date(stats.generatedAt).toLocaleTimeString('id-ID')}
-            {m.lastRequestAt ? ` · request terakhir ${formatMs(Date.now() - m.lastRequestAt)} yang lalu` : ''}
+            Updated {new Date(stats.generatedAt).toLocaleTimeString('en-US')}
+            {m.lastRequestAt ? ` · last request ${formatMs(Date.now() - m.lastRequestAt)} ago` : ''}
           </p>
           <span className="hidden" aria-hidden="true">{tick}</span>
         </div>
@@ -626,11 +706,11 @@ export function ServerStatsPanel() {
 
 function formatAgo(ms: number): string {
   const s = Math.max(0, Math.round(ms / 1000))
-  if (s < 60) return `${s} dtk lalu`
+  if (s < 60) return `${s}s ago`
   const m = Math.floor(s / 60)
-  if (m < 60) return `${m} mnt lalu`
+  if (m < 60) return `${m}m ago`
   const h = Math.floor(m / 60)
-  return `${h} jam ${m % 60} mnt lalu`
+  return `${h}h ${m % 60}m ago`
 }
 
 function StatCard({

@@ -18,6 +18,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import React, { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { ReportsTab } from './ReportsTab'
+import { fetchTripReports } from '../../../services/trips'
 
 // Data laporan tiruan: satu trip bermuatan dengan 2 unit (1 eksternal + 1 internal).
 const { reportTrips } = vi.hoisted(() => ({
@@ -162,7 +163,6 @@ describe('ReportsTab (render harness)', () => {
     await act(async () => {
       root.render(
         React.createElement(ReportsTab, {
-          onServerTripsChange: () => {},
           showToast: () => {},
           revealed: true,
           onToggleReveal: () => {},
@@ -170,9 +170,46 @@ describe('ReportsTab (render harness)', () => {
         }),
       )
     })
-    // Tick kedua: promise dari fetchTripReports baru selesai di flush pertama.
+    // Filter-first: data baru dimuat setelah tombol Terapkan ditekan.
+    const apply = Array.from(container.querySelectorAll('button'))
+      .find(b => b.textContent === 'Terapkan')
+    expect(apply).toBeTruthy()
+    await act(async () => {
+      apply!.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    })
+    // Beberapa flush untuk promise filter + laporan.
+    await act(async () => {})
     await act(async () => {})
   }
+
+  it('tidak memuat laporan sebelum filter diterapkan', async () => {
+    vi.mocked(fetchTripReports).mockClear()
+    await act(async () => {
+      root.render(
+        React.createElement(ReportsTab, {
+          showToast: () => {},
+          revealed: true,
+          onToggleReveal: () => {},
+          baseUrl: 'https://api.example.test',
+        }),
+      )
+    })
+    await act(async () => {})
+
+    expect(vi.mocked(fetchTripReports)).not.toHaveBeenCalled()
+    expect(container.textContent).toContain('Menunggu filter')
+    expect(container.textContent).toContain('Data trip tidak dimuat otomatis')
+
+    const apply = Array.from(container.querySelectorAll('button'))
+      .find(b => b.textContent === 'Terapkan')
+    await act(async () => {
+      apply!.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    })
+    await act(async () => {})
+    await act(async () => {})
+
+    expect(vi.mocked(fetchTripReports)).toHaveBeenCalledTimes(1)
+  })
 
   it('menampilkan kolom kendaraan pada header tabel', async () => {
     await renderReports()

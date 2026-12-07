@@ -87,7 +87,7 @@ describe('tab Endpoint — pemilih endpoint', () => {
     expect(container.textContent).toContain('Atur batas umur draft trip dan endpoint server yang dipakai dashboard.')
     expect(container.textContent).toContain('Pilih Endpoint')
     expect(container.textContent).toContain('Simpan & Terapkan')
-    expect(container.textContent).not.toContain('Statistik Server Port 3000')
+    expect(container.textContent).not.toContain('Server Statistics · Port 3000')
   })
 })
 
@@ -100,11 +100,11 @@ describe('tab Pengaturan — panel statistik server port 3000', () => {
       await new Promise(r => setTimeout(r, 0))
     })
 
-    expect(container.textContent).toContain('Statistik Server Port 3000')
+    expect(container.textContent).toContain('Server Statistics · Port 3000')
     expect(container.textContent).toContain('http://192.168.1.123:3000/api/server-stats')
     expect(container.textContent).toContain('Total Requests')
     expect(container.textContent).toContain('Success Rate')
-    expect(container.textContent).toContain('Grafik Request per Menit')
+    expect(container.textContent).toContain('Requests per Minute')
   })
 
   it('menampilkan penyebab error per kode dan endpoint', async () => {
@@ -115,7 +115,7 @@ describe('tab Pengaturan — panel statistik server port 3000', () => {
       await new Promise(r => setTimeout(r, 0))
     })
 
-    expect(container.textContent).toContain('Penyebab Error')
+    expect(container.textContent).toContain('Errors by Status')
     expect(container.textContent).toContain('/trips/cancellations&mode=summary')
     expect(container.textContent).toContain('404')
     expect(container.textContent).toContain('3')

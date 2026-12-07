@@ -500,6 +500,7 @@ export async function handleRequest(req: Request): Promise<Response> {
       status: res.status,
       ms: Date.now() - started,
       ip,
+      rows: Number(res.headers.get("x-row-count")) || 0,
     });
   }
   return withCors(req, res);

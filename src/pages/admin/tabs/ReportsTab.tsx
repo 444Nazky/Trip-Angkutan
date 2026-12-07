@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useMemo, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { Camera, ChevronRight, ExternalLink, Eye, EyeOff, Table2, Calendar } from 'lucide-react'
-import { fetchTrips, fetchTripReports, fetchReportFilters, fetchTripCancellations, formatReportDateTime, dayKeyWib, vehicleUnitLabel, reportGolongan, type BackendTrip, type ReportTrip, type ReportFilters, type TripCancellation, type ReportDermagaOption, type ReportRouteOption } from '../../../services/trips'
+import { fetchTripReports, fetchReportFilters, fetchTripCancellations, formatReportDateTime, dayKeyWib, vehicleUnitLabel, reportGolongan, type ReportTrip, type ReportFilters, type TripCancellation, type ReportDermagaOption, type ReportRouteOption } from '../../../services/trips'
 import { CurrencyDisplay } from '../components/CurrencyDisplay'
 import { ReportFilterBar } from '../components/ReportFilterBar'
 import { PhotoViewer, resolvePhotoUrl } from '../components/PhotoViewer'
@@ -29,7 +29,6 @@ function vehiclePhotoCaption(
 }
 
 interface ReportsTabProps {
-  onServerTripsChange: (t: BackendTrip[]) => void
   showToast: (msg: string, type?: 'success' | 'error') => void
   revealed: boolean
   onToggleReveal: () => void
@@ -217,7 +216,47 @@ function buildDateGroups(trips: ReportTrip[]): DateGroup[] {
 
 
 
-export function ReportsTab({ onServerTripsChange, revealed, onToggleReveal, baseUrl = '', onOpenCancellations }: ReportsTabProps) {
+function ReportTableSkeleton({ rows = 6 }: { rows?: number }) {
+  return (
+    <>
+      {Array.from({ length: rows }).map((_, row) => (
+        <tr key={`skeleton-${row}`} className="border-b border-[var(--admin-border-subtle)]">
+          {Array.from({ length: 11 }).map((__, col) => (
+            <td key={col} className="px-3 py-3">
+              <div
+                className={`h-3 animate-pulse rounded bg-[var(--admin-surface-muted)] ${
+                  col === 0 ? 'w-20' : col === 6 ? 'w-24' : col === 10 ? 'w-12' : 'w-16'
+                }`}
+              />
+            </td>
+          ))}
+        </tr>
+      ))}
+    </>
+  )
+}
+
+function StatCardSkeleton() {
+  return (
+    <div className="flex flex-col items-center justify-center rounded-2xl border border-[var(--admin-border)] bg-[var(--admin-surface)] p-5 shadow-[var(--admin-shadow-card)]">
+      <div className="h-3 w-24 animate-pulse rounded bg-[var(--admin-surface-muted)]" />
+      <div className="mt-3 h-7 w-16 animate-pulse rounded bg-[var(--admin-surface-muted)]" />
+      <div className="mt-2 h-2.5 w-28 animate-pulse rounded bg-[var(--admin-surface-muted)]" />
+    </div>
+  )
+}
+
+/** Default filter: 7 hari terakhir (WIB), tetap harus ditekan Terapkan. */
+function defaultReportFilters(): ReportFilters {
+  const end = new Date()
+  const start = new Date(end.getTime() - 6 * 24 * 60 * 60 * 1000)
+  return {
+    startDate: dayKeyWib(start.toISOString()),
+    endDate: dayKeyWib(end.toISOString()),
+  }
+}
+
+export function ReportsTab({ revealed, onToggleReveal, baseUrl = '', onOpenCancellations }: ReportsTabProps) {
   const [reportTrips, setReportTrips] = useState<ReportTrip[]>([])
   const [reportState, setReportState] = useState<'idle' | 'loading' | 'ready' | 'offline'>('idle')
   const [reportError, setReportError] = useState<string | null>(null)
@@ -248,10 +287,11 @@ export function ReportsTab({ onServerTripsChange, revealed, onToggleReveal, base
     setDateOpenOverrides({})
     setGolOpenOverrides({})
   }
-  const [reportFilters, setReportFilters] = useState<ReportFilters>({})
-  // Filter yang sedang disusun. Data baru dimuat setelah tombol Terapkan,
-  // bukan setiap kali dropdown berubah.
-  const [pendingFilters, setPendingFilters] = useState<ReportFilters>({})
+  // Dashboard TIDAK memuat laporan sebelum filter diterapkan. Default tanggal
+  // 7 hari terakhir supaya sekali klik Terapkan langsung mendapat data ringan.
+  const [reportFilters, setReportFilters] = useState<ReportFilters>(() => defaultReportFilters())
+  const [pendingFilters, setPendingFilters] = useState<ReportFilters>(() => defaultReportFilters())
+  const [hasApplied, setHasApplied] = useState(false)
   const [filterOptions, setFilterOptions] = useState<{ golongan: string[]; vehicleTypes: string[]; dermagas: ReportDermagaOption[]; routes: ReportRouteOption[] }>({ golongan: [], vehicleTypes: [], dermagas: [], routes: [] })
   const [viewingPhotos, setViewingPhotos] = useState<{ id: string; url: string; caption?: string }[] | null>(null)
 
@@ -274,7 +314,9 @@ export function ReportsTab({ onServerTripsChange, revealed, onToggleReveal, base
       .catch(() => null)
   }, [cancelFilters])
 
-  useEffect(() => { loadCancellations() }, [loadCancellations])
+  useEffect(() => {
+    if (hasApplied) loadCancellations()
+  }, [hasApplied, loadCancellations])
 
   /**
    * Muat laporan dari server.
@@ -328,52 +370,49 @@ export function ReportsTab({ onServerTripsChange, revealed, onToggleReveal, base
   // Pemulihan otomatis: begitu sesi backend siap (event dari auth), muat ulang
   // laporan yang sebelumnya offline tanpa perlu interaksi pengguna.
   useEffect(() => {
+    if (!hasApplied) return
     const onReady = () => { void loadReports() }
     window.addEventListener(SESSION_READY_EVENT, onReady)
     return () => window.removeEventListener(SESSION_READY_EVENT, onReady)
-  }, [loadReports])
+  }, [hasApplied, loadReports])
 
-  // Auto-refresh berkala: trip baru dari mobile harus langsung terlihat di
-  // dashboard tanpa perlu menekan tombol Refresh. Hanya jalan saat tab terlihat
-  // supaya tidak membebani server.
+  // Auto-refresh hanya setelah filter diterapkan. Interval 5 menit supaya
+  // dashboard yang dibiarkan terbuka tidak terus-menerus menarik laporan.
   useEffect(() => {
+    if (!hasApplied) return
     const timer = window.setInterval(() => {
       if (typeof document !== 'undefined' && document.visibilityState !== 'visible') return
       void loadReports(undefined, { silent: true })
       loadCancellations()
-    }, 30_000)
+    }, 300_000)
     return () => window.clearInterval(timer)
-  }, [loadReports, loadCancellations])
+  }, [hasApplied, loadReports, loadCancellations])
 
+  // Muat opsi filter saja. Data trip TIDAK diambil sampai Terapkan ditekan.
   useEffect(() => {
-    if (reportState === 'idle') {
-      Promise.all([fetchReportFilters(), fetchTrips()]).then(([opts, trips]) => {
-        if (opts) setFilterOptions({
-          golongan: opts.golongan ?? [],
-          vehicleTypes: opts.vehicleTypes ?? [],
-          dermagas: opts.dermagas ?? [],
-          routes: opts.routes ?? [],
-        })
-        if (trips) onServerTripsChange(trips)
+    if (reportState !== 'idle') return
+    fetchReportFilters().then(opts => {
+      if (opts) setFilterOptions({
+        golongan: opts.golongan ?? [],
+        vehicleTypes: opts.vehicleTypes ?? [],
+        dermagas: opts.dermagas ?? [],
+        routes: opts.routes ?? [],
       })
-      void loadReports()
+    })
 
-      fetchGeofenceRules().then(rules => { if (rules) setGeoRules(rules) }).catch(() => null)
-      fetchVehicleTypes()
-        .then(rows => {
-          const names = (rows ?? getStoredVehicleTypes())
-            .filter(t => t.isActive !== false)
-            .slice()
-            .sort((a, b) => (a.sortOrder - b.sortOrder) || a.name.localeCompare(b.name))
-            .map(t => t.name)
-            .filter(Boolean)
-          if (names.length > 0) setVehicleTypeNames(names)
-        })
-        .catch(() => null)
-    }
-    // Semua kerja di dalam blok ini dijaga `reportState === 'idle'`, sehingga
-    // penambahan dependency tidak memicu fetch ulang saat filter berubah.
-  }, [reportState, loadReports, onServerTripsChange])
+    fetchGeofenceRules().then(rules => { if (rules) setGeoRules(rules) }).catch(() => null)
+    fetchVehicleTypes()
+      .then(rows => {
+        const names = (rows ?? getStoredVehicleTypes())
+          .filter(t => t.isActive !== false)
+          .slice()
+          .sort((a, b) => (a.sortOrder - b.sortOrder) || a.name.localeCompare(b.name))
+          .map(t => t.name)
+          .filter(Boolean)
+        if (names.length > 0) setVehicleTypeNames(names)
+      })
+      .catch(() => null)
+  }, [reportState])
 
   // Jenis kendaraan: ambil dari master vehicle_types (semua pilihan sah),
   // bukan dari trip yang sudah terkirim. Fallback ke opsi server bila master
@@ -467,6 +506,12 @@ export function ReportsTab({ onServerTripsChange, revealed, onToggleReveal, base
     )
   }
 
+  const applyFilters = () => {
+    setHasApplied(true)
+    setReportFilters(pendingFilters)
+    void loadReports(pendingFilters)
+  }
+
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
@@ -478,14 +523,14 @@ export function ReportsTab({ onServerTripsChange, revealed, onToggleReveal, base
             reportState === 'ready' ? 'text-[var(--admin-text-muted)]' : reportState === 'offline' ? 'text-[var(--admin-warning-text)] border-[var(--admin-warning-border)]' : 'text-[var(--admin-text-faint)]'
           }`}>
             <span className={`w-1.5 h-1.5 rounded-full ${reportState === 'ready' ? 'bg-[var(--admin-success)]' : reportState === 'offline' ? 'bg-[var(--admin-warning)]' : 'bg-[var(--admin-neutral)] animate-pulse'}`} />
-            {reportState === 'ready' ? 'Tersambung' : reportState === 'offline' ? 'Gagal memuat' : 'Memuat...'}
+            {!hasApplied ? 'Menunggu filter' : reportState === 'ready' ? 'Tersambung' : reportState === 'offline' ? 'Gagal memuat' : 'Memuat...'}
           </span>
           {reportState === 'offline' && reportError && (
             <span className="text-[11px] font-semibold text-[var(--admin-danger-text)] max-w-[280px] truncate" title={reportError}>
               {reportError}
             </span>
           )}
-          <button onClick={() => void loadReports()} disabled={reportState === 'loading'}
+          <button onClick={() => void loadReports()} disabled={!hasApplied || reportState === 'loading'}
             className="border border-[var(--admin-border)] text-[var(--admin-text-soft)] px-3.5 py-2 rounded-lg font-semibold text-sm hover:bg-[var(--admin-surface-hover)] disabled:opacity-50">
             Refresh
           </button>
@@ -508,11 +553,21 @@ export function ReportsTab({ onServerTripsChange, revealed, onToggleReveal, base
         options={filterOptions}
         jenisOptions={jenisOptions}
         onChange={patch => setPendingFilters(prev => ({ ...prev, ...patch }))}
-        onApply={() => { setReportFilters(pendingFilters); void loadReports(pendingFilters) }}
-        applying={reportState === 'loading'}
+        onApply={applyFilters}
+        applying={hasApplied && reportState === 'loading'}
       />
 
-      {reportState === 'ready' && (
+      {!hasApplied && (
+        <div className="flex items-start gap-2 rounded-2xl border border-[var(--admin-border)] bg-[var(--admin-surface)] px-4 py-3 text-[12px] text-[var(--admin-text-muted)]">
+          <Calendar size={15} className="mt-0.5 shrink-0 text-[var(--admin-accent)]" />
+          <span>
+            Data trip tidak dimuat otomatis agar dashboard ringan. Filter tanggal sudah
+            diisi 7 hari terakhir — tekan <strong className="text-[var(--admin-text)]">Terapkan</strong> untuk memuat laporan.
+          </span>
+        </div>
+      )}
+
+      {hasApplied && reportState === 'ready' ? (
         <div className="grid grid-cols-2 xl:grid-cols-4 gap-4">
           <div className="bg-[var(--admin-surface)] rounded-2xl p-5 border border-[var(--admin-border)] shadow-[var(--admin-shadow-card)] text-center flex flex-col items-center justify-center">
             <p className="text-[var(--admin-text-faint)] text-[11px] font-semibold uppercase">Total Trip</p>
@@ -548,9 +603,16 @@ export function ReportsTab({ onServerTripsChange, revealed, onToggleReveal, base
             </p>
           </div>
         </div>
+      ) : (
+        <div className="grid grid-cols-2 xl:grid-cols-4 gap-4">
+          <StatCardSkeleton />
+          <StatCardSkeleton />
+          <StatCardSkeleton />
+          <StatCardSkeleton />
+        </div>
       )}
 
-      {reportTruncated && (
+      {hasApplied && reportTruncated && (
         <p className="rounded-xl border border-[var(--admin-warning-border)] bg-[var(--admin-warning-soft)] px-4 py-2 text-[11px] font-semibold text-[var(--admin-warning-text)]">
           1000 trip terbaru saja. Persempit rentang tanggal agar angka akurat.
         </p>
@@ -645,7 +707,9 @@ export function ReportsTab({ onServerTripsChange, revealed, onToggleReveal, base
             </tr>
           </thead>
           <tbody>
-            {reportState === 'offline' ? (
+            {!hasApplied || reportState === 'loading' ? (
+              <ReportTableSkeleton rows={6} />
+            ) : reportState === 'offline' ? (
               <tr>
                 <td colSpan={11} className="p-8 text-center">
                   <p className="text-[var(--admin-text-muted)] font-semibold">Laporan tidak bisa dimuat</p>
@@ -658,8 +722,6 @@ export function ReportsTab({ onServerTripsChange, revealed, onToggleReveal, base
                   </button>
                 </td>
               </tr>
-            ) : reportState !== 'ready' ? (
-              <tr><td colSpan={11} className="p-8 text-center text-[var(--admin-text-faint)] animate-pulse">Memuat...</td></tr>
             ) : reportTrips.length === 0 ? (
               <tr><td colSpan={11} className="p-8 text-center text-[var(--admin-text-faint)]">Belum ada trip</td></tr>
             ) : (

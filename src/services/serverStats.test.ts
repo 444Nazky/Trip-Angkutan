@@ -65,6 +65,6 @@ describe('panel statistik server intranet', () => {
     expect(formatBytes(0)).toBe('0 MB')
     expect(formatMs(250)).toBe('250 ms')
     expect(formatMs(1500)).toBe('1.5 s')
-    expect(formatUptime(3_600_000)).toContain('jam')
+    expect(formatUptime(3_600_000)).toContain('1h')
   })
 })

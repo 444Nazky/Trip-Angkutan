@@ -42,6 +42,8 @@ export interface PathStat {
   errors: number
   avgMs: number
   lastMs: number
+  /** Total baris response (opsional untuk server versi lama). */
+  rows?: number
 }
 
 /** Kegagalan dikelompokkan per kode HTTP + path. */
@@ -237,7 +239,7 @@ export function formatUptime(ms: number): string {
   const h = Math.floor(s / 3600)
   const m = Math.floor((s % 3600) / 60)
   const sec = s % 60
-  if (h > 0) return `${h} jam ${m} menit`
-  if (m > 0) return `${m} menit ${sec} detik`
-  return `${sec} detik`
+  if (h > 0) return `${h}h ${m}m`
+  if (m > 0) return `${m}m ${sec}s`
+  return `${sec}s`
 }

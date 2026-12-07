@@ -1,11 +1,9 @@
 import { useState, useEffect } from 'react'
 import { Table2, Hash, Users, BarChart2, Settings, LogOut, MapPin, Landmark, Menu, X, ArchiveRestore } from 'lucide-react'
-import { fetchTrips } from '../../services/trips'
 import { ensureAdminSession } from '../../services/auth'
 import { api } from '../../services/api'
 import type { AdminTab } from './components/types'
 import type { BackendOfficerRow } from './components/types'
-import type { BackendTrip } from '../../services/trips'
 import type { PlateRecord } from '../../services/plates'
 import type { Officer } from './components/types'
 import { loadTheme, applyTheme } from '../../services/theme'
@@ -22,6 +20,7 @@ import { mergeBackendOfficers } from './components/officerMerge'
 import { ReportsTab } from './tabs/ReportsTab'
 import { CancellationsTab } from './tabs/CancellationsTab'
 import { SettingsTab } from './tabs/SettingsTab'
+import { ServerStatsPanel } from './components/ServerStatsPanel'
 import { EndpointTab } from './tabs/EndpointTab'
 import { RestoreMobileTab } from './tabs/RestoreMobileTab'
 
@@ -34,7 +33,6 @@ export default function AdminDashboard({ onLogout }: { onLogout: () => void }) {
   const [tab, setTab] = useState<AdminTab>('reports')
   const [serverState, setServerState] = useState<'connecting' | 'online' | 'offline' | 'auth'>('connecting')
   const [serverError, setServerError] = useState<string | null>(null)
-  const [, setServerTrips] = useState<BackendTrip[]>([])
   const [plates, setPlates] = useState<PlateRecord[]>([])
   // Sidebar jadi drawer di layar kecil: tertutup default, dibuka lewat tombol menu.
   const [navOpen, setNavOpen] = useState(false)
@@ -82,10 +80,6 @@ export default function AdminDashboard({ onLogout }: { onLogout: () => void }) {
       }
       setServerError(null)
 
-      const tri = await fetchTrips()
-      if (!alive) return
-      if (tri !== null) setServerTrips(tri)
-
       const offs = await api.getOk<BackendOfficerRow[]>('/officers')
       if (alive && offs) setOfficers(prev => mergeBackendOfficers(offs, prev))
 
@@ -118,7 +112,7 @@ export default function AdminDashboard({ onLogout }: { onLogout: () => void }) {
             {serverState === 'auth' ? 'Login admin gagal' : 'Tidak bisa terhubung ke server'}: {serverError}
           </div>
         )}
-        <SettingsTab />
+        <ServerStatsPanel />
       </div>
     )
   }
@@ -231,7 +225,6 @@ export default function AdminDashboard({ onLogout }: { onLogout: () => void }) {
           )}
           {tab === 'reports' && (
             <ReportsTab
-              onServerTripsChange={setServerTrips}
               showToast={showToast}
               revealed={revealed}
               onToggleReveal={() => setRevealed(r => !r)}

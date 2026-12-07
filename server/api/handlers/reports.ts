@@ -420,7 +420,11 @@ export async function tripsReport(req: Request, url: URL): Promise<Response> {
       );
     }
 
-    return json(result);
+    const response = json(result);
+    // Bukti beban payload untuk panel statistik server (tanpa mengirim ulang
+    // seluruh JSON hanya untuk menghitung ukuran).
+    response.headers.set("X-Row-Count", String(result.length));
+    return response;
   } catch (error) {
     console.error("Report error:", error);
     return json({ error: "Failed to fetch report" }, 500);
