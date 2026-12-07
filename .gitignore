@@ -102,3 +102,7 @@ server/api/.env.secrets
 
 # Ubin peta offline hasil `npm run download-maps` (binary, dibuat ulang)
 /public/assets/maps/**/*.png
+
+# Backup data trip dari cleardata.sh (jangan pernah di-commit)
+/backup/
+/data/storage/backup/

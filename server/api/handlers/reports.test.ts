@@ -85,7 +85,7 @@ Deno.test("laporan trip membaca semua halaman dan memecah id kendaraan <= 100", 
   const fake = startFakePostgrest("ok");
   try {
     Deno.env.set("POSTGREST_URL", fake.url);
-    const req = authedRequest("/api/reports/trips");
+    const req = authedRequest("/api/reports/trips?startDate=2026-01-01&endDate=2026-12-31");
     const res = await tripsReport(req, new URL(req.url));
 
     assertEquals(res.status, 200);

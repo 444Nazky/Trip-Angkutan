@@ -8,6 +8,10 @@
 #      sudo ./cleardata.sh --force         # hapus permanen (minta konfirmasi)
 #      sudo ./cleardata.sh --force --yes   # hapus permanen tanpa konfirmasi
 #
+#  Sebelum menghapus, script WAJIB membuat backup ZIP di folder `backup/`
+#  (data trip JSON + seluruh foto), seperti ekspor data di aplikasi mobile.
+#  Kalau backup gagal, penghapusan dibatalkan.
+#
 #  Yang dihapus:
 #    - semua baris `trips` (+ `vehicles` & `trip_vehicles` lewat CASCADE)
 #    - `vehicles` yatim (trip_id NULL, sisa unggahan yang gagal)
@@ -31,6 +35,8 @@
 
 set -uo pipefail
 
+BASE="$(cd "$(dirname "$0")" && pwd)"
+BACKUP_DIR="${BACKUP_DIR:-$BASE/backup}"
 HOST="${HOST:-192.168.1.123}"
 DB_CTR="${DB_CTR:-trip-db}"
 API_CTR="${API_CTR:-trip-api}"
@@ -174,6 +180,51 @@ if [ "$ASSUME_YES" -ne 1 ]; then
     fi
 fi
 
+# ── Backup ───────────────────────────────────────────────────────────────────
+
+BACKUP_NAME="trip-backup-$(date +%Y%m%d-%H%M%S).zip"
+echo ""
+echo "== Membuat backup =="
+mkdir -p "$BACKUP_DIR" || {
+    echo "[X] Tidak bisa membuat folder backup: $BACKUP_DIR"
+    exit 1
+}
+
+run_backup() {
+    if [ "$MODE" = "local" ]; then
+        docker exec "$API_CTR" deno run \
+            --allow-env --allow-net --allow-read --allow-write \
+            --node-modules-dir=none /srv/api/scripts/backup_trips.ts "$BACKUP_NAME"
+    else
+        "${SSH[@]}" "$HOST" \
+            "docker exec $API_CTR deno run --allow-env --allow-net --allow-read --allow-write --node-modules-dir=none /srv/api/scripts/backup_trips.ts '$BACKUP_NAME'"
+    fi
+}
+
+if ! run_backup; then
+    echo "[X] Backup gagal. Data TIDAK dihapus."
+    exit 1
+fi
+
+if [ "$MODE" = "local" ]; then
+    docker exec "$API_CTR" cat "/data/storage/backup/$BACKUP_NAME" > "$BACKUP_DIR/$BACKUP_NAME"
+else
+    "${SSH[@]}" "$HOST" "docker exec $API_CTR cat '/data/storage/backup/$BACKUP_NAME'" > "$BACKUP_DIR/$BACKUP_NAME"
+fi
+
+if [ ! -s "$BACKUP_DIR/$BACKUP_NAME" ]; then
+    echo "[X] File backup kosong: $BACKUP_DIR/$BACKUP_NAME"
+    echo "    Data TIDAK dihapus."
+    rm -f "$BACKUP_DIR/$BACKUP_NAME"
+    exit 1
+fi
+
+if [ -n "${SUDO_UID:-}" ] && [ -n "${SUDO_GID:-}" ]; then
+    chown "$SUDO_UID:$SUDO_GID" "$BACKUP_DIR/$BACKUP_NAME" 2>/dev/null || true
+fi
+
+echo "    Backup: $BACKUP_DIR/$BACKUP_NAME"
+
 # ── Hapus ────────────────────────────────────────────────────────────────────
 
 echo "== Menghapus baris database =="
@@ -205,5 +256,6 @@ echo -n 'trip-photos='
 storage_ 'ls -1 /data/storage/trip-photos 2>/dev/null | wc -l'
 
 echo ""
-echo "Selesai. Muat ulang halaman Laporan Trip di admin dashboard."
+echo "Selesai. Backup tersimpan di: $BACKUP_DIR/$BACKUP_NAME"
+echo "Muat ulang halaman Laporan Trip di admin dashboard."
 echo "Dokumen pembatalan (tab Pembatalan) juga sudah dikosongkan."

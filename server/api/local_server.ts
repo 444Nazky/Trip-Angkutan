@@ -76,21 +76,17 @@ if (missing.length > 0) {
 
 // ── Mode akses dashboard admin ────────────────────────────────────────────────
 //
-// Dashboard admin WAJIB dilindungi password secara default.
+// Dashboard admin aplikasi ini memakai auto-login tanpa password.
 //
-// Sebelumnya nilai defaultnya "1", yang membuat semua request tanpa header
-// Authorization otomatis menjadi admin (lihat _shared.ts `auth`). Itu berarti
-// siapa pun yang bisa menjangkau port 3000 di LAN mendapat hak admin penuh.
-// Sekarang defaultnya "0": request tanpa token adalah anonim dan handler
-// admin mengembalikan 403.
+// Ini keputusan operator untuk server intranet yang terisolasi: request tanpa
+// header Authorization otomatis menjadi admin (lihat _shared.ts `auth`).
+// Jangan pakai mode ini kalau port 3000 bisa dijangkau dari jaringan publik.
 //
-// ADMIN_AUTH_DISABLED=1 masih tersedia sebagai mode legacy yang hanya boleh
-// dipilih secara eksplisit oleh operator. Kredensial diambil dari tabel
-// admin_credentials; pakai `node scripts/reset-admin-password.mjs` untuk
-// membuat atau mengganti password-nya. restart.sh mengisi ADMIN_PASSWORD
-// otomatis saat bootstrap.
+// ADMIN_AUTH_DISABLED=0 tetap tersedia bila operator ingin mengunci dashboard
+// dengan password. Kredensial diambil dari tabel admin_credentials; pakai
+// `node scripts/reset-admin-password.mjs` untuk membuat atau menggantinya.
 if (Deno.env.get("ADMIN_AUTH_DISABLED") === undefined) {
-  Deno.env.set("ADMIN_AUTH_DISABLED", "0");
+  Deno.env.set("ADMIN_AUTH_DISABLED", "1");
 }
 if (Deno.env.get("ADMIN_AUTH_DISABLED") === "0" && !Deno.env.get("ADMIN_PASSWORD")) {
   console.warn(

@@ -18,6 +18,7 @@
  * Warna memakai variabel tema admin dengan fallback slate, jadi tampilan tetap
  * benar di dashboard (bertema) maupun di halaman laporan penuh (tema terang).
  */
+import { useState } from 'react'
 import {
   dayKeyWib,
   OPERATIONAL_CATEGORIES,
@@ -25,6 +26,7 @@ import {
   type ReportFilters,
   type ReportRouteOption,
 } from '../../../services/trips'
+import { hasCompleteDateRange } from '../../../services/reportFilters'
 
 interface ReportFilterBarProps {
   /** Draft filter yang sedang diedit (belum tentu sudah diterapkan). */
@@ -39,6 +41,8 @@ interface ReportFilterBarProps {
   onApply: () => void
   /** Kembalikan filter ke default dashboard (opsional). */
   onReset?: () => void
+  /** Wajibkan kedua tanggal sebelum laporan diterapkan. */
+  requireDateRange?: boolean
   /** Nonaktifkan tombol saat data sedang dimuat. */
   applying?: boolean
 }
@@ -60,8 +64,10 @@ export function ReportFilterBar({
   onChange,
   onApply,
   onReset,
+  requireDateRange = false,
   applying = false,
 }: ReportFilterBarProps) {
+  const [dateError, setDateError] = useState('')
   const dermagaOptions = options.dermagas ?? []
   const allRoutes = options.routes ?? []
   // Rute mengikuti dermaga yang sedang dipilih di draft filter.
@@ -184,15 +190,32 @@ export function ReportFilterBar({
       {onReset && (
         <button
           type="button"
-          onClick={onReset}
+          onClick={() => { setDateError(''); onReset?.() }}
           className="rounded-xl border border-[var(--admin-border)] px-4 py-2.5 text-sm font-bold text-[var(--admin-text-muted)] hover:bg-[var(--admin-surface-hover)]"
         >
           Reset
         </button>
       )}
-      <button onClick={onApply} disabled={applying} className={BTN_APPLY}>
+      <button
+        type="button"
+        onClick={() => {
+          if (requireDateRange && !hasCompleteDateRange(value)) {
+            setDateError('Isi tanggal mulai dan tanggal akhir terlebih dahulu.')
+            return
+          }
+          setDateError('')
+          onApply()
+        }}
+        disabled={applying}
+        className={BTN_APPLY}
+      >
         Terapkan
       </button>
+      {dateError && (
+        <p className="basis-full text-[11px] font-semibold text-[var(--admin-danger-text)]">
+          {dateError}
+        </p>
+      )}
     </div>
   )
 }

@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback, useMemo, type ReactNode } from 'react
 import { createPortal } from 'react-dom'
 import { Camera, ChevronRight, ExternalLink, Eye, EyeOff, Table2, Calendar } from 'lucide-react'
 import { fetchTripReports, fetchReportFilters, fetchTripCancellations, formatReportDateTime, dayKeyWib, vehicleUnitLabel, reportGolongan, type ReportTrip, type ReportFilters, type TripCancellation, type ReportDermagaOption, type ReportRouteOption } from '../../../services/trips'
+import { defaultReportFilters, hasCompleteDateRange } from '../../../services/reportFilters'
 import { CurrencyDisplay } from '../components/CurrencyDisplay'
 import { ReportFilterBar } from '../components/ReportFilterBar'
 import { PhotoViewer, resolvePhotoUrl } from '../components/PhotoViewer'
@@ -275,16 +276,6 @@ function StatCardSkeleton() {
   )
 }
 
-/** Default dashboard: 15 hari terakhir (WIB). */
-function defaultReportFilters(): ReportFilters {
-  const end = new Date()
-  const start = new Date(end.getTime() - 14 * 24 * 60 * 60 * 1000)
-  return {
-    startDate: dayKeyWib(start.toISOString()),
-    endDate: dayKeyWib(end.toISOString()),
-  }
-}
-
 export function ReportsTab({ showToast, revealed, onToggleReveal, baseUrl = '', onOpenCancellations }: ReportsTabProps) {
   const [reportTrips, setReportTrips] = useState<ReportTrip[]>([])
   const [reportState, setReportState] = useState<'idle' | 'loading' | 'ready' | 'offline'>('idle')
@@ -552,7 +543,7 @@ export function ReportsTab({ showToast, revealed, onToggleReveal, baseUrl = '', 
   const applyFilters = () => {
     // Jangan izinkan laporan tanpa rentang tanggal: itu akan menarik semua
     // trip dan mengembalikan beban yang sedang kita hilangkan.
-    if (!pendingFilters.startDate || !pendingFilters.endDate) {
+    if (!hasCompleteDateRange(pendingFilters)) {
       showToast('Isi rentang tanggal terlebih dahulu agar laporan tidak menarik semua trip.', 'error')
       return
     }
@@ -619,6 +610,7 @@ export function ReportsTab({ showToast, revealed, onToggleReveal, baseUrl = '', 
         onChange={patch => setPendingFilters(prev => ({ ...prev, ...patch }))}
         onApply={applyFilters}
         onReset={resetFilters}
+        requireDateRange
         applying={hasApplied && reportState === 'loading'}
       />
 

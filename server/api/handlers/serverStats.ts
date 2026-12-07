@@ -71,16 +71,29 @@ async function checkDatabase(): Promise<Component> {
   }
 }
 
+// Panel statistik di-poll tiap 5 detik. Hitung ulang maksimal sekali per
+// menit supaya folder dengan puluhan ribu foto tidak dipindai terus-menerus.
+let storageCountCache: { at: number; count: number } | null = null;
+
+async function countStorageFiles(dir: string): Promise<number> {
+  if (storageCountCache && Date.now() - storageCountCache.at < 60_000) {
+    return storageCountCache.count;
+  }
+  let files = 0;
+  for await (const entry of Deno.readDir(dir)) {
+    if (entry.isDirectory) {
+      for await (const _ of Deno.readDir(`${dir}/${entry.name}`)) files++;
+    }
+  }
+  storageCountCache = { at: Date.now(), count: files };
+  return files;
+}
+
 async function checkStorage(): Promise<Component> {
   const started = Date.now();
   const dir = Deno.env.get("STORAGE_DIR") || "/data/storage";
   try {
-    let files = 0;
-    for await (const entry of Deno.readDir(dir)) {
-      if (entry.isDirectory) {
-        for await (const _ of Deno.readDir(`${dir}/${entry.name}`)) files++;
-      }
-    }
+    const files = await countStorageFiles(dir);
     return {
       id: "storage",
       label: "File Storage",

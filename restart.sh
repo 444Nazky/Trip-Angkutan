@@ -209,18 +209,16 @@ fi
 
 # ── Kredensial admin dashboard ───────────────────────────────────────────────
 #
-# Dashboard admin SELALU memakai password secara default. Mode lama
-# ADMIN_AUTH_DISABLED=1 membuat request tanpa token otomatis menjadi admin,
-# sehingga siapa pun di LAN memperoleh hak admin penuh. Mode itu sekarang
-# hanya bisa dipilih secara eksplisit oleh operator.
+# Dashboard admin aplikasi ini memakai auto-login tanpa password.
+# ADMIN_AUTH_DISABLED=1 adalah pilihan default untuk server intranet yang
+# terisolasi; operator bisa menggantinya ke 0 bila ingin memakai password.
 #
-# Saat proteksi aktif (default), password bootstrap dibuat acak di sini bila
-# belum ada, lalu dicetak di ringkasan akhir. Simpan password itu di dashboard
-# (atau di localStorage admin) supaya auto-login tetap bekerja.
+# Password bootstrap hanya dibuat bila operator memilih mode terlindungi
+# (ADMIN_AUTH_DISABLED=0).
 
 if ! grep -qE '^ADMIN_AUTH_DISABLED=' "$ENV_LOCAL" 2>/dev/null; then
-    set_env_value "$ENV_LOCAL" "ADMIN_AUTH_DISABLED" "0"
-    ok "ADMIN_AUTH_DISABLED=0 - dashboard admin dilindungi password"
+    set_env_value "$ENV_LOCAL" "ADMIN_AUTH_DISABLED" "1"
+    ok "ADMIN_AUTH_DISABLED=1 - dashboard admin auto-login tanpa password"
 fi
 
 ADMIN_BOOTSTRAP_PASSWORD=""

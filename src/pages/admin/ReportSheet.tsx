@@ -21,6 +21,7 @@ import { downloadXlsx } from '../../services/xlsx'
 import { environment } from '../../environments/environment'
 import { resolvePhotoUrl } from './components/PhotoViewer'
 import { ReportFilterBar } from './components/ReportFilterBar'
+import { defaultReportFilters } from '../../services/reportFilters'
 import { fetchGeofenceRules, type GeofenceRule } from '../../services/geofences'
 import { locationDistanceText, nearestGeofence } from '../../services/locationDistance'
 
@@ -190,9 +191,9 @@ type DateGroup = {
 
 export default function ReportSheet() {
   const [rows, setRows] = useState<ReportTrip[]>([])
-  const [filters, setFilters] = useState<ReportFilters>({})
+  const [filters, setFilters] = useState<ReportFilters>(() => defaultReportFilters())
   /** Draft di bar filter: baru berlaku setelah tombol Terapkan ditekan. */
-  const [draftFilters, setDraftFilters] = useState<ReportFilters>({})
+  const [draftFilters, setDraftFilters] = useState<ReportFilters>(() => defaultReportFilters())
   const [options, setOptions] = useState<ReportFilterOptions>({ golongan: [], vehicleTypes: [] })
 
   const [geoRules, setGeoRules] = useState<GeofenceRule[]>([])
@@ -458,6 +459,7 @@ export default function ReportSheet() {
             options={options}
             onChange={patch => setDraftFilters(prev => ({ ...prev, ...patch }))}
             onApply={() => setFilters(draftFilters)}
+            requireDateRange
             applying={state === 'loading'}
           />
         </div>

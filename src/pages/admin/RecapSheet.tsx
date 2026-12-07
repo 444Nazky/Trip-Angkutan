@@ -12,6 +12,7 @@ import { fetchVehicleTypes, getStoredVehicleTypes } from '../../services/vehicle
 import { buildRecap } from '../../services/recap'
 import { downloadXlsx } from '../../services/xlsx'
 import { ReportFilterBar } from './components/ReportFilterBar'
+import { defaultReportFilters } from '../../services/reportFilters'
 
 /** Nominal kolom pendapatan: 20000 -> 20.000 (pemisah ribuan Indonesia). */
 const formatRevenue = (amount: number) => Number(amount || 0).toLocaleString('id-ID')
@@ -22,8 +23,8 @@ export default function RecapSheet() {
   const [rows, setRows] = useState<ReportTrip[]>([])
   // Filter yang sudah diterapkan + draft di bar filter (baru berlaku setelah
   // tombol Terapkan ditekan), persis seperti tab Laporan Trip.
-  const [filters, setFilters] = useState<ReportFilters>({})
-  const [draftFilters, setDraftFilters] = useState<ReportFilters>({})
+  const [filters, setFilters] = useState<ReportFilters>(() => defaultReportFilters())
+  const [draftFilters, setDraftFilters] = useState<ReportFilters>(() => defaultReportFilters())
   const [options, setOptions] = useState<ReportFilterOptions>({ golongan: [], vehicleTypes: [] })
   const [vehicleTypes, setVehicleTypes] = useState<string[]>([])
   const [state, setState] = useState<LoadState>('loading')
@@ -140,6 +141,7 @@ export default function RecapSheet() {
             jenisOptions={vehicleTypes}
             onChange={patch => setDraftFilters(prev => ({ ...prev, ...patch }))}
             onApply={() => setFilters(draftFilters)}
+            requireDateRange
             applying={state === 'loading'}
           />
         </section>

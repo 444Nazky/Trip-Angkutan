@@ -216,6 +216,11 @@ export async function tripsReport(req: Request, url: URL): Promise<Response> {
     const ctx = await requireAdmin(req);
     if (!ctx) return json({ error: "Admin access required" }, 403);
     const range = dateRange(url);
+    // Tanpa kedua tanggal, query akan menyapu seluruh riwayat trip. Tolak
+    // lebih awal supaya satu tab laporan tidak bisa membebani server.
+    if (!range.start || !range.end) {
+      return json({ error: "Rentang tanggal (startDate dan endDate) wajib diisi" }, 400);
+    }
     const regionId = url.searchParams.get("regionId");
     const dermagaId = url.searchParams.get("dermagaId");
     const routeId = url.searchParams.get("routeId");

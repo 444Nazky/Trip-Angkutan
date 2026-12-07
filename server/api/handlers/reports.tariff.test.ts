@@ -113,8 +113,10 @@ const { signToken } = await import("../_shared.ts");
 const { tripsReport } = await import("./reports.ts");
 const token = await signToken({ officerId: REGION_ID, role: "admin", username: "admin" });
 
+const REPORT_URL = "http://127.0.0.1:3000/api/reports/trips?startDate=2026-01-01&endDate=2026-12-31";
+
 function report(): Request {
-  return new Request("http://127.0.0.1:3000/api/reports/trips", {
+  return new Request(REPORT_URL, {
     headers: { Authorization: `Bearer ${token}` },
   });
 }
@@ -123,7 +125,7 @@ Deno.test("trip lama tetap memakai harga saat dikirim setelah tarif diubah", asy
   // Admin mengubah tarif: 50.000 -> 75.000 (berlaku untuk trip selanjutnya).
   tarifMotor = 75_000;
 
-  const res = await tripsReport(report(), new URL("http://127.0.0.1:3000/api/reports/trips"));
+  const res = await tripsReport(report(), new URL(REPORT_URL));
   const body = await res.json();
   assertEquals(res.status, 200, JSON.stringify(body));
 

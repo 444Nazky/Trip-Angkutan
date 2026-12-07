@@ -442,6 +442,14 @@ function logRequest(fields: Record<string, unknown>): void {
   const anomalyKey = `${fields.path}|${status}|${fields.ip}`;
   const now = Date.now();
   if (now - (anomalySeen.get(anomalyKey) ?? 0) < ANOMALY_COOLDOWN_MS) return;
+  if (anomalySeen.size > 1000) {
+    const cutoff = now - ANOMALY_COOLDOWN_MS;
+    for (const [key, at] of anomalySeen) {
+      if (at < cutoff) anomalySeen.delete(key);
+    }
+  }
+  // Tetap ada batas keras kalau serangan memakai kunci baru tanpa henti.
+  if (anomalySeen.size > 5000) anomalySeen.clear();
   anomalySeen.set(anomalyKey, now);
   console.log(JSON.stringify({ ev: "api_anomaly", ...fields }));
 }
