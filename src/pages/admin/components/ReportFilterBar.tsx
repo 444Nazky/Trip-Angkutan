@@ -91,7 +91,7 @@ export function ReportFilterBar({
   }
 
   return (
-    <div className="bg-[var(--admin-surface)] rounded-2xl p-4 border border-[var(--admin-border)] shadow-sm flex flex-wrap items-end gap-3">
+    <div className="bg-[var(--admin-surface)] rounded-2xl p-4 border border-[var(--admin-border)] shadow-sm flex flex-wrap items-end gap-2.5">
       <div className="min-w-0">
         <label className={LABEL}>Dermaga</label>
         <select
@@ -121,7 +121,7 @@ export function ReportFilterBar({
           aria-label="Filter rute"
           value={value.routeId || ''}
           onChange={e => onChange({ routeId: e.target.value || undefined })}
-          className={`${FIELD} w-[160px] min-w-0`}
+          className={`${FIELD} w-[150px] min-w-0`}
         >
           <option value="">Semua</option>
           {routeOptions.map(r => (
@@ -136,7 +136,7 @@ export function ReportFilterBar({
           aria-label="Filter jenis kendaraan"
           value={value.vehicleType || ''}
           onChange={e => onChange({ vehicleType: e.target.value || undefined })}
-          className={`${FIELD} w-[130px] min-w-0`}
+          className={`${FIELD} w-[125px] min-w-0`}
         >
           <option value="">Semua</option>
           {typeOptions.map(t => (
@@ -151,7 +151,7 @@ export function ReportFilterBar({
           aria-label="Filter golongan"
           value={value.golongan || ''}
           onChange={e => onChange({ golongan: e.target.value || undefined })}
-          className={`${FIELD} w-[120px] min-w-0`}
+          className={`${FIELD} w-[115px] min-w-0`}
         >
           <option value="">Semua</option>
           {golonganOptions.map(g => (
@@ -168,7 +168,7 @@ export function ReportFilterBar({
             aria-label="Tanggal mulai"
             value={value.startDate || ''}
             onChange={e => changeDate('startDate', e.target.value)}
-            className={`${FIELD} w-[125px] min-w-0 px-2`}
+            className={`${FIELD} w-[140px] min-w-0 px-1.5 text-[12px]`}
           />
           <span className="text-[11px] text-[var(--admin-text-faint)]">s/d</span>
           <input
@@ -176,7 +176,7 @@ export function ReportFilterBar({
             aria-label="Tanggal akhir"
             value={value.endDate || ''}
             onChange={e => changeDate('endDate', e.target.value)}
-            className={`${FIELD} w-[125px] min-w-0 px-2`}
+            className={`${FIELD} w-[140px] min-w-0 px-1.5 text-[12px]`}
           />
         </div>
       </div>
