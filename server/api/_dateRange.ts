@@ -31,3 +31,24 @@ export function wibDateRange(url: URL): { start?: string; end?: string } {
   if (end) out.end = end.end;
   return out;
 }
+
+/**
+ * Rentang aman bila klien lupa mengirim tanggal: N hari terakhir di WIB.
+ * Mencegah satu request tanpa filter menarik seluruh riwayat trip.
+ */
+export function wibLastDaysRange(days = 15, now = Date.now()): { start: string; end: string } {
+  const fmt = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Jakarta",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  });
+  const endDay = fmt.format(new Date(now));
+  const startDay = fmt.format(new Date(now - (Math.max(1, days) - 1) * 24 * 60 * 60 * 1000));
+  const end = wibDayRange(endDay);
+  const start = wibDayRange(startDay);
+  return {
+    start: start?.start ?? endDay,
+    end: end?.end ?? endDay,
+  };
+}

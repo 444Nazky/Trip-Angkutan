@@ -1,6 +1,6 @@
 // Reports handlers (port of backend/src/routes/reports.js) — admin only.
 import { db, json, requireAdmin } from "../_shared.ts";
-import { wibDateRange } from "../_dateRange.ts";
+import { wibDateRange, wibLastDaysRange } from "../_dateRange.ts";
 import {
   resolveTariff,
   hasColumn,
@@ -8,12 +8,13 @@ import {
   type TariffSource,
 } from "./tariffRules.ts";
 
-// Laporan hanya memakai rentang bila KEDUA batas ada (perilaku lama).
-// Perhitungan batasnya ada di _dateRange.ts supaya ikut WIB (+07:00), sama
-// dengan filter pembatalan dan daftar trip.
-function dateRange(url: URL): { start?: string; end?: string } {
+// Perhitungan batasnya ada di _dateRange.ts supaya ikut WIB (+07:00).
+// Kalau klien lama lupa mengirim tanggal, pakai 15 hari terakhir — jangan
+// menyapu seluruh riwayat trip.
+function dateRange(url: URL): { start: string; end: string } {
   const range = wibDateRange(url);
-  return range.start && range.end ? range : {};
+  if (range.start && range.end) return { start: range.start, end: range.end };
+  return wibLastDaysRange(15);
 }
 
 // Kategori operasional kendaraan (bukan Golongan master tarif I..V).
@@ -216,11 +217,6 @@ export async function tripsReport(req: Request, url: URL): Promise<Response> {
     const ctx = await requireAdmin(req);
     if (!ctx) return json({ error: "Admin access required" }, 403);
     const range = dateRange(url);
-    // Tanpa kedua tanggal, query akan menyapu seluruh riwayat trip. Tolak
-    // lebih awal supaya satu tab laporan tidak bisa membebani server.
-    if (!range.start || !range.end) {
-      return json({ error: "Rentang tanggal (startDate dan endDate) wajib diisi" }, 400);
-    }
     const regionId = url.searchParams.get("regionId");
     const dermagaId = url.searchParams.get("dermagaId");
     const routeId = url.searchParams.get("routeId");
