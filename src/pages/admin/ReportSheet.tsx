@@ -463,11 +463,13 @@ export default function ReportSheet() {
         </div>
       </header>
 
-      <main className="p-5">
+      <main className="p-5 pb-24">
         <div className="bg-white border border-slate-200 shadow-sm rounded-2xl overflow-hidden">
-          <div ref={tableScrollRef} className="overflow-auto overscroll-contain max-h-[calc(100vh-220px)]">
+          {/* Vertikal memakai scroll halaman (lebih andal di Chrome/Firefox),
+              horizontal tetap di container ini. */}
+          <div ref={tableScrollRef} className="overflow-x-auto">
             <table className="w-full border-collapse text-[13px] min-w-[1900px]">
-              <thead className="sticky top-0 z-10">
+              <thead>
                 <tr className="bg-slate-100 text-[10px] uppercase tracking-wide text-slate-500">
                   {COLUMNS.map(c => (
                     <th key={c.key} className={`px-3 py-2.5 border border-slate-200 bg-slate-100 ${
