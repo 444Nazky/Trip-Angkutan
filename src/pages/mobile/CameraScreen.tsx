@@ -123,7 +123,7 @@ export default function CameraScreen({ go }: CameraScreenProps) {
   const title = isOcr
     ? 'Scan No. Polisi'
     : isSelfie
-      ? 'Swafoto Petugas'
+      ? 'Selfie Petugas'
       : isProof
         ? 'Foto Ponton secara keseluruhan'
         : retake
@@ -484,7 +484,7 @@ export default function CameraScreen({ go }: CameraScreenProps) {
         >
           <ChevronLeft size={20} />
         </button>
-        <span className="text-white text-[11px] font-black tracking-wide uppercase drop-shadow">
+        <span className={`text-white text-[11px] font-black tracking-wide drop-shadow ${isSelfie ? 'normal-case' : 'uppercase'}`}>
           {title}
         </span>
         <div className="w-10" />

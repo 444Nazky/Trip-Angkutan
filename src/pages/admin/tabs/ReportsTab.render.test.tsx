@@ -204,6 +204,9 @@ describe('ReportsTab (render harness)', () => {
 
     const body = container.textContent ?? ''
     expect(body).toContain('Total Trip')
+    expect(body).toContain('Total trip pada periode ini')
+    expect(body).not.toContain('Trip Dibatalkan')
+    expect(body).not.toContain('Buka Pemantauan')
     expect(body).toContain('22/10/2026')
     expect(container.querySelectorAll('[data-testid="report-gol-header"]').length).toBe(0)
   })

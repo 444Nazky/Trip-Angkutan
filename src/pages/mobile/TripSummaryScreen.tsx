@@ -269,7 +269,7 @@ export default function TripSummaryScreen({ go, onBack }: TripSummaryScreenProps
             </div>
 
             {hasSelfie && draft.selfieUrl && (
-              <img src={draft.selfieUrl} alt="Swafoto petugas" className="mt-3 h-32 w-full rounded-xl object-cover ring-1 ring-slate-200" />
+              <img src={draft.selfieUrl} alt="Selfie petugas" className="mt-3 h-32 w-full rounded-xl object-cover ring-1 ring-slate-200" />
             )}
           </section>
 
@@ -309,7 +309,7 @@ export default function TripSummaryScreen({ go, onBack }: TripSummaryScreenProps
           {!canSubmit && (
             <p className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-[11px] text-amber-800">
               {!hasSelfie
-                ? 'Swafoto petugas belum diambil.'
+                ? 'Selfie petugas belum diambil.'
                 : !hasProof
                   ? 'Foto Ponton secara keseluruhan belum diambil.'
                   : `${missingVehiclePhoto} unit kendaraan belum memiliki foto.`}

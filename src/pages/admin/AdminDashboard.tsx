@@ -229,7 +229,6 @@ export default function AdminDashboard({ onLogout }: { onLogout: () => void }) {
               revealed={revealed}
               onToggleReveal={() => setRevealed(r => !r)}
               baseUrl={environment.apiBaseUrl}
-              onOpenCancellations={() => setTab('cancellations')}
             />
           )}
 

@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useMemo, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { Camera, ChevronRight, ExternalLink, Eye, EyeOff, Table2, Calendar } from 'lucide-react'
-import { fetchTripReports, fetchReportFilters, fetchTripCancellations, formatReportDateTime, dayKeyWib, vehicleUnitLabel, reportGolongan, type ReportTrip, type ReportFilters, type TripCancellation, type ReportDermagaOption, type ReportRouteOption } from '../../../services/trips'
+import { fetchTripReports, fetchReportFilters, formatReportDateTime, dayKeyWib, vehicleUnitLabel, reportGolongan, type ReportTrip, type ReportFilters, type ReportDermagaOption, type ReportRouteOption } from '../../../services/trips'
 import { defaultReportFilters, hasCompleteDateRange } from '../../../services/reportFilters'
 import { CurrencyDisplay } from '../components/CurrencyDisplay'
 import { ReportFilterBar } from '../components/ReportFilterBar'
@@ -34,8 +34,6 @@ interface ReportsTabProps {
   revealed: boolean
   onToggleReveal: () => void
   baseUrl?: string
-  /** Buka tab "Pembatalan Trip" (pemantauan lengkap). */
-  onOpenCancellations?: () => void
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -276,7 +274,7 @@ function StatCardSkeleton() {
   )
 }
 
-export function ReportsTab({ showToast, revealed, onToggleReveal, baseUrl = '', onOpenCancellations }: ReportsTabProps) {
+export function ReportsTab({ showToast, revealed, onToggleReveal, baseUrl = '' }: ReportsTabProps) {
   const [reportTrips, setReportTrips] = useState<ReportTrip[]>([])
   const [reportState, setReportState] = useState<'idle' | 'loading' | 'ready' | 'offline'>('idle')
   const [reportError, setReportError] = useState<string | null>(null)
@@ -327,24 +325,6 @@ export function ReportsTab({ showToast, revealed, onToggleReveal, baseUrl = '', 
   // Master jenis kendaraan (/vehicle-types) - supaya breakdown menampilkan
   // SEMUA jenis, termasuk yang belum punya trip pada filter ini.
   const [vehicleTypeNames, setVehicleTypeNames] = useState<string[]>([])
-  // Dokumen pembatalan trip (dari aplikasi mobile), hanya pada rentang
-  // tanggal yang sama dengan laporan - supaya angka di kartu Total Trip
-  // cocok dengan /reports/trips dan database.
-  const [cancellations, setCancellations] = useState<TripCancellation[]>([])
-
-  const cancelFilters = useMemo(
-    () => ({ startDate: reportFilters.startDate, endDate: reportFilters.endDate }),
-    [reportFilters],
-  )
-  const loadCancellations = useCallback(() => {
-    fetchTripCancellations(cancelFilters)
-      .then(c => { if (c) setCancellations(c) })
-      .catch(() => null)
-  }, [cancelFilters])
-
-  useEffect(() => {
-    if (hasApplied) loadCancellations()
-  }, [hasApplied, loadCancellations])
 
   /**
    * Muat laporan dari server.
@@ -411,10 +391,9 @@ export function ReportsTab({ showToast, revealed, onToggleReveal, baseUrl = '', 
     const timer = window.setInterval(() => {
       if (typeof document !== 'undefined' && document.visibilityState !== 'visible') return
       void loadReports(undefined, { silent: true })
-      loadCancellations()
     }, 300_000)
     return () => window.clearInterval(timer)
-  }, [hasApplied, loadReports, loadCancellations])
+  }, [hasApplied, loadReports])
 
   // Muat opsi filter + laporan default 15 hari sekali.
   useEffect(() => {
@@ -618,17 +597,8 @@ export function ReportsTab({ showToast, revealed, onToggleReveal, baseUrl = '', 
             <p className="text-[var(--admin-text-faint)] text-[11px] font-semibold uppercase">Total Trip</p>
             <p className="text-2xl font-black text-[var(--admin-text)] mt-2 tabular-nums leading-none">{totalTrip}</p>
             <p className="mt-1 text-[10px] font-bold text-[var(--admin-text-faint)]">
-              Trip Berhasil: {totalTrip} Trip
-              <span className="mx-1.5 text-[var(--admin-border-strong)]">|</span>
-              Trip Dibatalkan: {cancellations.length} Trip
+              Total trip pada periode ini
             </p>
-            <button
-              onClick={() => onOpenCancellations?.()}
-              disabled={!onOpenCancellations}
-              className="mt-2 text-[10px] font-bold px-3 py-1.5 rounded-lg border border-[var(--admin-border)] text-[var(--admin-text-muted)] transition-colors hover:bg-[var(--admin-surface-hover)] disabled:opacity-50"
-            >
-              Buka Pemantauan
-            </button>
           </div>
           <div className="bg-[var(--admin-surface)] rounded-2xl p-5 border border-[var(--admin-border)] shadow-[var(--admin-shadow-card)] text-center flex flex-col items-center justify-center">
             <p className="text-[var(--admin-text-faint)] text-[11px] font-semibold uppercase">Ponton dengan Muatan</p>

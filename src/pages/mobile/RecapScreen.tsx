@@ -263,44 +263,42 @@ export default function RecapScreen({ go, onBack, embedded = false }: RecapScree
             </div>
 
             <div className="mt-3 overflow-hidden rounded-xl border border-[#C9D8E4] bg-white shadow-sm">
-              <div className="overflow-x-auto">
-                <table className="w-full min-w-[480px] border-collapse text-[11px]">
-                  <thead>
-                    <tr className="bg-[#0B4F7A] text-white">
-                      <th className="border border-[#2F6F96] px-2 py-2 text-left">Trip</th>
-                      <th className="border border-[#2F6F96] px-2 py-2 text-left">Rute</th>
-                      <th className="border border-[#2F6F96] px-2 py-2 text-center">Ada Muatan</th>
-                      <th className="border border-[#2F6F96] px-2 py-2 text-center">Tanpa Muatan</th>
-                      <th className="border border-[#2F6F96] px-2 py-2 text-center">Total</th>
+              <table className="w-full table-fixed border-collapse text-[10px]">
+                <thead>
+                  <tr className="bg-[#0B4F7A] text-white">
+                    <th className="w-[24%] border border-[#2F6F96] px-1 py-1.5 text-left text-[9px] leading-tight">Trip</th>
+                    <th className="w-[24%] border border-[#2F6F96] px-1 py-1.5 text-left text-[9px] leading-tight">Rute</th>
+                    <th className="w-[18%] border border-[#2F6F96] px-1 py-1.5 text-center text-[9px] leading-tight">Ada<br />Muatan</th>
+                    <th className="w-[18%] border border-[#2F6F96] px-1 py-1.5 text-center text-[9px] leading-tight">Tanpa<br />Muatan</th>
+                    <th className="w-[16%] border border-[#2F6F96] px-1 py-1.5 text-center text-[9px] leading-tight">Total</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {recap.tripRows.length === 0 ? (
+                    <tr>
+                      <td colSpan={5} className="border border-[#D6E2EC] px-2 py-6 text-center text-[10px] text-slate-400">
+                        Belum ada trip pada periode ini.
+                      </td>
                     </tr>
-                  </thead>
-                  <tbody>
-                    {recap.tripRows.length === 0 ? (
-                      <tr>
-                        <td colSpan={5} className="border border-[#D6E2EC] px-3 py-8 text-center text-[11px] text-slate-400">
-                          Belum ada trip pada periode ini.
-                        </td>
-                      </tr>
-                    ) : recap.tripRows.map((row, index) => (
-                      <tr key={row.trip.id} className={index % 2 === 1 ? 'bg-[#F7FAFC]' : 'bg-white'}>
-                        <td className="border border-[#D6E2EC] px-2 py-1.5 font-mono text-[10px] font-semibold text-slate-700">{row.trip.id}</td>
-                        <td className="border border-[#D6E2EC] px-2 py-1.5 font-semibold text-slate-700">{row.trip.route}</td>
-                        <td className="border border-[#D6E2EC] px-2 py-1.5 text-center font-semibold text-slate-600">{row.loaded}</td>
-                        <td className="border border-[#D6E2EC] px-2 py-1.5 text-center font-semibold text-slate-600">{row.empty}</td>
-                        <td className="border border-[#D6E2EC] px-2 py-1.5 text-center font-bold text-slate-800">{row.total}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                  <tfoot>
-                    <tr className="bg-[#DCE8F2] font-black text-[#0B3B5C]">
-                      <td colSpan={2} className="border border-[#C9D8E4] px-3 py-2 text-right">Total</td>
-                      <td className="border border-[#C9D8E4] px-2 py-2 text-center text-[#1E8449]">{recap.totalLoaded}</td>
-                      <td className="border border-[#C9D8E4] px-2 py-2 text-center text-[#A04000]">{recap.totalEmpty}</td>
-                      <td className="border border-[#C9D8E4] px-2 py-2 text-center">{recap.totalUnits}</td>
+                  ) : recap.tripRows.map((row, index) => (
+                    <tr key={row.trip.id} className={index % 2 === 1 ? 'bg-[#F7FAFC]' : 'bg-white'}>
+                      <td className="whitespace-normal break-all border border-[#D6E2EC] px-1 py-1.5 align-top font-mono text-[9px] font-semibold leading-tight text-slate-700">{row.trip.id}</td>
+                      <td className="whitespace-normal break-words border border-[#D6E2EC] px-1 py-1.5 align-top text-[9px] font-semibold leading-tight text-slate-700">{row.trip.route}</td>
+                      <td className="border border-[#D6E2EC] px-1 py-1.5 text-center align-top text-[10px] font-semibold text-slate-600">{row.loaded}</td>
+                      <td className="border border-[#D6E2EC] px-1 py-1.5 text-center align-top text-[10px] font-semibold text-slate-600">{row.empty}</td>
+                      <td className="border border-[#D6E2EC] px-1 py-1.5 text-center align-top text-[10px] font-bold text-slate-800">{row.total}</td>
                     </tr>
-                  </tfoot>
-                </table>
-              </div>
+                  ))}
+                </tbody>
+                <tfoot>
+                  <tr className="bg-[#DCE8F2] font-black text-[#0B3B5C]">
+                    <td colSpan={2} className="border border-[#C9D8E4] px-1 py-1.5 text-right text-[9px]">Total</td>
+                    <td className="border border-[#C9D8E4] px-1 py-1.5 text-center text-[10px] text-[#1E8449]">{recap.totalLoaded}</td>
+                    <td className="border border-[#C9D8E4] px-1 py-1.5 text-center text-[10px] text-[#A04000]">{recap.totalEmpty}</td>
+                    <td className="border border-[#C9D8E4] px-1 py-1.5 text-center text-[10px]">{recap.totalUnits}</td>
+                  </tr>
+                </tfoot>
+              </table>
             </div>
 
             <div className="mt-3 flex items-start gap-2 rounded-xl border border-[#C9D8E4] bg-[#EAF2F8] px-3 py-2.5">
@@ -321,13 +319,13 @@ export default function RecapScreen({ go, onBack, embedded = false }: RecapScree
                   <GolonganIcon name={group.name} />
                   <span className="text-[14px] font-black">{group.name}</span>
                 </div>
-                <table className="w-full border-collapse text-[11px]">
+                <table className="w-full table-fixed border-collapse text-[11px]">
                   <thead>
                     <tr className="bg-white text-[#0B3B5C]">
-                      <th className="border border-[#D6E2EC] px-2 py-1.5 text-left font-bold">Jenis Kendaraan</th>
-                      <th className="border border-[#D6E2EC] px-2 py-1.5 text-center font-bold">Ada Muatan</th>
-                      <th className="border border-[#D6E2EC] px-2 py-1.5 text-center font-bold">Tanpa Muatan</th>
-                      <th className="border border-[#D6E2EC] px-2 py-1.5 text-center font-bold">Subtotal</th>
+                      <th className="w-[40%] border border-[#D6E2EC] px-1.5 py-1.5 text-left font-bold">Jenis Kendaraan</th>
+                      <th className="w-[20%] border border-[#D6E2EC] px-1.5 py-1.5 text-center font-bold">Ada Muatan</th>
+                      <th className="w-[20%] border border-[#D6E2EC] px-1.5 py-1.5 text-center font-bold">Tanpa Muatan</th>
+                      <th className="w-[20%] border border-[#D6E2EC] px-1.5 py-1.5 text-center font-bold">Subtotal</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -339,19 +337,19 @@ export default function RecapScreen({ go, onBack, embedded = false }: RecapScree
                       </tr>
                     ) : group.rows.map(row => (
                       <tr key={row.type}>
-                        <td className="border border-[#D6E2EC] px-2 py-1.5 text-slate-700">{row.type}</td>
-                        <td className="border border-[#D6E2EC] px-2 py-1.5 text-center text-slate-600">{row.loaded}</td>
-                        <td className="border border-[#D6E2EC] px-2 py-1.5 text-center text-slate-600">{row.empty}</td>
-                        <td className="border border-[#D6E2EC] px-2 py-1.5 text-center font-bold text-slate-800">{row.subtotal}</td>
+                        <td className="whitespace-normal break-words border border-[#D6E2EC] px-1.5 py-1.5 text-slate-700">{row.type}</td>
+                        <td className="border border-[#D6E2EC] px-1.5 py-1.5 text-center text-slate-600">{row.loaded}</td>
+                        <td className="border border-[#D6E2EC] px-1.5 py-1.5 text-center text-slate-600">{row.empty}</td>
+                        <td className="border border-[#D6E2EC] px-1.5 py-1.5 text-center font-bold text-slate-800">{row.subtotal}</td>
                       </tr>
                     ))}
                   </tbody>
                   <tfoot>
                     <tr className="bg-[#0B4F7A] font-black text-white">
-                      <td className="border border-[#2F6F96] px-2 py-1.5 text-[10px]">Subtotal {group.name}</td>
-                      <td className="border border-[#2F6F96] px-2 py-1.5 text-center text-emerald-300">{group.loaded}</td>
-                      <td className="border border-[#2F6F96] px-2 py-1.5 text-center text-amber-300">{group.empty}</td>
-                      <td className="border border-[#2F6F96] px-2 py-1.5 text-center">{group.subtotal}</td>
+                      <td className="whitespace-normal break-words border border-[#2F6F96] px-1.5 py-1.5 text-[10px]">Subtotal {group.name}</td>
+                      <td className="border border-[#2F6F96] px-1.5 py-1.5 text-center text-emerald-300">{group.loaded}</td>
+                      <td className="border border-[#2F6F96] px-1.5 py-1.5 text-center text-amber-300">{group.empty}</td>
+                      <td className="border border-[#2F6F96] px-1.5 py-1.5 text-center">{group.subtotal}</td>
                     </tr>
                   </tfoot>
                 </table>
@@ -359,7 +357,7 @@ export default function RecapScreen({ go, onBack, embedded = false }: RecapScree
             ))}
 
             <div className="flex items-center justify-between rounded-xl bg-[#0B4F7A] px-4 py-3 text-white shadow-sm">
-              <span className="text-[15px] font-black">Subtotal</span>
+              <span className="text-[15px] font-black">Total</span>
               <div className="flex items-center gap-3 text-[20px] font-black tabular-nums">
                 <span className="text-emerald-300">{recap.totalLoaded}</span>
                 <span className="text-amber-300">{recap.totalEmpty}</span>

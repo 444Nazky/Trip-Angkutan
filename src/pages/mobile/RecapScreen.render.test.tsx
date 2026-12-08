@@ -95,6 +95,12 @@ describe('Rekap Trip mobile', () => {
     expect(container.textContent).not.toContain('Rute Petugas Lain')
     expect(container.textContent).not.toContain('Rute Dibatalkan')
 
+    // Tabel Per Trip harus muat di layar tanpa geser horizontal.
+    const tripTable = [...container.querySelectorAll('table')]
+      .find(table => table.querySelector('thead')?.textContent?.includes('Rute'))
+    expect(tripTable?.className).toContain('table-fixed')
+    expect(container.querySelector('.overflow-x-auto')).toBeNull()
+
     await clickText('Per Golongan')
 
     expect(container.textContent).toContain('per Golongan & Jenis Kendaraan')
@@ -103,7 +109,25 @@ describe('Rekap Trip mobile', () => {
     expect(container.textContent).toContain('Eksternal')
     expect(container.textContent).toContain('Truk 7 Ton')
     expect(container.textContent).toContain('Subtotal Internal')
+    expect(container.textContent).toContain('Subtotal Lokal')
+    expect(container.textContent).toContain('Subtotal Eksternal')
     expect(container.textContent).not.toContain('Grand Total')
+
+    // Baris subtotal tiap golongan memakai grid kolom yang sama (4 sel, tanpa colSpan).
+    const groupTables = [...container.querySelectorAll('table')]
+      .filter(table => table.querySelector('thead')?.textContent?.includes('Jenis Kendaraan'))
+    expect(groupTables).toHaveLength(3)
+    for (const table of groupTables) {
+      const footerCells = [...table.querySelectorAll('tfoot td')]
+      expect(footerCells).toHaveLength(4)
+      footerCells.forEach(cell => expect(cell.hasAttribute('colspan')).toBe(false))
+    }
+
+    // Bar biru bawah memakai label "Total" (bukan "Subtotal").
+    const bottomBar = [...container.querySelectorAll('div')]
+      .find(el => el.className.includes('justify-between') && el.className.includes('bg-[#0B4F7A]'))
+    expect(bottomBar?.textContent).toContain('Total')
+    expect(bottomBar?.textContent).not.toContain('Subtotal')
   })
 
   it('menampilkan keadaan kosong tanpa data', async () => {

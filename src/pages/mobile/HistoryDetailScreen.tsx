@@ -179,7 +179,7 @@ export default function HistoryDetailScreen({ go, onBack }: HistoryDetailScreenP
 
   const proofPhotos: DocPhoto[] = [
     ...(tripPhotoUrl ? [{ url: tripPhotoUrl, label: 'Foto Ponton secara keseluruhan', kind: 'trip' as const }] : []),
-    ...(selfieUrl ? [{ url: selfieUrl, label: 'Swafoto Petugas', kind: 'selfie' as const }] : []),
+    ...(selfieUrl ? [{ url: selfieUrl, label: 'Selfie Petugas', kind: 'selfie' as const }] : []),
     ...(proofUrl ? [{ url: proofUrl, label: 'Foto Ponton secara keseluruhan', kind: 'proof' as const }] : []),
   ]
 
