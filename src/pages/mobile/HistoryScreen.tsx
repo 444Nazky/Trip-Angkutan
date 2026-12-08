@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { Truck, Wifi, WifiOff, Cloud, CloudOff, AlertTriangle, FileText, Clock, ChevronRight, Trash2 } from 'lucide-react'
+import { Truck, Wifi, WifiOff, Cloud, CloudOff, AlertTriangle, FileText, Clock, ChevronRight, Trash2, Search } from 'lucide-react'
 import { fmtDate, fmtTime, useApp } from '../store'
 import { classifyTripSync, onSyncQueueChange, type SyncItem, type TripSyncState } from '../../services/sync'
 import {
@@ -120,6 +120,7 @@ interface HistoryScreenProps {
 export default function HistoryScreen({ go }: HistoryScreenProps) {
   const { trips, setDetailTripId, officer, draft, draftInfo, draftLocked, draftTtlMinutes, resetDraft } = useApp()
   const [filter, setFilter] = useState<'all' | 'muatan' | 'kosong'>('all')
+  const [search, setSearch] = useState('')
 
   // Antrean sync = sumber status pengiriman (bukan `trip.synced` saja),
   // supaya trip yang ditolak server tampil "Gagal", bukan "Terkirim".
@@ -159,9 +160,21 @@ export default function HistoryScreen({ go }: HistoryScreenProps) {
       const tb = Date.parse(b.completedAt ?? '') || 0
       return tb - ta
     })
+  const q = search.trim().toLowerCase()
+  const searched = q
+    ? myTrips.filter(t => {
+        const vehicleText = (t.vehicles ?? [])
+          .map(v => `${v.plate} ${v.type} ${v.category} ${v.golongan ?? ''}`)
+          .join(' ')
+        return [
+          t.id, t.route, t.routeCode ?? '', t.routeFrom ?? '', t.routeTo ?? '',
+          t.date, t.time, t.officer, t.load, t.vehicle, t.type, t.category, vehicleText,
+        ].join(' ').toLowerCase().includes(q)
+      })
+    : myTrips
   const filtered = filter === 'all'
-    ? myTrips
-    : myTrips.filter(t => (filter === 'muatan' ? t.load === 'Ada Muatan' : t.load === 'Kosong'))
+    ? searched
+    : searched.filter(t => (filter === 'muatan' ? t.load === 'Ada Muatan' : t.load === 'Kosong'))
 
   const syncedCount = myTrips.filter(t => stateOf(t.id, t.synced) === 'synced').length
   const unsyncedCount = myTrips.length - syncedCount
@@ -266,6 +279,17 @@ export default function HistoryScreen({ go }: HistoryScreenProps) {
           </div>
         </section>
       )}
+
+      <div className="relative">
+        <Search size={14} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+        <input
+          value={search}
+          onChange={e => setSearch(e.target.value)}
+          placeholder="Cari trip, rute, atau no polisi…"
+          aria-label="Cari riwayat trip"
+          className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-9 pr-3 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
+        />
+      </div>
 
       {/* Filter */}
       <div className="flex gap-2 flex-wrap">

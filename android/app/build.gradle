@@ -29,8 +29,8 @@ android {
         targetSdkVersion rootProject.ext.targetSdkVersion
         // Rilis 1.3.5 - deskripsi kondisi ponton dikembalikan, istilah sinkron
         // konsisten, lokasi aktif lebih cepat, dan APK bebas cache lama.
-        versionCode 69
-        versionName "1.3.30"
+        versionCode 70
+        versionName "1.3.31"
         project.archivesBaseName = "Aplikasi Trip"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
