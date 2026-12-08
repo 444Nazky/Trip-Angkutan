@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { Table2, Hash, Users, BarChart2, Settings, LogOut, MapPin, Landmark, Menu, X, ArchiveRestore } from 'lucide-react'
 import { ensureAdminSession } from '../../services/auth'
 import { api } from '../../services/api'
@@ -50,10 +50,10 @@ export default function AdminDashboard({ onLogout }: { onLogout: () => void }) {
     return () => window.removeEventListener('hashchange', onHash)
   }, [])
 
-  const showToast = (msg: string, type: 'success' | 'error' = 'success') => {
+  const showToast = useCallback((msg: string, type: 'success' | 'error' = 'success') => {
     setToast({ msg, type })
     setTimeout(() => setToast(null), 3000)
-  }
+  }, [])
 
 
   useEffect(() => { applyTheme(loadTheme()) }, [])
