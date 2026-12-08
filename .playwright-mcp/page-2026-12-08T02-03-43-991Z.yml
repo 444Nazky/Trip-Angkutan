@@ -1,0 +1,50 @@
+- generic [ref=e372]:
+  - banner [ref=e373]:
+    - generic [ref=e374]:
+      - generic [ref=e378]:
+        - heading "Rekap Trip" [level=1] [ref=e379]
+        - paragraph [ref=e380]: Kendaraan & pendapatan per golongan dan jenis
+      - generic [ref=e381]: Connecting...
+      - button ".xlsx" [ref=e383] [cursor=pointer]
+      - button "Refresh" [disabled] [ref=e387]
+      - button "Kembali" [ref=e393] [cursor=pointer]
+  - main [ref=e396]:
+    - generic [ref=e398]:
+      - generic [ref=e399]:
+        - generic [ref=e400]: Dermaga
+        - combobox "Filter dermaga" [ref=e401]:
+          - option "Semua" [selected]
+      - generic [ref=e402]:
+        - generic [ref=e403]: Rute
+        - combobox "Filter rute" [ref=e404]:
+          - option "Semua" [selected]
+      - generic [ref=e405]:
+        - generic [ref=e406]: Jenis
+        - combobox "Filter jenis kendaraan" [ref=e407]:
+          - option "Semua" [selected]
+      - generic [ref=e408]:
+        - generic [ref=e409]: Golongan
+        - combobox "Filter golongan" [ref=e410]:
+          - option "Semua" [selected]
+          - option "Internal"
+          - option "Eksternal"
+          - option "Lokal"
+      - generic [ref=e411]:
+        - generic [ref=e412]: Tanggal
+        - generic [ref=e413]:
+          - textbox "Tanggal mulai" [ref=e414]: 2026-11-24
+          - generic [ref=e415]: s/d
+          - textbox "Tanggal akhir" [ref=e416]: 2026-12-08
+      - button "Terapkan" [disabled] [ref=e417]
+    - table [ref=e420]:
+      - rowgroup [ref=e421]:
+        - row [ref=e422]:
+          - columnheader "Golongan" [ref=e423]
+          - columnheader "Jenis Kendaraan" [ref=e424]
+          - columnheader "Tanpa Muatan" [ref=e425]
+          - columnheader "Dengan Muatan" [ref=e426]
+          - columnheader "Total Kendaraan" [ref=e427]
+          - columnheader "Total Pendapatan (Rp)" [ref=e428]
+      - rowgroup [ref=e429]:
+        - row [ref=e430]:
+          - cell "Memuat rekap..." [ref=e431]

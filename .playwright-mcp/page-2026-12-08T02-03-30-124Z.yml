@@ -1,0 +1,66 @@
+- generic [ref=e288]:
+  - banner [ref=e289]:
+    - generic [ref=e290]:
+      - generic [ref=e294]:
+        - heading "Laporan Spreadsheet" [level=1] [ref=e295]
+        - paragraph [ref=e296]: Satu baris per kendaraan · refresh 5 menit
+      - generic [ref=e297]: Connecting...
+      - button "Refresh" [disabled] [ref=e299]
+      - button "Rekap" [disabled] [ref=e305]
+      - button ".xlsx" [disabled] [ref=e308]
+      - button "Tutup" [ref=e312] [cursor=pointer]
+    - generic [ref=e317]:
+      - generic [ref=e318]:
+        - generic [ref=e319]: Dermaga
+        - combobox "Filter dermaga" [ref=e320]:
+          - option "Semua" [selected]
+      - generic [ref=e321]:
+        - generic [ref=e322]: Rute
+        - combobox "Filter rute" [ref=e323]:
+          - option "Semua" [selected]
+      - generic [ref=e324]:
+        - generic [ref=e325]: Jenis
+        - combobox "Filter jenis kendaraan" [ref=e326]:
+          - option "Semua" [selected]
+      - generic [ref=e327]:
+        - generic [ref=e328]: Golongan
+        - combobox "Filter golongan" [ref=e329]:
+          - option "Semua" [selected]
+          - option "Internal"
+          - option "Eksternal"
+          - option "Lokal"
+      - generic [ref=e330]:
+        - generic [ref=e331]: Tanggal
+        - generic [ref=e332]:
+          - textbox "Tanggal mulai" [ref=e333]: 2026-11-24
+          - generic [ref=e334]: s/d
+          - textbox "Tanggal akhir" [ref=e335]: 2026-12-08
+      - button "Terapkan" [disabled] [ref=e336]
+  - main [ref=e337]:
+    - table [ref=e340]:
+      - rowgroup [ref=e341]:
+        - row [ref=e342]:
+          - columnheader "No Trip" [ref=e343]
+          - columnheader "Tanggal" [ref=e344]
+          - columnheader "Jam Server (WIB)" [ref=e345]
+          - columnheader "Waktu Input (WIB)" [ref=e346]
+          - columnheader "Jam Kirim (WIB)" [ref=e347]
+          - columnheader "Durasi" [ref=e348]
+          - columnheader "Tempat / Wilayah" [ref=e349]
+          - columnheader "Rute Asal" [ref=e350]
+          - columnheader "Rute Tujuan" [ref=e351]
+          - columnheader "Petugas" [ref=e352]
+          - columnheader "No. Polisi" [ref=e353]
+          - columnheader "Jenis Kendaraan" [ref=e354]
+          - columnheader "Golongan" [ref=e355]
+          - columnheader "Status Muatan" [ref=e356]
+          - columnheader "Tarif (Rp)" [ref=e357]
+          - columnheader "Foto" [ref=e358]
+          - columnheader "Lokasi" [ref=e359]
+      - rowgroup [ref=e360]:
+        - row [ref=e361]:
+          - cell "Memuat laporan..." [ref=e362]
+  - generic [ref=e364]:
+    - button "Geser tabel ke kiri" [ref=e365] [cursor=pointer]
+    - generic [ref=e368]: Alt + scroll
+    - button "Geser tabel ke kanan" [ref=e369] [cursor=pointer]
