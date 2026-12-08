@@ -28,7 +28,7 @@ export default function RecapSheet() {
   const [options, setOptions] = useState<ReportFilterOptions>({ golongan: [], vehicleTypes: [] })
   const [vehicleTypes, setVehicleTypes] = useState<string[]>([])
   const [state, setState] = useState<LoadState>('idle')
-  const [applied, setApplied] = useState(false)
+  const [applied, setApplied] = useState(true)
   const [lastSync, setLastSync] = useState('')
   const alive = useRef(true)
 

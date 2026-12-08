@@ -28,6 +28,13 @@ import { locationDistanceText, nearestGeofence } from '../../services/locationDi
 
 
 const fmtRp = (n: number) => `Rp ${Number(n || 0).toLocaleString('id-ID')}`
+
+/** Tanggal ringkas dd/mm/yyyy dari timestamp server. */
+function dateDdMmYyyy(raw: string | null | undefined): string {
+  const key = dayKeyWib(raw ?? '')
+  const [y, m, d] = key.split('-')
+  return y && m && d ? `${d}/${m}/${y}` : '-'
+}
 const fotoUrl = (path: string | null | undefined) => {
   if (!path) return null
   return resolvePhotoUrl(path, environment.apiBaseUrl)
@@ -198,7 +205,7 @@ export default function ReportSheet() {
 
   const [geoRules, setGeoRules] = useState<GeofenceRule[]>([])
   const [state, setState] = useState<LoadState>('idle')
-  const [applied, setApplied] = useState(false)
+  const [applied, setApplied] = useState(true)
   const [lastSync, setLastSync] = useState('')
   const alive = useRef(true)
   const tableScrollRef = useRef<HTMLDivElement | null>(null)
@@ -297,7 +304,7 @@ export default function ReportSheet() {
           trip,
           vehicle,
           dateKey: key,
-          date: stamp.date,
+          date: dateDdMmYyyy(trip.created_at),
           time: stamp.time,
           inputTime: inputStamp.time,
           completeTime: completeStamp.time,

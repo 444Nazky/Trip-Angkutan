@@ -93,11 +93,11 @@ interface DateGroup {
   tripsWithoutVehicles: number
 }
 
-/** "2026-11-06" -> "06-11-2026" (format folder sesuai urutan tanggal). */
+/** "2026-11-06" -> "06/11/2026" untuk judul grup tanggal. */
 function dateFolderLabel(date: string): string {
   const [y, m, d] = date.split('-')
   if (!y || !m || !d) return date
-  return `${d}-${m}-${y}`
+  return `${d}/${m}/${y}`
 }
 
 function dateWeekday(date: string): string {
@@ -294,8 +294,8 @@ export function ReportsTab({ showToast, revealed, onToggleReveal, baseUrl = '', 
 
   const [reportFilters, setReportFilters] = useState<ReportFilters>(() => defaultReportFilters())
   const [pendingFilters, setPendingFilters] = useState<ReportFilters>(() => defaultReportFilters())
-  // Data hanya dimuat setelah filter diterapkan.
-  const [hasApplied, setHasApplied] = useState(false)
+  // Dashboard langsung menampilkan 15 hari terakhir dalam mode collapse.
+  const [hasApplied, setHasApplied] = useState(true)
 
   const dateIsOpen = (date: string) =>
     dateOpenOverrides[date] ?? (expandMode !== 'collapse')
@@ -416,9 +416,10 @@ export function ReportsTab({ showToast, revealed, onToggleReveal, baseUrl = '', 
     return () => window.clearInterval(timer)
   }, [hasApplied, loadReports, loadCancellations])
 
-  // Muat opsi filter saja. Data trip TIDAK diambil sampai Terapkan ditekan.
+  // Muat opsi filter + laporan default 15 hari sekali.
   useEffect(() => {
     if (reportState !== 'idle') return
+    void loadReports(reportFilters)
     fetchReportFilters().then(opts => {
       if (opts) setFilterOptions({
         golongan: opts.golongan ?? [],
@@ -440,7 +441,7 @@ export function ReportsTab({ showToast, revealed, onToggleReveal, baseUrl = '', 
         if (names.length > 0) setVehicleTypeNames(names)
       })
       .catch(() => null)
-  }, [reportState])
+  }, [reportState, loadReports, reportFilters])
 
   // Jenis kendaraan: ambil dari master vehicle_types (semua pilihan sah),
   // bukan dari trip yang sudah terkirim. Fallback ke opsi server bila master
@@ -557,12 +558,11 @@ export function ReportsTab({ showToast, revealed, onToggleReveal, baseUrl = '', 
     const defaults = defaultReportFilters()
     setPendingFilters(defaults)
     setReportFilters(defaults)
-    setHasApplied(false)
+    setHasApplied(true)
     setExpandMode('collapse')
     setDateOpenOverrides({})
     setGolOpenOverrides({})
-    setReportTrips([])
-    setReportState('idle')
+    void loadReports(defaults)
   }
 
   return (
