@@ -112,7 +112,7 @@ export default function VehicleFormScreen({ go }: VehicleFormScreenProps) {
   const plateOptions = useMemo(() => {
     // Hanya plat yang benar-benar ada di master dashboard/admin.
     const base = category === 'Lokal'
-      ? [...platesByStatus.internal, ...platesByStatus.lokal]
+      ? [...platesByStatus.lokal]
       : category === 'Internal'
         ? [...platesByStatus.internal]
         : category === 'Eksternal'
