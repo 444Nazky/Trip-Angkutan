@@ -1,11 +1,12 @@
  import { useEffect, useState } from 'react'
-import { AlertCircle, ArrowLeftRight, CheckCircle, Database, Download, Lock, RefreshCw, Wifi, WifiOff } from 'lucide-react'
+import { AlertCircle, ArrowLeftRight, CheckCircle, Database, Download, Lock, Moon, RefreshCw, Sun, Wifi, WifiOff } from 'lucide-react'
 import { appUpdate } from '../../services/appUpdate'
 import { useAppUpdate } from '../../components/UpdateNotifier'
 import { exportLocalDatabase } from '../../services/exportDb'
 import { checkStorageAccess } from '../../services/storagePermission'
 import { askStoragePermission } from '../../components/StoragePermissionPrompt'
 import { regionDisplayName } from '../../services/adminPull'
+import { loadMobileTheme, saveMobileTheme } from '../../services/mobileTheme'
 import { useApp } from '../store'
 import type { MobileScreen } from '../types'
 
@@ -29,6 +30,7 @@ export default function ProfileScreen({ go }: ProfileScreenProps) {
   const [exportMessage, setExportMessage] = useState('')
   const [exportFailed, setExportFailed] = useState(false)
   const [isOnline, setIsOnline] = useState(typeof navigator !== 'undefined' ? navigator.onLine : false)
+  const [darkMode, setDarkMode] = useState(() => loadMobileTheme() === 'dark')
   useEffect(() => {
     void appUpdate.refreshVersions()
     // Tanpa prefetch otomatis: sinkron master hanya lewat tombol Sinkronisasi.
@@ -201,6 +203,32 @@ export default function ProfileScreen({ go }: ProfileScreenProps) {
 
 
 
+
+      <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
+        <div className="flex items-center gap-3 px-4 py-3">
+          <span className={`flex h-9 w-9 items-center justify-center rounded-xl ${darkMode ? 'bg-blue-50 text-blue-600' : 'bg-slate-100 text-slate-600'}`}>
+            {darkMode ? <Moon size={16} /> : <Sun size={16} />}
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="text-xs font-medium text-slate-800">Mode Gelap</p>
+            <p className="mt-0.5 text-[10px] text-slate-400">{darkMode ? 'Aktif' : 'Nonaktif'}</p>
+          </div>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={darkMode}
+            aria-label="Mode Gelap"
+            onClick={() => {
+              const next = darkMode ? 'light' : 'dark'
+              setDarkMode(next === 'dark')
+              saveMobileTheme(next)
+            }}
+            className={`relative h-6 w-11 shrink-0 rounded-full transition-colors ${darkMode ? 'bg-blue-600' : 'bg-slate-300'}`}
+          >
+            <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow-sm transition-transform ${darkMode ? 'translate-x-5' : 'translate-x-0.5'}`} />
+          </button>
+        </div>
+      </section>
 
       <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
         <div className="px-4 pb-2 pt-3">

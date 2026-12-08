@@ -439,3 +439,160 @@ html[data-admin] .focus\:border-blue-500:focus { border-color: var(--admin-accen
 html[data-admin] .ring-blue-100,
 html[data-admin] .focus\:ring-blue-100:focus,
 html[data-admin] .focus\:ring-blue-500:focus { --tw-ring-color: var(--admin-accent-border); }
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   MOBILE DARK MODE — biru tua #134464 (bukan hitam #000)
+   Diterapkan hanya pada aplikasi petugas, bukan dashboard admin.
+   ═════════════════════════════════════════════════════════════════════════ */
+html[data-mobile-theme="dark"] {
+  --mobile-dark-bg: #134464;
+  --mobile-dark-bg-deep: #0f3a55;
+  --mobile-dark-surface: #134464;
+  --mobile-dark-surface-2: #0f3a55;
+  --mobile-dark-border: #2a6a8c;
+  --mobile-dark-text: #eef7fd;
+  --mobile-dark-muted: #a7c6d8;
+  --mobile-dark-faint: #7fa3b8;
+}
+
+html[data-mobile-theme="dark"] body,
+html[data-mobile-theme="dark"] .app-root {
+  background: #0b2c40 !important;
+}
+
+html[data-mobile-theme="dark"] .app-frame {
+  background: var(--mobile-dark-bg) !important;
+  border-color: var(--mobile-dark-border) !important;
+  color: var(--mobile-dark-text);
+}
+
+html[data-mobile-theme="dark"] .bg-white {
+  background-color: var(--mobile-dark-surface) !important;
+}
+html[data-mobile-theme="dark"] .bg-slate-50,
+html[data-mobile-theme="dark"] .bg-\[\#F7FAFC\] {
+  background-color: var(--mobile-dark-surface-2) !important;
+}
+html[data-mobile-theme="dark"] .bg-slate-100,
+html[data-mobile-theme="dark"] .bg-\[\#EAF2F8\],
+html[data-mobile-theme="dark"] .bg-\[\#F3F7FB\] {
+  background-color: #174b69 !important;
+}
+html[data-mobile-theme="dark"] .bg-slate-200,
+html[data-mobile-theme="dark"] .bg-\[\#DCE8F2\] {
+  background-color: #1d5a7a !important;
+}
+html[data-mobile-theme="dark"] .bg-slate-800,
+html[data-mobile-theme="dark"] .bg-slate-900 {
+  background-color: #0b2c40 !important;
+}
+html[data-mobile-theme="dark"] .bg-\[\#0F172A\] {
+  background-color: #0b2c40 !important;
+}
+html[data-mobile-theme="dark"] .bg-\[\#D6EAF8\] {
+  background-color: #123f5c !important;
+}
+html[data-mobile-theme="dark"] .bg-\[\#D5F5E3\] {
+  background-color: #123a2f !important;
+}
+html[data-mobile-theme="dark"] .bg-\[\#FDEBD0\] {
+  background-color: #3a2c12 !important;
+}
+
+html[data-mobile-theme="dark"] .border-slate-100,
+html[data-mobile-theme="dark"] .border-slate-200,
+html[data-mobile-theme="dark"] .border-slate-300,
+html[data-mobile-theme="dark"] .border-\[\#D6E2EC\],
+html[data-mobile-theme="dark"] .border-\[\#C9D8E4\] {
+  border-color: var(--mobile-dark-border) !important;
+}
+
+html[data-mobile-theme="dark"] .text-slate-900,
+html[data-mobile-theme="dark"] .text-slate-800,
+html[data-mobile-theme="dark"] .text-slate-700 {
+  color: var(--mobile-dark-text) !important;
+}
+html[data-mobile-theme="dark"] .text-slate-600,
+html[data-mobile-theme="dark"] .text-slate-500 {
+  color: var(--mobile-dark-muted) !important;
+}
+html[data-mobile-theme="dark"] .text-slate-400,
+html[data-mobile-theme="dark"] .text-slate-300 {
+  color: var(--mobile-dark-faint) !important;
+}
+html[data-mobile-theme="dark"] .text-blue-700,
+html[data-mobile-theme="dark"] .text-blue-600,
+html[data-mobile-theme="dark"] .text-\[\#0B4F7A\],
+html[data-mobile-theme="dark"] .text-\[\#0B3B5C\] {
+  color: #8ed0ff !important;
+}
+html[data-mobile-theme="dark"] .text-emerald-700,
+html[data-mobile-theme="dark"] .text-emerald-600,
+html[data-mobile-theme="dark"] .text-\[\#1E8449\] {
+  color: #6ee7b9 !important;
+}
+html[data-mobile-theme="dark"] .text-amber-800,
+html[data-mobile-theme="dark"] .text-amber-700,
+html[data-mobile-theme="dark"] .text-amber-600,
+html[data-mobile-theme="dark"] .text-\[\#A04000\] {
+  color: #f5c26b !important;
+}
+html[data-mobile-theme="dark"] .text-red-700,
+html[data-mobile-theme="dark"] .text-red-600,
+html[data-mobile-theme="dark"] .text-red-500,
+html[data-mobile-theme="dark"] .text-rose-700,
+html[data-mobile-theme="dark"] .text-rose-600 {
+  color: #fca5a5 !important;
+}
+
+html[data-mobile-theme="dark"] .bg-blue-50,
+html[data-mobile-theme="dark"] .bg-\[\#EAF2F8\] {
+  background-color: #123f5c !important;
+}
+html[data-mobile-theme="dark"] .bg-amber-50,
+html[data-mobile-theme="dark"] .bg-amber-100 {
+  background-color: #3a2c12 !important;
+}
+html[data-mobile-theme="dark"] .bg-emerald-50,
+html[data-mobile-theme="dark"] .bg-emerald-100 {
+  background-color: #123a2f !important;
+}
+html[data-mobile-theme="dark"] .bg-red-50,
+html[data-mobile-theme="dark"] .bg-red-100,
+html[data-mobile-theme="dark"] .bg-rose-50 {
+  background-color: #3a1d22 !important;
+}
+html[data-mobile-theme="dark"] .bg-slate-300 {
+  background-color: #2a6a8c !important;
+}
+
+html[data-mobile-theme="dark"] .border-blue-200 {
+  border-color: #2a6a8c !important;
+}
+html[data-mobile-theme="dark"] .border-amber-200,
+html[data-mobile-theme="dark"] .border-amber-300 {
+  border-color: #7a5a22 !important;
+}
+html[data-mobile-theme="dark"] .border-emerald-200 {
+  border-color: #2f7a5e !important;
+}
+html[data-mobile-theme="dark"] .border-red-200,
+html[data-mobile-theme="dark"] .border-rose-200 {
+  border-color: #7a3a42 !important;
+}
+
+html[data-mobile-theme="dark"] .app-frame input,
+html[data-mobile-theme="dark"] .app-frame select,
+html[data-mobile-theme="dark"] .app-frame textarea {
+  background-color: var(--mobile-dark-surface-2) !important;
+  border-color: var(--mobile-dark-border) !important;
+  color: var(--mobile-dark-text) !important;
+}
+html[data-mobile-theme="dark"] .app-frame input::placeholder,
+html[data-mobile-theme="dark"] .app-frame textarea::placeholder {
+  color: var(--mobile-dark-faint) !important;
+}
+html[data-mobile-theme="dark"] .app-frame option {
+  background-color: var(--mobile-dark-surface-2);
+  color: var(--mobile-dark-text);
+}
