@@ -356,13 +356,11 @@ export default function RecapScreen({ go, onBack, embedded = false }: RecapScree
               </div>
             ))}
 
-            <div className="flex items-center justify-between rounded-xl bg-[#0B4F7A] px-4 py-3 text-white shadow-sm">
-              <span className="text-[15px] font-black">Total</span>
-              <div className="flex items-center gap-3 text-[20px] font-black tabular-nums">
-                <span className="text-emerald-300">{recap.totalLoaded}</span>
-                <span className="text-amber-300">{recap.totalEmpty}</span>
-                <span>{recap.totalUnits}</span>
-              </div>
+            <div className="grid grid-cols-[40%_20%_20%_20%] items-center rounded-xl bg-[#0B4F7A] px-1.5 py-3 text-white shadow-sm">
+              <span className="px-1.5 text-left text-[15px] font-black">Total</span>
+              <span className="px-1.5 text-center text-[20px] font-black tabular-nums text-emerald-300">{recap.totalLoaded}</span>
+              <span className="px-1.5 text-center text-[20px] font-black tabular-nums text-amber-300">{recap.totalEmpty}</span>
+              <span className="px-1.5 text-center text-[20px] font-black tabular-nums">{recap.totalUnits}</span>
             </div>
           </div>
         )}

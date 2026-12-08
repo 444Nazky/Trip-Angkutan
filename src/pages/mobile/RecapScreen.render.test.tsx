@@ -123,11 +123,18 @@ describe('Rekap Trip mobile', () => {
       footerCells.forEach(cell => expect(cell.hasAttribute('colspan')).toBe(false))
     }
 
-    // Bar biru bawah memakai label "Total" (bukan "Subtotal").
+    // Bar biru bawah memakai label "Total" (bukan "Subtotal") dan grid 4 kolom
+    // yang sama dengan tabel golongan: 40% label, 20% Ada, 20% Tanpa, 20% Subtotal.
     const bottomBar = [...container.querySelectorAll('div')]
-      .find(el => el.className.includes('justify-between') && el.className.includes('bg-[#0B4F7A]'))
+      .find(el => el.className.includes('bg-[#0B4F7A]') && el.className.includes('grid-cols-[40%_20%_20%_20%]'))
+    expect(bottomBar).toBeTruthy()
     expect(bottomBar?.textContent).toContain('Total')
     expect(bottomBar?.textContent).not.toContain('Subtotal')
+    const bottomCells = [...(bottomBar?.children ?? [])]
+    expect(bottomCells).toHaveLength(4)
+    expect(bottomCells[0].textContent).toBe('Total')
+    expect(bottomCells[0].className).toContain('text-left')
+    for (const cell of bottomCells.slice(1)) expect(cell.className).toContain('text-center')
   })
 
   it('menampilkan keadaan kosong tanpa data', async () => {
