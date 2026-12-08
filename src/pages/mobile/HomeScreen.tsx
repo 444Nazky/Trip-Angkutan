@@ -1,4 +1,4 @@
-import { ArrowRight, BarChart3, ChevronRight, Lock } from 'lucide-react'
+import { ArrowRight, Lock } from 'lucide-react'
 import { useApp } from '../store'
 import {
   draftRemainingMs,
@@ -7,6 +7,7 @@ import {
 } from '../../services/tripDraft'
 import DraftLockToast from '../../components/DraftLockToast'
 import { routeSequenceFor } from '../../services/routeSequence'
+import RecapScreen from './RecapScreen'
 import { useState, useCallback } from 'react'
 import type { MobileScreen } from '../types'
 
@@ -72,7 +73,7 @@ export default function HomeScreen({ go, onStartTrip }: HomeScreenProps) {
   return (
     <div className="flex flex-col px-4 pt-2 pb-4" style={{ gap: 16 }}>
       {/* Trip CTA */}
-      <div className="bg-gradient-to-br from-blue-600 to-blue-700 rounded-[28px] p-5 relative overflow-hidden">
+      <div className="bg-gradient-to-br from-blue-600 to-blue-700 rounded-[28px] p-5 relative overflow-hidden min-h-[190px]">
         <div className="absolute right-4 top-4 w-24 h-24 rounded-full bg-white/10" />
         <div className="absolute right-10 bottom-3 w-14 h-14 rounded-full bg-blue-800/40" />
         <div className="relative">
@@ -133,23 +134,7 @@ export default function HomeScreen({ go, onStartTrip }: HomeScreenProps) {
         </div>
       )}
 
-      <button
-        type="button"
-        onClick={() => go('recap')}
-        aria-label="Buka rekap trip"
-        className="w-full rounded-[24px] bg-[#0F172A] p-5 text-left text-white shadow-sm transition-all hover:bg-[#172338] active:scale-[0.99]"
-      >
-        <div className="flex items-center gap-3">
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-blue-500/20 text-blue-300">
-            <BarChart3 size={20} />
-          </span>
-          <div className="min-w-0 flex-1">
-            <p className="text-[15px] font-black">Rekap Trip</p>
-            <p className="mt-0.5 text-[11px] text-slate-400">Per tanggal, golongan & jenis kendaraan</p>
-          </div>
-          <ChevronRight size={18} className="shrink-0 text-slate-500" />
-        </div>
-      </button>
+      <RecapScreen go={go} embedded />
 
       {/* Panduan kalau tombol Mulai Trip terkunci karena masih ada draft */}
       <DraftLockToast

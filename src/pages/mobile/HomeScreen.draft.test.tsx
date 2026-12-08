@@ -149,7 +149,7 @@ describe('penguncian tombol Mulai Trip saat masih ada draft', () => {
     expect(mocks.startTrip).toHaveBeenCalled()
   })
 
-  it('menampilkan akses Rekap Trip tanpa daftar trip di Beranda', async () => {
+  it('menampilkan rekap trip langsung di Beranda tanpa daftar trip', async () => {
     mocks.state.trips = [
       {
         id: 'trip-synced', officer: 'Petugas', officerId: 'o1', synced: true,
@@ -165,11 +165,11 @@ describe('penguncian tombol Mulai Trip saat masih ada draft', () => {
 
     await render()
 
-    expect(container.textContent).toContain('Rekap Trip')
+    expect(container.textContent).toContain('Periode')
+    expect(container.textContent).toContain('Per Trip')
+    expect(container.textContent).toContain('Per Golongan')
     expect(container.textContent).not.toContain('Rute Belum Terkirim')
     expect(container.textContent).not.toContain('Rute Sudah Terkirim')
-    await click('Rekap Trip')
-    expect(mocks.go).toHaveBeenCalledWith('recap')
   })
 
   it('tidak menampilkan teks lama Siap bertugas', async () => {

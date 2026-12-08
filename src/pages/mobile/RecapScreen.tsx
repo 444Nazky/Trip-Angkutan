@@ -22,12 +22,14 @@ import type { MobileScreen } from '../types'
 interface RecapScreenProps {
   go: (s: MobileScreen) => void
   onBack?: () => void
+  /** Tampilkan isi rekap langsung di Beranda tanpa header layar penuh. */
+  embedded?: boolean
 }
 
 
 
 
-type PeriodKey = 'today' | '7d' | '30d' | 'all'
+type PeriodKey = 'today' | '7d' | '30d' | 'custom' | 'all'
 type RecapTab = 'trip' | 'golongan'
 
 interface PeriodOption {
@@ -64,6 +66,7 @@ const PERIODS: PeriodOption[] = [
   { key: 'today', label: 'Hari Ini' },
   { key: '7d', label: '7 Hari Terakhir' },
   { key: '30d', label: '30 Hari Terakhir' },
+  { key: 'custom', label: 'Custom Tanggal' },
   { key: 'all', label: 'Semua Periode' },
 ]
 
@@ -97,17 +100,35 @@ function periodRange(period: PeriodKey, now = new Date()): { start: number; end:
   return { start: startOfDay(startDate), end }
 }
 
-function formatPeriodRange(period: PeriodKey, now = new Date()): string {
-  if (period === 'all') return 'Semua Periode'
-  const { start, end } = periodRange(period, now)
-  const startDate = new Date(start)
-  const endDate = new Date(end)
+function dateInputValue(date: Date): string {
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
+}
+
+function parseDateInput(value: string, end = false): number | null {
+  if (!value) return null
+  const date = new Date(`${value}T00:00:00`)
+  if (Number.isNaN(date.getTime())) return null
+  return end ? endOfDay(date) : startOfDay(date)
+}
+
+function formatDateRange(start: number, end: number): string {
+  if (!start && !end) return 'Semua Periode'
+  const startDate = new Date(start || end)
+  const endDate = new Date(end || start)
   const sameMonth = startDate.getMonth() === endDate.getMonth()
     && startDate.getFullYear() === endDate.getFullYear()
   if (sameMonth) {
     return `${String(startDate.getDate()).padStart(2, '0')} - ${String(endDate.getDate()).padStart(2, '0')} ${MONTHS[endDate.getMonth()]} ${endDate.getFullYear()}`
   }
   return `${String(startDate.getDate()).padStart(2, '0')} ${MONTHS[startDate.getMonth()]} - ${String(endDate.getDate()).padStart(2, '0')} ${MONTHS[endDate.getMonth()]} ${endDate.getFullYear()}`
+}
+
+function formatPeriodRange(period: PeriodKey, now = new Date()): string {
+  if (period === 'all') return 'Semua Periode'
+  if (period === 'custom') return 'Custom Tanggal'
+  const { start, end } = periodRange(period, now)
+  return formatDateRange(start, end)
 }
 
 function golonganOf(vehicle: VehicleEntry): string {
@@ -138,13 +159,25 @@ function GolonganIcon({ name }: { name: string }) {
 
 
 
-export default function RecapScreen({ go, onBack }: RecapScreenProps) {
+export default function RecapScreen({ go, onBack, embedded = false }: RecapScreenProps) {
   const { trips, officer } = useApp()
+  const initialEnd = new Date()
+  const initialStart = new Date()
+  initialStart.setDate(initialStart.getDate() - 6)
   const [period, setPeriod] = useState<PeriodKey>('7d')
   const [tab, setTab] = useState<RecapTab>('trip')
+  const [customStart, setCustomStart] = useState(() => dateInputValue(initialStart))
+  const [customEnd, setCustomEnd] = useState(() => dateInputValue(initialEnd))
+
+  const range = useMemo(() => {
+    if (period !== 'custom') return periodRange(period)
+    const start = parseDateInput(customStart)
+    const end = parseDateInput(customEnd, true)
+    if (start == null || end == null) return { start: 0, end: Date.now() }
+    return start <= end ? { start, end } : { start: end, end: start }
+  }, [period, customStart, customEnd])
 
   const recap = useMemo(() => {
-    const range = periodRange(period)
     const mine = trips
       .filter(t => (t.officerId ? String(t.officerId) === String(officer.id) : t.officer === officer.name))
       .filter(t => !t.canceled)
@@ -205,41 +238,15 @@ export default function RecapScreen({ go, onBack }: RecapScreenProps) {
       totalEmpty: tripRows.reduce((n, row) => n + row.empty, 0),
       totalUnits: tripRows.reduce((n, row) => n + row.total, 0),
     }
-  }, [trips, officer.id, officer.name, period])
+  }, [trips, officer.id, officer.name, period, range])
 
   const handleBack = () => (onBack ? onBack() : go('home'))
-  const periodLabel = formatPeriodRange(period)
+  const periodLabel = period === 'custom'
+    ? formatDateRange(range.start, range.end)
+    : formatPeriodRange(period)
 
-  return (
-    <div className="min-h-full bg-[#EAF2F8]">
-      <header className="bg-gradient-to-br from-[#0B5C8A] via-[#0A4A73] to-[#083B5C] px-4 pb-8 pt-4 text-white">
-        <div className="flex items-center gap-3">
-          <button
-            type="button"
-            onClick={handleBack}
-            aria-label="Kembali"
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/15 text-white transition-colors hover:bg-white/25 active:scale-95"
-          >
-            <ChevronLeft size={19} />
-          </button>
-          <div className="min-w-0 flex-1 text-center">
-            <h1 className="text-[20px] font-black leading-tight">Rekap per Tanggal</h1>
-            <p className="mt-0.5 text-[11px] font-medium text-blue-100">
-              {tab === 'trip' ? 'per Trip' : 'per Golongan & Jenis Kendaraan'}
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={() => go('home')}
-            aria-label="Beranda"
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/15 text-white transition-colors hover:bg-white/25 active:scale-95"
-          >
-            <Home size={18} />
-          </button>
-        </div>
-      </header>
-
-      <main className="-mt-4 min-h-[calc(100vh-6rem)] rounded-t-[28px] bg-[#F3F7FB] px-3 pb-8 pt-4">
+  const content = (
+    <>
         <div className="relative rounded-2xl border border-[#D6E2EC] bg-white px-4 py-3 shadow-sm">
           <div className="flex items-center gap-3">
             <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#EAF2F8] text-[#0B4F7A]">
@@ -262,6 +269,29 @@ export default function RecapScreen({ go, onBack }: RecapScreenProps) {
             ))}
           </select>
         </div>
+
+        {period === 'custom' && (
+          <div className="mt-2 grid grid-cols-2 gap-2 rounded-2xl border border-[#D6E2EC] bg-white p-3 shadow-sm">
+            <label className="block">
+              <span className="mb-1 block text-[9px] font-semibold uppercase tracking-wide text-slate-400">Mulai</span>
+              <input
+                type="date"
+                value={customStart}
+                onChange={event => setCustomStart(event.target.value)}
+                className="w-full rounded-lg border border-[#D6E2EC] bg-[#F7FAFC] px-2 py-1.5 text-[11px] font-semibold text-slate-700 outline-none focus:border-[#0B4F7A]"
+              />
+            </label>
+            <label className="block">
+              <span className="mb-1 block text-[9px] font-semibold uppercase tracking-wide text-slate-400">Selesai</span>
+              <input
+                type="date"
+                value={customEnd}
+                onChange={event => setCustomEnd(event.target.value)}
+                className="w-full rounded-lg border border-[#D6E2EC] bg-[#F7FAFC] px-2 py-1.5 text-[11px] font-semibold text-slate-700 outline-none focus:border-[#0B4F7A]"
+              />
+            </label>
+          </div>
+        )}
 
         <div className="mt-3 grid grid-cols-2 rounded-full bg-[#DCE8F2] p-1">
           {([['trip', 'Per Trip'], ['golongan', 'Per Golongan']] as const).map(([key, label]) => (
@@ -440,6 +470,44 @@ export default function RecapScreen({ go, onBack }: RecapScreenProps) {
             </div>
           </div>
         )}
+    </>
+  )
+
+  if (embedded) {
+    return <div className="space-y-3">{content}</div>
+  }
+
+  return (
+    <div className="min-h-full bg-[#EAF2F8]">
+      <header className="bg-gradient-to-br from-[#0B5C8A] via-[#0A4A73] to-[#083B5C] px-4 pb-8 pt-4 text-white">
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={handleBack}
+            aria-label="Kembali"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/15 text-white transition-colors hover:bg-white/25 active:scale-95"
+          >
+            <ChevronLeft size={19} />
+          </button>
+          <div className="min-w-0 flex-1 text-center">
+            <h1 className="text-[20px] font-black leading-tight">Rekap per Tanggal</h1>
+            <p className="mt-0.5 text-[11px] font-medium text-blue-100">
+              {tab === 'trip' ? 'per Trip' : 'per Golongan & Jenis Kendaraan'}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => go('home')}
+            aria-label="Beranda"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/15 text-white transition-colors hover:bg-white/25 active:scale-95"
+          >
+            <Home size={18} />
+          </button>
+        </div>
+      </header>
+
+      <main className="-mt-4 min-h-[calc(100vh-6rem)] rounded-t-[28px] bg-[#F3F7FB] px-3 pb-8 pt-4">
+        {content}
       </main>
     </div>
   )
