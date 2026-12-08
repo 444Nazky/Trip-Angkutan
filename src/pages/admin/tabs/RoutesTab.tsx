@@ -454,38 +454,6 @@ export function RoutesTab({ showToast }: RoutesTabProps) {
   const getRouteCode = () => currentRouteForGeofence
     ? `${currentRouteForGeofence.route_from}-${currentRouteForGeofence.route_to}`
     : ''
-  /** Semua rute di dermaga yang sama boleh dipilih untuk satu titik. */
-  const selectableRoutes = currentRouteForGeofence
-    ? routeRows.filter(r => r.dermaga_id === currentRouteForGeofence.dermaga_id)
-    : []
-  const activeGeofenceIsGeneral = activeGeofence !== null && activeGeofence.allowedRouteCodes.length === 0
-  /** Kode tersimpan yang tidak ada di daftar rute dermaga ini (mis. rute global lain) —
-   *  tetap ditampilkan agar tidak ada nilai tersembunyi saat menyimpan. */
-  const extraActiveRouteCodes = activeGeofence
-    ? activeGeofence.allowedRouteCodes.filter(code => !selectableRoutes.some(r => routeCodeOf(r) === code))
-    : []
-  const toggleActiveRouteCode = (code: string) => {
-    setActiveGeofence(prev => {
-      if (!prev) return null
-      const has = prev.allowedRouteCodes.includes(code)
-      return {
-        ...prev,
-        allowedRouteCodes: has
-          ? prev.allowedRouteCodes.filter(c => c !== code)
-          : [...prev.allowedRouteCodes, code],
-      }
-    })
-  }
-  const toggleActiveGeneralRoutes = (general: boolean) => {
-    setActiveGeofence(prev => {
-      if (!prev) return null
-      const fallback = currentRouteForGeofence ? routeCodeOf(currentRouteForGeofence) : ''
-      return {
-        ...prev,
-        allowedRouteCodes: general ? [] : (fallback ? [fallback] : []),
-      }
-    })
-  }
 
   return (
     <div className="space-y-4">
@@ -673,11 +641,6 @@ export function RoutesTab({ showToast }: RoutesTabProps) {
 
             <div className="flex-1 overflow-y-auto p-6 space-y-4">
 
-              <p className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-[11px] leading-snug text-slate-600">
-                Semua titik yang berlaku untuk rute ini ditampilkan di bawah. Satu titik boleh
-                dipakai beberapa rute, dan satu rute/dermaga boleh punya lebih dari satu titik.
-              </p>
-
               {geofencePoints.length === 0 ? (
                 <div className="rounded-xl border border-amber-200 bg-amber-50 p-4">
                   <p className="text-xs font-semibold text-amber-800">Belum ada titik untuk rute ini.</p>
@@ -825,64 +788,6 @@ export function RoutesTab({ showToast }: RoutesTabProps) {
                         <option key={o.value} value={o.value}>{o.label}</option>
                       ))}
                     </select>
-                  </div>
-
-                  <div className="rounded-xl border border-slate-200 p-3 space-y-2">
-                    <div className="flex items-center justify-between gap-2">
-                      <p className="text-xs font-semibold text-slate-600">Rute yang diizinkan</p>
-                      <span className="text-[10px] text-slate-400">
-                        {activeGeofence.allowedRouteCodes.length} dipilih
-                      </span>
-                    </div>
-
-                    <label className="flex items-start gap-2 text-[11px] text-slate-700">
-                      <input
-                        type="checkbox"
-                        checked={activeGeofenceIsGeneral}
-                        onChange={e => toggleActiveGeneralRoutes(e.target.checked)}
-                        className="mt-0.5"
-                      />
-                      <span>
-                        <span className="font-semibold">Berlaku semua rute di dermaga ini</span>
-                        <span className="block text-slate-400">
-                          Titik dipakai rute apa pun, tanpa memilih rute di bawah.
-                        </span>
-                      </span>
-                    </label>
-
-                    {!activeGeofenceIsGeneral && (
-                      <div className="max-h-44 overflow-y-auto space-y-1 border-t border-slate-100 pt-2">
-                        {selectableRoutes.length === 0 && (
-                          <p className="text-[10px] text-slate-400">Belum ada rute di dermaga ini.</p>
-                        )}
-                        {selectableRoutes.map(r => {
-                          const code = routeCodeOf(r)
-                          const checked = activeGeofence.allowedRouteCodes.includes(code)
-                          return (
-                            <label key={r.id} className="flex items-center gap-2 text-[11px] text-slate-700">
-                              <input
-                                type="checkbox"
-                                checked={checked}
-                                onChange={() => toggleActiveRouteCode(code)}
-                              />
-                              <span className="font-mono font-semibold">{r.route_from} → {r.route_to}</span>
-                              <span className="text-slate-400 truncate">({r.name})</span>
-                            </label>
-                          )
-                        })}
-                        {extraActiveRouteCodes.map(code => (
-                          <label key={`extra-${code}`} className="flex items-center gap-2 text-[11px] text-slate-700">
-                            <input
-                              type="checkbox"
-                              checked
-                              onChange={() => toggleActiveRouteCode(code)}
-                            />
-                            <span className="font-mono font-semibold">{code}</span>
-                            <span className="text-amber-600 truncate">(rute luar dermaga ini)</span>
-                          </label>
-                        ))}
-                      </div>
-                    )}
                   </div>
 
                   <div>                      <label className="text-xs font-semibold text-slate-600 block mb-1">Radius (meter) <span className="font-normal text-slate-400">— bawaan 100</span></label>
