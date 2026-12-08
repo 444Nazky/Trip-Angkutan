@@ -4,6 +4,7 @@
 
 export type MobileScreen =
   | 'home'
+  | 'recap'
   | 'route-select'
   | 'trip-condition'
   | 'vehicle-form'

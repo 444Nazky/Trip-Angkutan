@@ -148,22 +148,28 @@ export default function HomeScreen({ go, onStartTrip }: HomeScreenProps) {
 
       {/* Stats */}
       <div className="grid grid-cols-2" style={{ gap: 16 }}>
-        {[
-          { label: 'Trip', val: String(recordedTrips.length), sub: 'Total Trip tercatat', color: 'blue' },
-          { label: 'Kendaraan', val: String(units.size), sub: 'Total Unit Tercatat', color: 'slate' },
-        ].map(s => (
-          <div key={s.label} className="bg-white rounded-2xl p-5 shadow-sm border border-slate-100">
-            <p className={`text-[22px] font-black ${s.color === 'blue' ? 'text-blue-600' : 'text-slate-900'}`}>{s.val}</p>
-            <p className="text-[12px] font-semibold text-slate-700 mt-1">{s.label}</p>
-            <p className="text-[12px] text-slate-400 mt-0.5">{s.sub}</p>
-            {s.label === 'Trip' && failedCount > 0 && (
-              <p className="text-[10px] text-red-600 mt-0.5 font-semibold">{failedCount} gagal tersinkron</p>
-            )}
-            {s.label === 'Trip' && failedCount === 0 && queuedCount > 0 && (
-              <p className="text-[10px] text-amber-600 mt-0.5 font-semibold">{queuedCount} belum tersinkron</p>
-            )}
-          </div>
-        ))}
+        <div className="bg-white rounded-2xl p-5 shadow-sm border border-slate-100">
+          <p className="text-[22px] font-black text-blue-600">{recordedTrips.length}</p>
+          <p className="text-[12px] font-semibold text-slate-700 mt-1">Trip</p>
+          <p className="text-[12px] text-slate-400 mt-0.5">Total Trip tercatat</p>
+          {failedCount > 0 && (
+            <p className="text-[10px] text-red-600 mt-0.5 font-semibold">{failedCount} gagal tersinkron</p>
+          )}
+          {failedCount === 0 && queuedCount > 0 && (
+            <p className="text-[10px] text-amber-600 mt-0.5 font-semibold">{queuedCount} belum tersinkron</p>
+          )}
+        </div>
+
+        <button
+          type="button"
+          onClick={() => go('recap')}
+          aria-label="Buka rekap trip"
+          className="bg-white rounded-2xl p-5 shadow-sm border border-slate-100 text-left transition-all hover:shadow-md active:scale-[0.98]"
+        >
+          <p className="text-[22px] font-black text-slate-900">{units.size}</p>
+          <p className="text-[12px] font-semibold text-slate-700 mt-1">Rekap Trip</p>
+          <p className="text-[12px] text-slate-400 mt-0.5">Total Unit Tercatat</p>
+        </button>
       </div>
 
       {/* Trip yang belum terkirim */}

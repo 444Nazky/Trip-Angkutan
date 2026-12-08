@@ -253,7 +253,7 @@ export default function TripSummaryScreen({ go, onBack }: TripSummaryScreenProps
                   <User size={16} />
                 </div>
                 <div>
-                  <p className="text-sm font-semibold text-slate-800">Swafoto Petugas</p>
+                  <p className="text-sm font-semibold text-slate-800">Selfie Petugas</p>
                   <p className="text-[10px] text-slate-500">
                     {hasSelfie ? 'Tersimpan' : 'Wajib diambil'}
                   </p>

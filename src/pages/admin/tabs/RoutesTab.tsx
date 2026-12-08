@@ -1,9 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { MapPin, Plus, Pencil, Trash2, X, GripVertical, Search } from 'lucide-react'
+import { MapPin, Plus, Pencil, Trash2, X, GripVertical, Search, Download } from 'lucide-react'
 import { fetchRoutes, fetchDermagas, createRoute, updateRoute, deleteRoute, reorderRoutes } from '../../../services/dermagas'
 import { fetchGeofenceRules, createGeofenceRule, updateGeofenceRule, deleteGeofenceRule } from '../../../services/geofences'
 import { isShortMapsLink, parseMapsUrl, resolveMapsShortLink, type ParsedGeo } from '../../../services/geo'
+import { downloadXlsx } from '../../../services/xlsx'
 import type { RouteRow, RouteDermaga, RouteFormState, GeofencePoint } from '../components/types'
 import { emptyRouteForm } from '../components/types'
 import { GEOFENCE_ROLE_LABEL, type GeofencePointRole } from '../../../utils/geofenceRole'
@@ -453,6 +454,27 @@ export function RoutesTab({ showToast }: RoutesTabProps) {
   const visibleRoutes = q
     ? routeRows.filter(r => `${r.name ?? ''} ${r.route_from} ${r.route_to} ${r.dermaga_name ?? ''}`.toLowerCase().includes(q))
     : routeRows
+
+  const exportRoutes = () => {
+    if (visibleRoutes.length === 0) {
+      showToast('Tidak ada rute untuk diekspor', 'error')
+      return
+    }
+    const header = ['Region', 'Dermaga', 'Nama Rute', 'Asal', 'Tujuan']
+    const body = visibleRoutes.map(r => [
+      r.region_name || r.region_id || '',
+      r.dermaga_name || r.dermaga_code || '',
+      r.name,
+      r.route_from,
+      r.route_to,
+    ])
+    downloadXlsx(
+      `master-rute-${new Date().toISOString().slice(0, 10)}.xlsx`,
+      [{ name: 'Master Rute', rows: [header, ...body] }],
+    )
+    showToast('Master Rute (.xlsx) diunduh')
+  }
+
   const getRouteCode = () => currentRouteForGeofence
     ? `${currentRouteForGeofence.route_from}-${currentRouteForGeofence.route_to}`
     : ''
@@ -465,12 +487,23 @@ export function RoutesTab({ showToast }: RoutesTabProps) {
           <h3 className="font-black text-slate-900 text-lg">Master Rute</h3>
           <p className="text-slate-500 text-[12px]">Rute per wilayah dan dermaga.</p>
         </div>
-        <span className={`inline-flex items-center gap-1.5 text-[11px] font-bold px-3 py-1.5 rounded-full ${
-          routeState === 'ready' ? 'bg-emerald-50 text-emerald-600' : routeState === 'offline' ? 'bg-amber-50 text-amber-600' : 'bg-slate-100 text-slate-500'
-        }`}>
-          <span className={`w-1.5 h-1.5 rounded-full ${routeState === 'ready' ? 'bg-emerald-500' : routeState === 'offline' ? 'bg-amber-500' : 'bg-slate-400 animate-pulse'}`} />
-          {routeState === 'ready' ? 'Server: Tersambung' : routeState === 'offline' ? 'Offline' : 'Memuat...'}
-        </span>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className={`inline-flex items-center gap-1.5 text-[11px] font-bold px-3 py-1.5 rounded-full ${
+            routeState === 'ready' ? 'bg-emerald-50 text-emerald-600' : routeState === 'offline' ? 'bg-amber-50 text-amber-600' : 'bg-slate-100 text-slate-500'
+          }`}>
+            <span className={`w-1.5 h-1.5 rounded-full ${routeState === 'ready' ? 'bg-emerald-500' : routeState === 'offline' ? 'bg-amber-500' : 'bg-slate-400 animate-pulse'}`} />
+            {routeState === 'ready' ? 'Server: Tersambung' : routeState === 'offline' ? 'Offline' : 'Memuat...'}
+          </span>
+          <button
+            type="button"
+            onClick={exportRoutes}
+            disabled={visibleRoutes.length === 0}
+            className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-50"
+            title="Unduh daftar rute sebagai file Excel"
+          >
+            <Download size={15} /> .xlsx
+          </button>
+        </div>
       </div>
 
       <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm max-w-4xl">
@@ -537,7 +570,7 @@ export function RoutesTab({ showToast }: RoutesTabProps) {
           </thead>
           <tbody>
             {visibleRoutes.length === 0 && (
-              <tr><td colSpan={5} className="p-8 text-center text-slate-400">
+              <tr><td colSpan={5} className="border border-slate-200 p-8 text-center text-slate-400">
                 {routeState === 'offline' ? 'Offline' : 'Belum ada rute'}
               </td></tr>
             )}

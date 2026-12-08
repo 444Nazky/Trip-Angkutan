@@ -20,7 +20,7 @@
  */
 
 import { Fragment, useCallback, useEffect, useMemo, useState } from 'react'
-import { Landmark, MapPin, Pencil, Plus, RefreshCw, Search, Trash2, TriangleAlert, Users } from 'lucide-react'
+import { Landmark, MapPin, Pencil, Plus, RefreshCw, Search, Trash2, TriangleAlert, Users, Download } from 'lucide-react'
 import {
   fetchAdminRegions,
   type AdminRegionRow,
@@ -35,6 +35,7 @@ import {
   type Route,
 } from '../../../services/dermagas'
 import { api } from '../../../services/api'
+import { downloadXlsx } from '../../../services/xlsx'
 import type { BackendOfficerRow } from '../components/types'
 
 interface RegionTabProps {
@@ -210,6 +211,43 @@ export function RegionTab({ showToast }: RegionTabProps) {
       [...visibleByRegion.values()].reduce((sum, list) => sum + list.length, 0),
     [visibleByRegion],
   )
+
+  const exportDermagas = () => {
+    if (visibleCount === 0) {
+      showToast('Tidak ada dermaga untuk diekspor', 'error')
+      return
+    }
+    const header = ['Wilayah', 'Dermaga', 'Rute', 'Petugas']
+    const rows: (string | number | null)[][] = []
+    for (const region of regionsWithDermaga) {
+      const shown = visibleByRegion.get(String(region.id)) ?? []
+      for (const d of shown) {
+        const routeCount = routeCountOfDermaga(d.id)
+        const users = officersOfDermaga(d.id)
+        rows.push([
+          labelOf(region),
+          labelOf(d),
+          routeCount === null ? 'tidak termuat' : routeCount,
+          officers === null ? 'tidak termuat' : users.length,
+        ])
+      }
+    }
+    for (const d of visibleOrphans) {
+      const routeCount = routeCountOfDermaga(d.id)
+      const users = officersOfDermaga(d.id)
+      rows.push([
+        'Tanpa wilayah',
+        labelOf(d),
+        routeCount === null ? 'tidak termuat' : routeCount,
+        officers === null ? 'tidak termuat' : users.length,
+      ])
+    }
+    downloadXlsx(
+      `master-dermaga-${new Date().toISOString().slice(0, 10)}.xlsx`,
+      [{ name: 'Master Dermaga', rows: [header, ...rows] }],
+    )
+    showToast('Master Dermaga (.xlsx) diunduh')
+  }
 
   const resetForm = () => {
     setDermagaForm({ regionId: '', name: '' })
@@ -484,6 +522,15 @@ export function RegionTab({ showToast }: RegionTabProps) {
             className={BTN_GHOST}
           >
             <RefreshCw size={12} /> Muat ulang
+          </button>
+          <button
+            type="button"
+            onClick={exportDermagas}
+            disabled={state !== 'ready' || visibleCount === 0}
+            className={BTN_GHOST}
+            title="Unduh daftar dermaga sebagai file Excel"
+          >
+            <Download size={12} /> .xlsx
           </button>
         </div>
       </div>

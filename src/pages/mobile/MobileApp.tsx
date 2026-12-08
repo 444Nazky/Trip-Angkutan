@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import MobileShell from './MobileShell'
 import HomeScreen from './HomeScreen'
+import RecapScreen from './RecapScreen'
 import RouteSelectScreen from './RouteSelectScreen'
 import TripConditionScreen from './TripConditionScreen'
 import VehicleFormScreen from './VehicleFormScreen'
@@ -66,6 +67,7 @@ export default function MobileApp() {
 
   const screenMap: Record<MobileScreen, React.ReactNode> = {
     home: <HomeScreen go={go} onStartTrip={handleStartTrip} />,
+    recap: <RecapScreen go={go} onBack={goBack} />,
     'route-select': <RouteSelectScreen go={go} onBack={goBack} selectedDockId={selectedDockId} />,
     'trip-condition': <TripConditionScreen go={go} onBack={goBack} />,
     'vehicle-form': <VehicleFormScreen go={go} onBack={goBack} />,

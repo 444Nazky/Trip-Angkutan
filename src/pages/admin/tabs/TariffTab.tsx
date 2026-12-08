@@ -25,6 +25,7 @@ import {
   ChevronDown,
   ChevronRight,
   Container,
+  Download,
   Pencil,
   Plus,
   Search,
@@ -44,6 +45,7 @@ import {
   fetchVehicleTypes,
   type VehicleType,
 } from '../../../services/vehicleTypes'
+import { downloadXlsx } from '../../../services/xlsx'
 
 interface TariffTabProps {
   /**
@@ -645,6 +647,29 @@ export function TariffTab({ serverState, showToast }: TariffTabProps) {
   const serverOk = serverState === 'online'
   const serverBad = serverState === 'offline' || serverState === 'auth'
 
+  const exportTariffs = () => {
+    const body = visibleGroups.flatMap(({ region, cells }) =>
+      cells.map((c) => [
+        region.name || region.code,
+        prettyType(c.type),
+        0,
+        c.lokal,
+        c.muatan,
+        c.kosong,
+      ]),
+    )
+    if (body.length === 0) {
+      showToast('Tidak ada tarif untuk diekspor', 'error')
+      return
+    }
+    const header = ['Region', 'Jenis Kendaraan', 'Internal', 'Lokal', 'Ada Muatan', 'Kosong']
+    downloadXlsx(
+      `master-tarif-${new Date().toISOString().slice(0, 10)}.xlsx`,
+      [{ name: 'Master Tarif', rows: [header, ...body] }],
+    )
+    showToast('Master Tarif (.xlsx) diunduh')
+  }
+
   return (
     <div className="space-y-5">
       {/* Header halaman */}
@@ -655,22 +680,33 @@ export function TariffTab({ serverState, showToast }: TariffTabProps) {
             Tarif per jenis kendaraan dan region.
           </p>
         </div>
-        <span
-          className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-bold ${
-            serverOk
-              ? 'bg-emerald-50 text-emerald-600'
-              : serverBad
-                ? 'bg-red-50 text-red-600'
-                : 'bg-amber-50 text-amber-600'
-          }`}
-        >
+        <div className="flex flex-wrap items-center gap-2">
           <span
-            className={`h-1.5 w-1.5 rounded-full ${
-              serverOk ? 'bg-emerald-500' : serverBad ? 'bg-red-500' : 'bg-amber-500'
+            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-bold ${
+              serverOk
+                ? 'bg-emerald-50 text-emerald-600'
+                : serverBad
+                  ? 'bg-red-50 text-red-600'
+                  : 'bg-amber-50 text-amber-600'
             }`}
-          />
-          Server: {serverLabel}
-        </span>
+          >
+            <span
+              className={`h-1.5 w-1.5 rounded-full ${
+                serverOk ? 'bg-emerald-500' : serverBad ? 'bg-red-500' : 'bg-amber-500'
+              }`}
+            />
+            Server: {serverLabel}
+          </span>
+          <button
+            type="button"
+            onClick={exportTariffs}
+            disabled={saving || visibleGroups.every((g) => g.cells.length === 0)}
+            className={BTN_GHOST}
+            title="Unduh daftar tarif sebagai file Excel"
+          >
+            <Download size={14} /> .xlsx
+          </button>
+        </div>
       </div>
 
       {/* Filter */}
@@ -857,7 +893,7 @@ export function TariffTab({ serverState, showToast }: TariffTabProps) {
                         className="cursor-pointer bg-slate-800 transition hover:bg-slate-700"
                         onClick={() => toggleRegion(region.id)}
                       >
-                        <td colSpan={6} className="border-b border-slate-700 px-4 py-2.5">
+                        <td colSpan={6} className="border border-slate-700 px-4 py-2.5">
                           <div className="flex flex-wrap items-center gap-2">
                             {open ? (
                               <ChevronDown size={15} className="text-slate-400" />
@@ -948,7 +984,7 @@ export function TariffTab({ serverState, showToast }: TariffTabProps) {
                 })}
                 {visibleGroups.length === 0 && (
                   <tr>
-                    <td colSpan={6} className="px-3 py-10 text-center text-[12px] text-slate-400">
+                    <td colSpan={6} className="border border-slate-200 px-3 py-10 text-center text-[12px] text-slate-400">
                       {regions.length === 0
                         ? 'Belum ada region di server.'
                         : 'Tidak ada tarif yang cocok dengan filter.'}

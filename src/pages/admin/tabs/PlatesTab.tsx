@@ -1,7 +1,8 @@
 import { useState, useEffect } from 'react'
-import { Pencil, Search } from 'lucide-react'
+import { Download, Pencil, Search } from 'lucide-react'
 import { fetchPlates, createPlate, updatePlate, deletePlate, type PlateRecord, type PlateStatus } from '../../../services/plates'
 import { fetchRegions, type Region } from '../../../services/regions'
+import { downloadXlsx } from '../../../services/xlsx'
 import { formatPlateNumber, sanitizePlateInput, validatePlate } from '../../../utils/plateFormatter'
 
 
@@ -21,6 +22,10 @@ export function PlatesTab({ plates, onPlatesChange, showToast }: PlatesTabProps)
   const [editPlateId, setEditPlateId] = useState<string | null>(null)
   const [plateState, setPlateState] = useState<'idle' | 'loading' | 'ready' | 'offline'>('idle')
   const [search, setSearch] = useState('')
+  /** Filter golongan memakai kolom `status` (internal/lokal/eksternal). */
+  const [filterGolongan, setFilterGolongan] = useState<'all' | PlateStatus>('all')
+  /** Filter region asal ('' = semua region). */
+  const [filterRegion, setFilterRegion] = useState('')
 
   useEffect(() => {
     if (plateState !== 'idle') return
@@ -81,9 +86,31 @@ export function PlatesTab({ plates, onPlatesChange, showToast }: PlatesTabProps)
     s === 'internal' ? 'bg-slate-800 text-white' : s === 'lokal' ? 'bg-blue-100 text-blue-700' : 'bg-amber-100 text-amber-700'
 
   const q = search.trim().toLowerCase()
-  const visiblePlates = q
-    ? plates.filter(p => `${p.plate} ${p.owner ?? ''} ${p.origin_region_name ?? ''} ${p.status}`.toLowerCase().includes(q))
-    : plates
+  const visiblePlates = plates.filter(p => {
+    if (filterGolongan !== 'all' && p.status !== filterGolongan) return false
+    if (filterRegion && String(p.origin_region_id ?? '') !== filterRegion) return false
+    if (!q) return true
+    return `${p.plate} ${p.owner ?? ''} ${p.origin_region_name ?? ''} ${p.status}`.toLowerCase().includes(q)
+  })
+
+  const exportPlates = () => {
+    if (visiblePlates.length === 0) {
+      showToast('Tidak ada nomor polisi untuk diekspor', 'error')
+      return
+    }
+    const header = ['No. Polisi', 'Pemilik', 'Region Asal', 'Status']
+    const body = visiblePlates.map(p => [
+      p.plate,
+      p.owner ?? '',
+      p.origin_region_name || 'Semua Region',
+      p.status,
+    ])
+    downloadXlsx(
+      `master-kendaraan-${new Date().toISOString().slice(0, 10)}.xlsx`,
+      [{ name: 'Master Kendaraan', rows: [header, ...body] }],
+    )
+    showToast('Master Kendaraan (.xlsx) diunduh')
+  }
 
   return (
     <div className="space-y-4">
@@ -115,7 +142,7 @@ export function PlatesTab({ plates, onPlatesChange, showToast }: PlatesTabProps)
           <div><label className="text-[11px] text-slate-500 block mb-1">Region Asal</label>
             <select value={plateForm.originRegionId} onChange={e => setPlateForm({...plateForm, originRegionId: e.target.value})}
               className="w-full border rounded-xl px-3 py-2 text-sm">
-              <option value="">—</option>
+              <option value="">Semua Region</option>
               {regions.map(r => <option key={r.id} value={r.id}>{r.name}</option>)}
             </select></div>
           <div><label className="text-[11px] text-slate-500 block mb-1">Status</label>
@@ -135,36 +162,67 @@ export function PlatesTab({ plates, onPlatesChange, showToast }: PlatesTabProps)
         </div>
       </div>
 
-      <div className="relative">
-        <Search size={14} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-        <input
-          value={search}
-          onChange={e => setSearch(e.target.value)}
-          placeholder="Cari nomor polisi, pemilik, region…"
-          className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-9 pr-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-        />
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="relative min-w-[220px] flex-1">
+          <Search size={14} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+          <input
+            value={search}
+            onChange={e => setSearch(e.target.value)}
+            placeholder="Cari nomor polisi, pemilik, region…"
+            className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-9 pr-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+          />
+        </div>
+        <select
+          value={filterGolongan}
+          onChange={e => setFilterGolongan(e.target.value as 'all' | PlateStatus)}
+          aria-label="Filter golongan"
+          className="rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
+        >
+          <option value="all">Semua Golongan</option>
+          <option value="internal">Internal</option>
+          <option value="lokal">Lokal</option>
+          <option value="eksternal">Eksternal</option>
+        </select>
+        <select
+          value={filterRegion}
+          onChange={e => setFilterRegion(e.target.value)}
+          aria-label="Filter region"
+          className="rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
+        >
+          <option value="">Semua Region</option>
+          {regions.map(r => <option key={r.id} value={r.id}>{r.name}</option>)}
+        </select>
+        <button
+          type="button"
+          onClick={exportPlates}
+          disabled={visiblePlates.length === 0}
+          className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-50"
+          title="Unduh daftar nomor polisi sebagai file Excel"
+        >
+          <Download size={15} /> .xlsx
+        </button>
       </div>
 
       <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
         <div className="overflow-x-auto">
-        <table className="w-full min-w-[640px] text-sm">
+        <table className="w-full min-w-[640px] border-collapse text-sm">
           <thead className="bg-slate-100 text-slate-500 text-[10px] uppercase tracking-wide">
-            <tr><th className="text-left p-4 border-b border-slate-200">No. Polisi</th><th className="text-left p-4 border-b border-slate-200">Pemilik</th><th className="text-left p-4 border-b border-slate-200">Region Asal</th><th className="text-left p-4 border-b border-slate-200">Status</th><th className="text-right p-4 border-b border-slate-200">Aksi</th></tr>
+            <tr><th className="text-left p-4 border border-slate-200">No. Polisi</th><th className="text-left p-4 border border-slate-200">Pemilik</th><th className="text-left p-4 border border-slate-200">Region Asal</th><th className="text-left p-4 border border-slate-200">Status</th><th className="text-right p-4 border border-slate-200">Aksi</th></tr>
           </thead>
-          <tbody className="divide-y divide-slate-100">
+          <tbody>
             {plateState === 'loading' ? (
-              <tr><td colSpan={5} className="p-6 text-center text-slate-400 animate-pulse">Memuat...</td></tr>
+              <tr><td colSpan={5} className="p-6 text-center text-slate-400 animate-pulse border border-slate-200">Memuat...</td></tr>
             ) : visiblePlates.length === 0 ? (
-              <tr><td colSpan={5} className="p-6 text-center text-slate-400">Belum ada nomor polisi terdaftar</td></tr>
+              <tr><td colSpan={5} className="p-6 text-center text-slate-400 border border-slate-200">{plates.length === 0 ? 'Belum ada nomor polisi terdaftar' : 'Tidak ada nomor polisi yang cocok dengan filter'}</td></tr>
             ) : visiblePlates.map((p, i) => (
               <tr key={p.id} className={`${i % 2 === 1 ? 'bg-slate-50/40' : ''} hover:bg-slate-50 transition-colors duration-150`}>
-                <td className="p-4 font-mono font-bold tracking-wide">{p.plate}</td>
-                <td className="p-4">{p.owner || <span className="text-slate-300">—</span>}</td>
-                <td className="p-4">{p.origin_region_name || <span className="text-slate-300">—</span>}</td>
-                <td className="p-4">
+                <td className="p-4 border border-slate-200 font-mono font-bold tracking-wide">{p.plate}</td>
+                <td className="p-4 border border-slate-200">{p.owner || <span className="text-slate-300">—</span>}</td>
+                <td className="p-4 border border-slate-200">{p.origin_region_name || <span className="text-slate-400">Semua Region</span>}</td>
+                <td className="p-4 border border-slate-200">
                   <span className={`px-2 py-1 rounded-full text-[10px] font-bold ${statusColor(p.status)}`}>{p.status}</span>
                 </td>
-                <td className="p-4 text-right">
+                <td className="p-4 border border-slate-200 text-right">
                   <button onClick={() => { setEditPlateId(p.id); setPlateForm({ plate: formatPlateNumber(p.plate), owner: p.owner || '', originRegionId: p.origin_region_id || '', status: p.status }) }}
                     title={`Edit ${p.plate}`}
                     aria-label={`Edit ${p.plate}`}
