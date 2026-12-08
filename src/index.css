@@ -939,3 +939,27 @@ html[data-mobile-theme="dark"] .bg-black\/90,
 html[data-mobile-theme="dark"] .bg-slate-900\/80 {
   background-color: rgba(4, 12, 20, 0.82) !important;
 }
+
+/* Tabel rekap Per Trip: warna spreadsheet terang dipetakan ke surface gelap. */
+html[data-mobile-theme="dark"] .border-\[\#CBD5E1\] {
+  border-color: var(--mobile-dark-border) !important;
+}
+html[data-mobile-theme="dark"] .bg-\[\#F1F5F9\],
+html[data-mobile-theme="dark"] .bg-\[\#E6EFF6\] {
+  background-color: var(--mobile-dark-surface-3) !important;
+}
+html[data-mobile-theme="dark"] .bg-\[\#0F4C75\] {
+  background-color: #123f5c !important;
+}
+html[data-mobile-theme="dark"] .text-\[\#0F4C75\] {
+  color: #8ed0ff !important;
+}
+html[data-mobile-theme="dark"] .text-\[\#15803D\] {
+  color: #6ee7b9 !important;
+}
+html[data-mobile-theme="dark"] .text-\[\#B45309\] {
+  color: #f5c26b !important;
+}
+html[data-mobile-theme="dark"] .text-\[\#0F172A\] {
+  color: #eaf4fb !important;
+}

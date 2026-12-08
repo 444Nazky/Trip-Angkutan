@@ -1,9 +1,10 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   Building2,
   Calendar,
   ChevronLeft,
   Container,
+  Copy,
   Globe2,
   Home,
   Info,
@@ -102,6 +103,27 @@ function golonganRank(name: string): number {
   return index < 0 ? GOLONGAN_ORDER.length : index
 }
 
+function tripClockFromCode(code: string, fallback: string): string {
+  // Kode trip: TRP + YYYYMMDD + HHMMSS (+ opsional -NNN).
+  const match = /^TRP\d{8}(\d{2})(\d{2})/.exec(String(code ?? '').trim())
+  return match ? `${match[1]}:${match[2]}` : fallback
+}
+
+async function copyText(value: string): Promise<void> {
+  try {
+    await navigator.clipboard.writeText(value)
+    return
+  } catch {
+    const el = document.createElement('textarea')
+    el.value = value
+    el.style.position = 'fixed'
+    el.style.opacity = '0'
+    document.body.appendChild(el)
+    el.select()
+    try { document.execCommand('copy') } finally { document.body.removeChild(el) }
+  }
+}
+
 function GolonganIcon({ name }: { name: string }) {
   const className = 'h-4 w-4 shrink-0'
   if (name === 'Internal') return <Building2 className={className} />
@@ -121,6 +143,19 @@ export default function RecapScreen({ go, onBack, embedded = false }: RecapScree
   const [tab, setTab] = useState<RecapTab>('trip')
   const [customStart, setCustomStart] = useState(() => dateInputValue(initialStart))
   const [customEnd, setCustomEnd] = useState(() => dateInputValue(initialEnd))
+  const [copiedCode, setCopiedCode] = useState<string | null>(null)
+  const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  useEffect(() => () => {
+    if (copyTimerRef.current) clearTimeout(copyTimerRef.current)
+  }, [])
+
+  const handleCopyCode = (code: string) => {
+    void copyText(code)
+    setCopiedCode(code)
+    if (copyTimerRef.current) clearTimeout(copyTimerRef.current)
+    copyTimerRef.current = setTimeout(() => setCopiedCode(null), 1600)
+  }
 
   const range = useMemo(() => {
     const start = parseDateInput(customStart)
@@ -262,40 +297,55 @@ export default function RecapScreen({ go, onBack, embedded = false }: RecapScree
               Total Trip: {recap.totalTrip}
             </div>
 
-            <div className="mt-3 overflow-hidden rounded-xl border border-[#C9D8E4] bg-white shadow-sm">
+            <div className="mt-3 overflow-hidden rounded-xl border border-[#CBD5E1] bg-white">
               <table className="w-full table-fixed border-collapse text-[10px]">
                 <thead>
-                  <tr className="bg-[#0B4F7A] text-white">
-                    <th className="w-[24%] border border-[#2F6F96] px-1 py-1.5 text-left text-[9px] leading-tight">Trip</th>
-                    <th className="w-[24%] border border-[#2F6F96] px-1 py-1.5 text-left text-[9px] leading-tight">Rute</th>
-                    <th className="w-[18%] border border-[#2F6F96] px-1 py-1.5 text-center text-[9px] leading-tight">Ada<br />Muatan</th>
-                    <th className="w-[18%] border border-[#2F6F96] px-1 py-1.5 text-center text-[9px] leading-tight">Tanpa<br />Muatan</th>
-                    <th className="w-[16%] border border-[#2F6F96] px-1 py-1.5 text-center text-[9px] leading-tight">Total</th>
+                  <tr className="bg-[#0F4C75] text-white">
+                    <th className="w-[47%] border border-white/20 px-2 py-2 text-left text-[10px] font-bold leading-tight">Trip &amp; Rute</th>
+                    <th className="w-[18%] border border-white/20 px-1 py-2 text-center text-[10px] font-bold leading-tight">Ada<br />Muatan</th>
+                    <th className="w-[18%] border border-white/20 px-1 py-2 text-center text-[10px] font-bold leading-tight">Tanpa<br />Muatan</th>
+                    <th className="w-[17%] border border-white/20 px-1 py-2 text-center text-[10px] font-bold leading-tight">Total</th>
                   </tr>
                 </thead>
                 <tbody>
                   {recap.tripRows.length === 0 ? (
                     <tr>
-                      <td colSpan={5} className="border border-[#D6E2EC] px-2 py-6 text-center text-[10px] text-slate-400">
+                      <td colSpan={4} className="border border-[#CBD5E1] px-2 py-6 text-center text-[10px] text-slate-400">
                         Belum ada trip pada periode ini.
                       </td>
                     </tr>
-                  ) : recap.tripRows.map((row, index) => (
-                    <tr key={row.trip.id} className={index % 2 === 1 ? 'bg-[#F7FAFC]' : 'bg-white'}>
-                      <td className="whitespace-normal break-all border border-[#D6E2EC] px-1 py-1.5 align-top font-mono text-[9px] font-semibold leading-tight text-slate-700">{row.trip.id}</td>
-                      <td className="whitespace-normal break-words border border-[#D6E2EC] px-1 py-1.5 align-top text-[9px] font-semibold leading-tight text-slate-700">{row.trip.route}</td>
-                      <td className="border border-[#D6E2EC] px-1 py-1.5 text-center align-top text-[10px] font-semibold text-slate-600">{row.loaded}</td>
-                      <td className="border border-[#D6E2EC] px-1 py-1.5 text-center align-top text-[10px] font-semibold text-slate-600">{row.empty}</td>
-                      <td className="border border-[#D6E2EC] px-1 py-1.5 text-center align-top text-[10px] font-bold text-slate-800">{row.total}</td>
+                  ) : recap.tripRows.map(row => (
+                    <tr key={row.trip.id} className="bg-white">
+                      <td className="border border-[#CBD5E1] px-2 py-2 align-middle">
+                        <div className="flex min-w-0 items-baseline gap-1.5">
+                          <span className="min-w-0 break-words text-[11px] font-bold leading-tight text-slate-900">{row.trip.route}</span>
+                          <span className="shrink-0 text-[10px] font-medium text-slate-400">
+                            {tripClockFromCode(row.trip.id, row.trip.time)}
+                          </span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => handleCopyCode(row.trip.id)}
+                          title="Salin kode trip"
+                          aria-label={`Salin kode trip ${row.trip.id}`}
+                          className="mt-1 inline-flex max-w-full items-center gap-1 whitespace-nowrap rounded-md border border-[#CBD5E1] bg-[#F1F5F9] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-slate-700"
+                        >
+                          <span>{row.trip.id}</span>
+                          <Copy size={10} className="shrink-0 text-slate-500" />
+                        </button>
+                      </td>
+                      <td className="border border-[#CBD5E1] px-1 py-2 text-center align-middle text-[11px] text-slate-600">{row.loaded}</td>
+                      <td className="border border-[#CBD5E1] px-1 py-2 text-center align-middle text-[11px] text-slate-600">{row.empty}</td>
+                      <td className="border border-[#CBD5E1] px-1 py-2 text-center align-middle text-[11px] font-bold text-slate-900">{row.total}</td>
                     </tr>
                   ))}
                 </tbody>
                 <tfoot>
-                  <tr className="bg-[#DCE8F2] font-black text-[#0B3B5C]">
-                    <td colSpan={2} className="border border-[#C9D8E4] px-1 py-1.5 text-right text-[9px]">Total</td>
-                    <td className="border border-[#C9D8E4] px-1 py-1.5 text-center text-[10px] text-[#1E8449]">{recap.totalLoaded}</td>
-                    <td className="border border-[#C9D8E4] px-1 py-1.5 text-center text-[10px] text-[#A04000]">{recap.totalEmpty}</td>
-                    <td className="border border-[#C9D8E4] px-1 py-1.5 text-center text-[10px]">{recap.totalUnits}</td>
+                  <tr className="bg-[#E6EFF6] font-bold">
+                    <td className="border border-[#CBD5E1] px-2 py-2 text-left text-[11px] text-[#0F4C75]">Total</td>
+                    <td className="border border-[#CBD5E1] px-1 py-2 text-center text-[11px] text-[#15803D]">{recap.totalLoaded}</td>
+                    <td className="border border-[#CBD5E1] px-1 py-2 text-center text-[11px] text-[#B45309]">{recap.totalEmpty}</td>
+                    <td className="border border-[#CBD5E1] px-1 py-2 text-center text-[11px] text-[#0F172A]">{recap.totalUnits}</td>
                   </tr>
                 </tfoot>
               </table>
@@ -362,6 +412,12 @@ export default function RecapScreen({ go, onBack, embedded = false }: RecapScree
               <span className="px-1.5 text-center text-[20px] font-black tabular-nums text-amber-300">{recap.totalEmpty}</span>
               <span className="px-1.5 text-center text-[20px] font-black tabular-nums">{recap.totalUnits}</span>
             </div>
+          </div>
+        )}
+
+        {copiedCode && (
+          <div className="fixed bottom-24 left-1/2 z-[80] -translate-x-1/2 rounded-lg bg-slate-900 px-3 py-2 text-[11px] font-semibold text-white shadow-lg">
+            Kode trip disalin
           </div>
         )}
     </>
