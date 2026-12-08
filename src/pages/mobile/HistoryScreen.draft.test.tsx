@@ -109,7 +109,7 @@ describe('draft di halaman Riwayat Trip', () => {
     expect(container.textContent).toContain('Online')
   })
 
-  it('hanya menampilkan trip yang sudah tersinkron di Riwayat', async () => {
+  it('menampilkan trip tersinkron dan belum tersinkron dalam satu Riwayat', async () => {
     const base = {
       officerId: 'o1', officer: 'Petugas', date: '18 Nov 2026', time: '10:00',
       completedAt: new Date().toISOString(), load: 'Ada Muatan', canceled: false,
@@ -121,7 +121,8 @@ describe('draft di halaman Riwayat Trip', () => {
     ]
     await render()
     expect(container.textContent).toContain('Rute Terkirim')
-    expect(container.textContent).not.toContain('Rute Lokal')
+    expect(container.textContent).toContain('Rute Lokal')
+    expect(container.textContent).toContain('belum tersinkron')
   })
 
   it('menampilkan draft yang belum terkirim beserta sisa waktunya', async () => {

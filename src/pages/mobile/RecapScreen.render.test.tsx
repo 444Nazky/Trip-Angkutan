@@ -45,6 +45,12 @@ const render = async (withBack = true) => {
   })
 }
 
+const clickText = async (text: string) => {
+  const button = [...container.querySelectorAll('button')].find(b => b.textContent?.includes(text))
+  expect(button, `tombol "${text}" tidak ditemukan`).toBeTruthy()
+  await act(async () => { button!.dispatchEvent(new MouseEvent('click', { bubbles: true })) })
+}
+
 const clickBack = async () => {
   const button = container.querySelector('button[aria-label="Kembali"]')
   expect(button).toBeTruthy()
@@ -52,60 +58,57 @@ const clickBack = async () => {
 }
 
 describe('Rekap Trip mobile', () => {
-  it('mengelompokkan trip per tanggal dan per golongan/jenis kendaraan', async () => {
+  it('menampilkan rekap per trip dan per golongan/jenis kendaraan', async () => {
+    const now = new Date().toISOString()
     mocks.trips = [
       {
-        id: 't1', officerId: 'o1', officer: 'Petugas', date: '8 Des 2026', time: '09:00',
-        route: 'Dermaga A → Dermaga B', load: 'Ada Muatan', status: 'Selesai',
-        completedAt: '2026-12-08T02:00:00.000Z',
+        id: 'TRP-001', officerId: 'o1', officer: 'Petugas', date: '8 Des 2026', time: '09:00',
+        route: 'SJRE-SBDZ', load: 'Ada Muatan', status: 'Selesai', completedAt: now,
         vehicles: [
-          { plate: 'B 1 AA', type: 'Truk Sedang', category: 'Eksternal', golongan: 'Eksternal', load: 'loaded', tariff: 0 },
-          { plate: 'B 2 BB', type: 'Motor', category: 'Eksternal', load: 'empty', tariff: 0 },
+          { plate: 'B 1 AA', type: 'Truk 7 Ton', category: 'Internal', golongan: 'V', load: 'loaded', tariff: 0 },
+          { plate: 'B 2 BB', type: 'Truk 7 Ton', category: 'Internal', golongan: 'V', load: 'empty', tariff: 0 },
         ],
       },
       {
-        id: 't2', officerId: 'o1', officer: 'Petugas', date: '8 Des 2026', time: '10:00',
-        route: 'Dermaga A → Dermaga C', load: 'Kosong', status: 'Selesai',
-        completedAt: '2026-12-08T03:00:00.000Z',
+        id: 'TRP-002', officerId: 'o1', officer: 'Petugas', date: '8 Des 2026', time: '10:00',
+        route: 'SBDZ-SJRE', load: 'Kosong', status: 'Selesai', completedAt: now,
         vehicles: [],
       },
       {
-        id: 't3', officerId: 'o2', officer: 'Petugas Lain', date: '8 Des 2026', time: '11:00',
-        route: 'Rute Petugas Lain', load: 'Ada Muatan', vehicles: [],
-        completedAt: '2026-12-08T04:00:00.000Z',
+        id: 'TRP-003', officerId: 'o2', officer: 'Petugas Lain', date: '8 Des 2026', time: '11:00',
+        route: 'Rute Petugas Lain', load: 'Ada Muatan', vehicles: [], completedAt: now,
       },
       {
-        id: 't4', officerId: 'o1', officer: 'Petugas', date: '8 Des 2026', time: '12:00',
-        route: 'Rute Dibatalkan', load: 'Ada Muatan', canceled: true, vehicles: [],
-        completedAt: '2026-12-08T05:00:00.000Z',
+        id: 'TRP-004', officerId: 'o1', officer: 'Petugas', date: '8 Des 2026', time: '12:00',
+        route: 'Rute Dibatalkan', load: 'Ada Muatan', canceled: true, vehicles: [], completedAt: now,
       },
     ]
 
     await render()
 
-    expect(container.textContent).toContain('Per Tanggal per Trip')
-    expect(container.textContent).toContain('Per Tanggal per Golongan - per Jenis Kendaraan')
-    expect(container.textContent).toContain('Dermaga A → Dermaga B')
-    expect(container.textContent).toContain('Dermaga A → Dermaga C')
-    // Petugas lain dan trip yang dibatalkan tidak boleh masuk rekap.
+    expect(container.textContent).toContain('Rekap per Tanggal')
+    expect(container.textContent).toContain('Per Trip')
+    expect(container.textContent).toContain('Total Trip: 2')
+    expect(container.textContent).toContain('TRP-001')
+    expect(container.textContent).toContain('SJRE-SBDZ')
+    expect(container.textContent).toContain('SBDZ-SJRE')
     expect(container.textContent).not.toContain('Rute Petugas Lain')
     expect(container.textContent).not.toContain('Rute Dibatalkan')
 
-    // Per tanggal: 1 Ada Muatan, 1 Tanpa Muatan.
-    expect(container.textContent).toContain('1 Ada Muatan')
-    expect(container.textContent).toContain('1 Tanpa Muatan')
-    // Per jenis: satu unit termuat Eksternal, satu unit kosong.
-    expect(container.textContent).toContain('Truk Sedang')
-    expect(container.textContent).toContain('Motor')
-    expect(container.textContent).toContain('1 ada · 1 tanpa · 2 unit')
-    // Trip tanpa kendaraan tetap muncul dan dijelaskan tanpa baris palsu.
-    expect(container.textContent).toContain('Tanpa rincian kendaraan')
-    expect(container.textContent).toContain('1 trip tanpa rincian kendaraan')
+    await clickText('Per Golongan')
+
+    expect(container.textContent).toContain('per Golongan & Jenis Kendaraan')
+    expect(container.textContent).toContain('Internal')
+    expect(container.textContent).toContain('Lokal')
+    expect(container.textContent).toContain('Eksternal')
+    expect(container.textContent).toContain('Truk 7 Ton')
+    expect(container.textContent).toContain('Subtotal (Rekap per Golongan)')
+    expect(container.textContent).not.toContain('Grand Total')
   })
 
   it('menampilkan keadaan kosong tanpa data', async () => {
     await render()
-    expect(container.textContent).toContain('Belum ada trip tercatat')
+    expect(container.textContent).toContain('Belum ada trip pada periode ini')
   })
 
   it('tombol kembali memakai onBack, dengan fallback ke Beranda', async () => {

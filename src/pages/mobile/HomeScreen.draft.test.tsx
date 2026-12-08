@@ -149,7 +149,7 @@ describe('penguncian tombol Mulai Trip saat masih ada draft', () => {
     expect(mocks.startTrip).toHaveBeenCalled()
   })
 
-  it('menampilkan hanya trip yang belum tersinkron dan mengarahkan Lihat Semua ke antrean', async () => {
+  it('menampilkan akses Rekap Trip tanpa daftar trip di Beranda', async () => {
     mocks.state.trips = [
       {
         id: 'trip-synced', officer: 'Petugas', officerId: 'o1', synced: true,
@@ -165,32 +165,15 @@ describe('penguncian tombol Mulai Trip saat masih ada draft', () => {
 
     await render()
 
-    expect(container.textContent).toContain('Trip belum tersinkron')
-    expect(container.textContent).toContain('Rute Belum Terkirim')
+    expect(container.textContent).toContain('Rekap Trip')
+    expect(container.textContent).not.toContain('Rute Belum Terkirim')
     expect(container.textContent).not.toContain('Rute Sudah Terkirim')
-    await click('Lihat Semua')
-    expect(mocks.go).toHaveBeenCalledWith('sync-trips')
+    await click('Rekap Trip')
+    expect(mocks.go).toHaveBeenCalledWith('recap')
   })
 
-  it('tidak menghitung trip yang dibatalkan sebagai tercatat atau belum terkirim', async () => {
-    mocks.state.trips = [
-      {
-        id: 'trip-active', officer: 'Petugas', officerId: 'o1', synced: false,
-        vehicle: 'B 1234 XY', vehicles: [{ plate: 'B 1234 XY' }],
-        load: 'Ada Muatan', route: 'Dermaga A → Dermaga B', time: '10:00',
-      },
-      {
-        id: 'trip-cancelled', officer: 'Petugas', officerId: 'o1', canceled: true, synced: false,
-        vehicle: 'B 5678 XY', vehicles: [{ plate: 'B 5678 XY' }],
-        load: 'Ada Muatan', route: 'Dermaga C → Dermaga D', time: '09:00',
-      },
-    ]
-
+  it('tidak menampilkan teks lama Siap bertugas', async () => {
     await render()
-
-    const totalLabel = [...container.querySelectorAll('p')].find(p => p.textContent === 'Total Trip tercatat')
-    expect(totalLabel?.parentElement?.querySelector('p')?.textContent).toBe('1')
-    expect(container.textContent).toContain('1 belum tersinkron')
-    expect(container.textContent).not.toContain('2 belum tersinkron')
+    expect(container.textContent).not.toContain('Siap bertugas?')
   })
 })

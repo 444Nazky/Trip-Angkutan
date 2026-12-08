@@ -1,6 +1,5 @@
-import { Truck, ChevronRight, ArrowRight, Lock, CloudOff, AlertTriangle } from 'lucide-react'
+import { ArrowRight, BarChart3, ChevronRight, Lock } from 'lucide-react'
 import { useApp } from '../store'
-import { classifyTripSync, onSyncQueueChange, type SyncItem } from '../../services/sync'
 import {
   draftRemainingMs,
   draftResumeTarget,
@@ -8,7 +7,7 @@ import {
 } from '../../services/tripDraft'
 import DraftLockToast from '../../components/DraftLockToast'
 import { routeSequenceFor } from '../../services/routeSequence'
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useCallback } from 'react'
 import type { MobileScreen } from '../types'
 
 
@@ -24,11 +23,8 @@ interface HomeScreenProps {
 
 
 export default function HomeScreen({ go, onStartTrip }: HomeScreenProps) {
-  const { officer, trips, draft, draftInfo, draftLocked, draftCounted, resetDraft, setDetailTripId } = useApp()
-  const [queue, setQueue] = useState<SyncItem[]>([])
+  const { officer, trips, draft, draftInfo, draftLocked, draftCounted, resetDraft } = useApp()
   const [lockToastOpen, setLockToastOpen] = useState(false)
-
-  useEffect(() => onSyncQueueChange((_n, q) => setQueue(q)), [])
 
   const myTrips = trips.filter(t =>
     t.officerId ? String(t.officerId) === String(officer.id) : t.officer === officer.name,
@@ -38,12 +34,6 @@ export default function HomeScreen({ go, onStartTrip }: HomeScreenProps) {
   // arah sebaliknya. Sebelum trip pertama, notifikasi belum muncul.
   const sequence = routeSequenceFor(recordedTrips, String(officer.id), officer.name)
 
-  // Status kirim per trip (antrean = sumber kebenaran, bukan `trip.synced`).
-  const stateOf = (id: string, synced: boolean | undefined) =>
-    classifyTripSync(id, synced, queue).state
-  const unsyncedTrips = recordedTrips.filter(t => stateOf(t.id, t.synced) !== 'synced')
-  const queuedCount = unsyncedTrips.length
-  const failedCount = unsyncedTrips.filter(t => stateOf(t.id, t.synced) === 'failed').length
   const hasDockAccess = (officer.dermagaAccess?.length ?? 0) > 0
   // Draft yang dipulihkan setelah aplikasi ditutup tidak boleh dihapus oleh
   // tombol mulai — petugas harus bisa melanjutkan isian yang sudah ada.
@@ -79,11 +69,6 @@ export default function HomeScreen({ go, onStartTrip }: HomeScreenProps) {
     onStartTrip()
   }, [draftCounted, hasPartialDraft, onStartTrip, resetDraft])
 
-  const units = new Set(
-    recordedTrips
-      .flatMap(t => (t.vehicles && t.vehicles.length ? t.vehicles.map(v => v.plate) : [t.vehicle]))
-      .filter(p => p && p !== '-'),
-  )
   return (
     <div className="flex flex-col px-4 pt-2 pb-4" style={{ gap: 16 }}>
       {/* Trip CTA */}
@@ -91,9 +76,11 @@ export default function HomeScreen({ go, onStartTrip }: HomeScreenProps) {
         <div className="absolute right-4 top-4 w-24 h-24 rounded-full bg-white/10" />
         <div className="absolute right-10 bottom-3 w-14 h-14 rounded-full bg-blue-800/40" />
         <div className="relative">
-          <p className="text-blue-100 text-[13px] font-semibold mb-1">
-            {draftCounted ? (draftLocked ? 'Draft terkunci' : 'Trip belum tersinkron') : 'Siap bertugas?'}
-          </p>
+          {draftCounted && (
+            <p className="text-blue-100 text-[13px] font-semibold mb-1">
+              {draftLocked ? 'Draft terkunci' : 'Trip belum tersinkron'}
+            </p>
+          )}
           <h2 className="text-white font-black text-[22px] leading-tight mb-4">
             {draftCounted ? 'Lanjutkan Trip' : <>Mulai Trip<br />Baru Sekarang</>}
           </h2>
@@ -146,79 +133,23 @@ export default function HomeScreen({ go, onStartTrip }: HomeScreenProps) {
         </div>
       )}
 
-      {/* Stats */}
-      <div className="grid grid-cols-2" style={{ gap: 16 }}>
-        <div className="bg-white rounded-2xl p-5 shadow-sm border border-slate-100">
-          <p className="text-[22px] font-black text-blue-600">{recordedTrips.length}</p>
-          <p className="text-[12px] font-semibold text-slate-700 mt-1">Trip</p>
-          <p className="text-[12px] text-slate-400 mt-0.5">Total Trip tercatat</p>
-          {failedCount > 0 && (
-            <p className="text-[10px] text-red-600 mt-0.5 font-semibold">{failedCount} gagal tersinkron</p>
-          )}
-          {failedCount === 0 && queuedCount > 0 && (
-            <p className="text-[10px] text-amber-600 mt-0.5 font-semibold">{queuedCount} belum tersinkron</p>
-          )}
-        </div>
-
-        <button
-          type="button"
-          onClick={() => go('recap')}
-          aria-label="Buka rekap trip"
-          className="bg-white rounded-2xl p-5 shadow-sm border border-slate-100 text-left transition-all hover:shadow-md active:scale-[0.98]"
-        >
-          <p className="text-[22px] font-black text-slate-900">{units.size}</p>
-          <p className="text-[12px] font-semibold text-slate-700 mt-1">Rekap Trip</p>
-          <p className="text-[12px] text-slate-400 mt-0.5">Total Unit Tercatat</p>
-        </button>
-      </div>
-
-      {/* Trip yang belum terkirim */}
-      <div>
-        <div className="flex justify-between items-center mb-4">
-          <h3 className="font-bold text-slate-800 text-[15px]">Trip belum tersinkron</h3>
-          <button onClick={() => go('sync-trips')} className="text-blue-600 text-[12px] font-bold flex items-center gap-1">
-            Lihat Semua <ChevronRight size={14} />
-          </button>
-        </div>
-        {unsyncedTrips.length === 0 ? (
-          <div className="rounded-2xl border border-slate-100 bg-white px-4 py-6 text-center shadow-sm">
-            <CloudOff size={22} className="mx-auto text-emerald-500" />
-            <p className="mt-2 text-[12px] font-semibold text-slate-600">Semua trip sudah tersinkron</p>
+      <button
+        type="button"
+        onClick={() => go('recap')}
+        aria-label="Buka rekap trip"
+        className="w-full rounded-[24px] bg-[#0F172A] p-5 text-left text-white shadow-sm transition-all hover:bg-[#172338] active:scale-[0.99]"
+      >
+        <div className="flex items-center gap-3">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-blue-500/20 text-blue-300">
+            <BarChart3 size={20} />
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="text-[15px] font-black">Rekap Trip</p>
+            <p className="mt-0.5 text-[11px] text-slate-400">Per tanggal, golongan & jenis kendaraan</p>
           </div>
-        ) : (
-          <div className="flex flex-col" style={{ gap: 12 }}>
-            {unsyncedTrips.slice(0, 3).map(t => {
-              const status = stateOf(t.id, t.synced)
-              const failed = status === 'failed'
-              return (
-                <div
-                  key={t.id}
-                  className="w-full bg-white rounded-2xl p-3 shadow-sm border border-slate-100 flex items-center gap-2 hover:shadow-md transition-all"
-                >
-                  <button
-                    onClick={() => { setDetailTripId(t.id); go('history-detail') }}
-                    className="flex min-w-0 flex-1 items-center gap-3 rounded-xl p-1 text-left active:scale-[0.98] transition-all"
-                  >
-                    <div className={`w-12 h-12 rounded-xl flex items-center justify-center shrink-0 ${failed ? 'bg-red-50' : 'bg-amber-50'}`}>
-                      {failed
-                        ? <AlertTriangle size={20} className="text-red-500" />
-                        : <Truck size={20} className="text-amber-500" />}
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <p className="text-[14px] font-bold text-slate-800">{t.route}</p>
-                      <p className="text-[12px] text-slate-400 mt-0.5">{t.time} · {t.vehicle !== '-' ? t.vehicle : t.load}</p>
-                    </div>
-                    <ChevronRight size={16} className="shrink-0 text-slate-300" />
-                  </button>
-                  <span className={`shrink-0 rounded-full px-2.5 py-1 text-[9px] font-bold ${failed ? 'bg-red-50 text-red-600' : 'bg-amber-50 text-amber-700'}`}>
-                    {failed ? 'GAGAL' : status === 'pending' ? 'MENUNGGU' : 'BELUM ANTRE'}
-                  </span>
-                </div>
-              )
-            })}
-          </div>
-        )}
-      </div>
+          <ChevronRight size={18} className="shrink-0 text-slate-500" />
+        </div>
+      </button>
 
       {/* Panduan kalau tombol Mulai Trip terkunci karena masih ada draft */}
       <DraftLockToast

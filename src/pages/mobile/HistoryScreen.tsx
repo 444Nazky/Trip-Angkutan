@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { Truck, Wifi, WifiOff, Cloud, CloudOff, AlertTriangle, FileText, Clock, ChevronRight, Trash2 } from 'lucide-react'
-import { HISTORY_VIEW_MS, fmtDate, fmtTime, useApp } from '../store'
+import { fmtDate, fmtTime, useApp } from '../store'
 import { classifyTripSync, onSyncQueueChange, type SyncItem, type TripSyncState } from '../../services/sync'
 import {
   draftExpired,
@@ -151,17 +151,9 @@ export default function HistoryScreen({ go }: HistoryScreenProps) {
 
   const myTrips = trips
     .filter(t => t.officerId ? String(t.officerId) === String(officer.id) : t.officer === officer.name)
-    // Riwayat hanya berisi trip yang sudah benar-benar diterima server.
-    // Trip yang masih lokal/menunggu/gagal tetap di Beranda dan halaman
-    // "Trip Belum Terkirim" supaya tidak tercampur dengan riwayat final.
-    .filter(t => !t.canceled && stateOf(t.id, t.synced) === 'synced')
-    // Frontend riwayat hanya menampilkan 3 hari terakhir. Data yang lebih
-    // tua tetap tersimpan di perangkat (40 hari) untuk kebutuhan ekspor.
-    .filter(t => {
-      const ts = Date.parse(t.completedAt ?? '') || 0
-      return !ts || now - ts < HISTORY_VIEW_MS
-    })
-    // Urutkan kronologis terbaru lebih dulu; sumbernya tetap data lokal.
+    // Satu riwayat untuk semua trip petugas: yang sudah tersinkron maupun
+    // yang masih lokal/menunggu/gagal. Status per item dibaca dari antrean.
+    .filter(t => !t.canceled)
     .sort((a, b) => {
       const ta = Date.parse(a.completedAt ?? '') || 0
       const tb = Date.parse(b.completedAt ?? '') || 0
@@ -171,7 +163,8 @@ export default function HistoryScreen({ go }: HistoryScreenProps) {
     ? myTrips
     : myTrips.filter(t => (filter === 'muatan' ? t.load === 'Ada Muatan' : t.load === 'Kosong'))
 
-  const syncedCount = myTrips.length
+  const syncedCount = myTrips.filter(t => stateOf(t.id, t.synced) === 'synced').length
+  const unsyncedCount = myTrips.length - syncedCount
 
   return (
     <div className="px-4 pt-2 pb-4 space-y-4">
@@ -186,7 +179,12 @@ export default function HistoryScreen({ go }: HistoryScreenProps) {
           <Cloud size={10} />
           <span>{syncedCount} tersinkron</span>
         </div>
-
+        {unsyncedCount > 0 && (
+          <div className="flex items-center gap-1 bg-amber-50 text-amber-700 px-3 py-1.5 rounded-full font-semibold">
+            <CloudOff size={10} />
+            <span>{unsyncedCount} belum tersinkron</span>
+          </div>
+        )}
       </div>
 
       {/* Draft trip yang belum terkirim — bisa dilanjutkan, dikirim, atau dibatalkan */}
@@ -290,7 +288,7 @@ export default function HistoryScreen({ go }: HistoryScreenProps) {
             <p className="text-[14px] font-bold text-slate-700 mb-2">Belum ada trip</p>
             <p className="text-[12px] text-slate-400 leading-relaxed">
               {filter === 'all'
-                ? 'Trip tersinkron akan muncul di sini.'
+                ? 'Trip yang sudah dan belum tersinkron akan muncul di sini.'
                 : `Trip ${filter === 'muatan' ? 'bermuatan' : 'kosong'} akan muncul di sini.`}
             </p>
           </div>

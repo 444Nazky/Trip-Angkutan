@@ -1,7 +1,19 @@
-import { useMemo } from 'react'
-import { CalendarDays, ChevronLeft, Layers, Truck } from 'lucide-react'
+import { useMemo, useState } from 'react'
+import {
+  Building2,
+  Calendar,
+  ChevronDown,
+  ChevronLeft,
+  Container,
+  Globe2,
+  Home,
+  Info,
+  MapPin,
+  Package,
+  Ship,
+} from 'lucide-react'
 import { GOLONGAN_ORDER } from '../../services/recap'
-import { useApp, type Trip } from '../store'
+import { useApp, type Trip, type VehicleEntry } from '../store'
 import type { MobileScreen } from '../types'
 
 
@@ -15,44 +27,112 @@ interface RecapScreenProps {
 
 
 
-interface VehicleTypeRow {
+type PeriodKey = 'today' | '7d' | '30d' | 'all'
+type RecapTab = 'trip' | 'golongan'
+
+interface PeriodOption {
+  key: PeriodKey
+  label: string
+}
+
+interface TripRecapRow {
+  trip: Trip
+  loaded: number
+  empty: number
+  total: number
+}
+
+interface TypeRecapRow {
   type: string
   loaded: number
   empty: number
-  total: number
+  subtotal: number
 }
 
-interface GolonganGroup {
-  golongan: string
-  rows: VehicleTypeRow[]
+interface GolonganRecap {
+  name: string
+  rows: TypeRecapRow[]
   loaded: number
   empty: number
-  total: number
-}
-
-interface DateRecap {
-  date: string
-  sortTs: number
-  trips: Trip[]
-  loadedTrips: number
-  emptyTrips: number
-  units: number
-  withoutVehicleDetail: number
-  golongan: GolonganGroup[]
+  subtotal: number
 }
 
 
 
+
+const PERIODS: PeriodOption[] = [
+  { key: 'today', label: 'Hari Ini' },
+  { key: '7d', label: '7 Hari Terakhir' },
+  { key: '30d', label: '30 Hari Terakhir' },
+  { key: 'all', label: 'Semua Periode' },
+]
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des']
+
+function startOfDay(date: Date): number {
+  const d = new Date(date)
+  d.setHours(0, 0, 0, 0)
+  return d.getTime()
+}
+
+function endOfDay(date: Date): number {
+  const d = new Date(date)
+  d.setHours(23, 59, 59, 999)
+  return d.getTime()
+}
 
 function tripTimestamp(trip: Trip): number {
   const raw = trip.completedAt ?? trip.startedAt
-  const ts = raw ? Date.parse(raw) : NaN
-  return Number.isFinite(ts) ? ts : 0
+  const parsed = raw ? Date.parse(raw) : NaN
+  return Number.isFinite(parsed) ? parsed : 0
 }
 
-function golonganRank(golongan: string): number {
-  const index = GOLONGAN_ORDER.indexOf(golongan)
+function periodRange(period: PeriodKey, now = new Date()): { start: number; end: number } {
+  const end = endOfDay(now)
+  if (period === 'all') return { start: 0, end }
+  if (period === 'today') return { start: startOfDay(now), end }
+  const days = period === '30d' ? 29 : 6
+  const startDate = new Date(now)
+  startDate.setDate(startDate.getDate() - days)
+  return { start: startOfDay(startDate), end }
+}
+
+function formatPeriodRange(period: PeriodKey, now = new Date()): string {
+  if (period === 'all') return 'Semua Periode'
+  const { start, end } = periodRange(period, now)
+  const startDate = new Date(start)
+  const endDate = new Date(end)
+  const sameMonth = startDate.getMonth() === endDate.getMonth()
+    && startDate.getFullYear() === endDate.getFullYear()
+  if (sameMonth) {
+    return `${String(startDate.getDate()).padStart(2, '0')} - ${String(endDate.getDate()).padStart(2, '0')} ${MONTHS[endDate.getMonth()]} ${endDate.getFullYear()}`
+  }
+  return `${String(startDate.getDate()).padStart(2, '0')} ${MONTHS[startDate.getMonth()]} - ${String(endDate.getDate()).padStart(2, '0')} ${MONTHS[endDate.getMonth()]} ${endDate.getFullYear()}`
+}
+
+function golonganOf(vehicle: VehicleEntry): string {
+  const raw = String(vehicle.category ?? vehicle.golongan ?? '').trim()
+  if (/^internal/i.test(raw)) return 'Internal'
+  if (/^lokal/i.test(raw)) return 'Lokal'
+  if (/^eksternal/i.test(raw)) return 'Eksternal'
+  return raw || 'Lainnya'
+}
+
+function isLoaded(vehicle: VehicleEntry, trip: Trip): boolean {
+  return vehicle.load ? vehicle.load === 'loaded' : trip.load === 'Ada Muatan'
+}
+
+function golonganRank(name: string): number {
+  const index = GOLONGAN_ORDER.indexOf(name)
   return index < 0 ? GOLONGAN_ORDER.length : index
+}
+
+function GolonganIcon({ name }: { name: string }) {
+  const className = 'h-4 w-4 shrink-0'
+  if (name === 'Internal') return <Building2 className={className} />
+  if (name === 'Lokal') return <MapPin className={className} />
+  if (name === 'Eksternal') return <Globe2 className={className} />
+  return <Container className={className} />
 }
 
 
@@ -60,236 +140,307 @@ function golonganRank(golongan: string): number {
 
 export default function RecapScreen({ go, onBack }: RecapScreenProps) {
   const { trips, officer } = useApp()
+  const [period, setPeriod] = useState<PeriodKey>('7d')
+  const [tab, setTab] = useState<RecapTab>('trip')
 
-  // Rekap memakai data lokal yang sudah tercatat untuk petugas yang sedang
-  // aktif. Trip yang dibatalkan tidak dihitung, sama seperti Beranda.
-  const dates = useMemo<DateRecap[]>(() => {
-    const mine = trips.filter(t =>
-      (t.officerId ? String(t.officerId) === String(officer.id) : t.officer === officer.name)
-      && !t.canceled,
-    )
+  const recap = useMemo(() => {
+    const range = periodRange(period)
+    const mine = trips
+      .filter(t => (t.officerId ? String(t.officerId) === String(officer.id) : t.officer === officer.name))
+      .filter(t => !t.canceled)
+      .filter(t => {
+        if (period === 'all') return true
+        const ts = tripTimestamp(t)
+        return ts >= range.start && ts <= range.end
+      })
+      .sort((a, b) => tripTimestamp(a) - tripTimestamp(b))
 
-    const byDate = new Map<string, Trip[]>()
+    const tripRows: TripRecapRow[] = mine.map(trip => {
+      const vehicles = trip.vehicles ?? []
+      let loaded = 0
+      let empty = 0
+      for (const vehicle of vehicles) {
+        if (isLoaded(vehicle, trip)) loaded++
+        else empty++
+      }
+      return { trip, loaded, empty, total: vehicles.length }
+    })
+
+    const groups = new Map<string, Map<string, TypeRecapRow>>()
     for (const trip of mine) {
-      const key = (trip.date ?? '').trim() || 'Tanpa tanggal'
-      const list = byDate.get(key)
-      if (list) list.push(trip)
-      else byDate.set(key, [trip])
+      for (const vehicle of trip.vehicles ?? []) {
+        const golongan = golonganOf(vehicle)
+        const type = (vehicle.type ?? '').trim() || 'Lainnya'
+        const rows = groups.get(golongan) ?? new Map<string, TypeRecapRow>()
+        groups.set(golongan, rows)
+        const row = rows.get(type) ?? { type, loaded: 0, empty: 0, subtotal: 0 }
+        rows.set(type, row)
+        if (isLoaded(vehicle, trip)) row.loaded++
+        else row.empty++
+        row.subtotal++
+      }
     }
 
-    return [...byDate.entries()]
-      .map(([date, rawTrips]) => {
-        const sortedTrips = [...rawTrips].sort((a, b) => {
-          const byTime = tripTimestamp(b) - tripTimestamp(a)
-          if (byTime !== 0) return byTime
-          return b.time.localeCompare(a.time)
-        })
+    const groupOrder = [...new Set([...GOLONGAN_ORDER, ...groups.keys()])]
+      .sort((a, b) => golonganRank(a) - golonganRank(b) || a.localeCompare(b))
 
-        const golonganMap = new Map<string, Map<string, VehicleTypeRow>>()
-        let units = 0
-        let withoutVehicleDetail = 0
+    const golongan: GolonganRecap[] = groupOrder.map(name => {
+      const rows = [...(groups.get(name)?.values() ?? [])]
+        .sort((a, b) => a.type.localeCompare(b.type))
+      return {
+        name,
+        rows,
+        loaded: rows.reduce((n, row) => n + row.loaded, 0),
+        empty: rows.reduce((n, row) => n + row.empty, 0),
+        subtotal: rows.reduce((n, row) => n + row.subtotal, 0),
+      }
+    })
 
-        for (const trip of sortedTrips) {
-          const vehicles = trip.vehicles ?? []
-          if (vehicles.length === 0) withoutVehicleDetail++
-          units += vehicles.length
-
-          for (const vehicle of vehicles) {
-            const golongan = (vehicle.category ?? '').trim()
-              || (vehicle.golongan ?? '').trim()
-              || 'Lainnya'
-            const type = (vehicle.type ?? '').trim() || 'Lainnya'
-            const rows = golonganMap.get(golongan) ?? new Map<string, VehicleTypeRow>()
-            golonganMap.set(golongan, rows)
-            const row = rows.get(type) ?? { type, loaded: 0, empty: 0, total: 0 }
-            rows.set(type, row)
-            // Muatan per unit: `load` kendaraan adalah sumber utama; untuk data
-            // lama yang belum mengisinya, ikuti status muatan trip.
-            const loaded = vehicle.load
-              ? vehicle.load === 'loaded'
-              : trip.load === 'Ada Muatan'
-            if (loaded) row.loaded++
-            else row.empty++
-            row.total++
-          }
-        }
-
-        const golongan: GolonganGroup[] = [...golonganMap.entries()]
-          .map(([name, rows]) => {
-            const rowList = [...rows.values()].sort((a, b) => a.type.localeCompare(b.type))
-            return {
-              golongan: name,
-              rows: rowList,
-              loaded: rowList.reduce((n, r) => n + r.loaded, 0),
-              empty: rowList.reduce((n, r) => n + r.empty, 0),
-              total: rowList.reduce((n, r) => n + r.total, 0),
-            }
-          })
-          .sort((a, b) => golonganRank(a.golongan) - golonganRank(b.golongan)
-            || a.golongan.localeCompare(b.golongan))
-
-        const loadedTrips = sortedTrips.filter(t => t.load === 'Ada Muatan').length
-        return {
-          date,
-          sortTs: sortedTrips.reduce((max, t) => Math.max(max, tripTimestamp(t)), 0),
-          trips: sortedTrips,
-          loadedTrips,
-          emptyTrips: sortedTrips.length - loadedTrips,
-          units,
-          withoutVehicleDetail,
-          golongan,
-        }
-      })
-      .sort((a, b) => b.sortTs - a.sortTs || b.date.localeCompare(a.date))
-  }, [trips, officer.id, officer.name])
+    return {
+      tripRows,
+      golongan,
+      totalTrip: mine.length,
+      pontonKosong: mine.filter(t => t.load === 'Kosong').length,
+      totalLoaded: tripRows.reduce((n, row) => n + row.loaded, 0),
+      totalEmpty: tripRows.reduce((n, row) => n + row.empty, 0),
+      totalUnits: tripRows.reduce((n, row) => n + row.total, 0),
+    }
+  }, [trips, officer.id, officer.name, period])
 
   const handleBack = () => (onBack ? onBack() : go('home'))
+  const periodLabel = formatPeriodRange(period)
 
   return (
-    <div className="px-4 pt-2 pb-4">
-      <div className="mb-4 flex items-center gap-3">
-        <button
-          type="button"
-          onClick={handleBack}
-          aria-label="Kembali"
-          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-600 shadow-sm transition-colors hover:bg-slate-50 active:scale-95"
-        >
-          <ChevronLeft size={18} />
-        </button>
-        <div className="min-w-0">
-          <p className="text-[10px] font-medium uppercase tracking-[0.18em] text-slate-400">Trip</p>
-          <h2 className="truncate text-[20px] font-black leading-tight text-slate-900">Rekap Trip</h2>
-        </div>
-      </div>
-
-      {dates.length === 0 ? (
-        <div className="rounded-2xl border border-slate-100 bg-white p-8 text-center shadow-sm">
-          <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-100">
-            <Truck size={22} className="text-slate-400" />
+    <div className="min-h-full bg-[#EAF2F8]">
+      <header className="bg-gradient-to-br from-[#0B5C8A] via-[#0A4A73] to-[#083B5C] px-4 pb-8 pt-4 text-white">
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={handleBack}
+            aria-label="Kembali"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/15 text-white transition-colors hover:bg-white/25 active:scale-95"
+          >
+            <ChevronLeft size={19} />
+          </button>
+          <div className="min-w-0 flex-1 text-center">
+            <h1 className="text-[20px] font-black leading-tight">Rekap per Tanggal</h1>
+            <p className="mt-0.5 text-[11px] font-medium text-blue-100">
+              {tab === 'trip' ? 'per Trip' : 'per Golongan & Jenis Kendaraan'}
+            </p>
           </div>
-          <p className="text-[13px] font-semibold text-slate-600">Belum ada trip tercatat</p>
-          <p className="mt-1 text-[11px] text-slate-400">Rekap akan muncul setelah trip pertama dicatat.</p>
+          <button
+            type="button"
+            onClick={() => go('home')}
+            aria-label="Beranda"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/15 text-white transition-colors hover:bg-white/25 active:scale-95"
+          >
+            <Home size={18} />
+          </button>
         </div>
-      ) : (
-        <div className="space-y-5">
-          <section>
-            <div className="mb-3 flex items-center gap-2">
-              <CalendarDays size={15} className="text-blue-600" />
-              <h3 className="text-[15px] font-bold text-slate-800">Per Tanggal per Trip</h3>
+      </header>
+
+      <main className="-mt-4 min-h-[calc(100vh-6rem)] rounded-t-[28px] bg-[#F3F7FB] px-3 pb-8 pt-4">
+        <div className="relative rounded-2xl border border-[#D6E2EC] bg-white px-4 py-3 shadow-sm">
+          <div className="flex items-center gap-3">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#EAF2F8] text-[#0B4F7A]">
+              <Calendar size={17} />
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="text-[9px] font-semibold uppercase tracking-wide text-slate-400">Periode</p>
+              <p className="text-[13px] font-bold text-slate-800">{periodLabel}</p>
             </div>
-            <div className="space-y-3">
-              {dates.map(day => (
-                <div key={day.date} className="rounded-2xl border border-slate-100 bg-white p-4 shadow-sm">
-                  <div className="mb-3 flex items-center justify-between gap-2">
-                    <p className="text-[13px] font-bold text-slate-900">{day.date}</p>
-                    <span className="text-[10px] font-semibold text-slate-400">{day.trips.length} trip</span>
-                  </div>
-
-                  <div className="mb-3 flex flex-wrap gap-1.5 text-[10px] font-semibold">
-                    <span className="rounded-full bg-blue-50 px-2 py-1 text-blue-600">
-                      {day.loadedTrips} Ada Muatan
-                    </span>
-                    <span className="rounded-full bg-slate-100 px-2 py-1 text-slate-500">
-                      {day.emptyTrips} Tanpa Muatan
-                    </span>
-                    <span className="rounded-full bg-slate-50 px-2 py-1 text-slate-500 ring-1 ring-slate-100">
-                      {day.units} unit
-                    </span>
-                  </div>
-
-                  <div className="space-y-2">
-                    {day.trips.map(trip => {
-                      const vehicleCount = trip.vehicles?.length ?? 0
-                      const loaded = trip.load === 'Ada Muatan'
-                      return (
-                        <div key={trip.id} className="rounded-xl bg-slate-50 p-2.5 ring-1 ring-slate-100">
-                          <div className="flex items-start justify-between gap-2">
-                            <p className="min-w-0 flex-1 truncate text-[12px] font-bold text-slate-800">
-                              {trip.route}
-                            </p>
-                            <span className={`shrink-0 rounded-full px-2 py-0.5 text-[9px] font-bold ${
-                              loaded ? 'bg-blue-100 text-blue-600' : 'bg-slate-200 text-slate-500'
-                            }`}>
-                              {loaded ? 'Ada Muatan' : 'Tanpa Muatan'}
-                            </span>
-                          </div>
-                          <p className="mt-1 text-[10px] text-slate-500">
-                            {trip.time} · {trip.officer}
-                          </p>
-                          <p className="mt-0.5 text-[10px] text-slate-400">
-                            {vehicleCount > 0 ? `${vehicleCount} unit` : 'Tanpa rincian kendaraan'}
-                          </p>
-                        </div>
-                      )
-                    })}
-                  </div>
-                </div>
-              ))}
-            </div>
-          </section>
-
-          <section>
-            <div className="mb-3 flex items-center gap-2">
-              <Layers size={15} className="text-blue-600" />
-              <h3 className="text-[15px] font-bold text-slate-800">Per Tanggal per Golongan - per Jenis Kendaraan</h3>
-            </div>
-            <div className="space-y-3">
-              {dates.map(day => (
-                <div key={day.date} className="rounded-2xl border border-slate-100 bg-white p-4 shadow-sm">
-                  <div className="mb-3 flex items-center justify-between gap-2">
-                    <p className="text-[13px] font-bold text-slate-900">{day.date}</p>
-                    <span className="text-[10px] font-semibold text-slate-400">{day.units} unit</span>
-                  </div>
-
-                  {day.golongan.length === 0 ? (
-                    <p className="rounded-xl bg-slate-50 px-3 py-2.5 text-[11px] text-slate-500 ring-1 ring-slate-100">
-                      Tidak ada rincian kendaraan.
-                    </p>
-                  ) : (
-                    <div className="space-y-3">
-                      {day.golongan.map(group => (
-                        <div key={group.golongan} className="overflow-hidden rounded-xl ring-1 ring-slate-100">
-                          <div className="flex items-center justify-between gap-2 bg-slate-50 px-3 py-2">
-                            <span className="text-[11px] font-bold text-slate-700">{group.golongan}</span>
-                            <span className="text-[10px] font-semibold text-slate-500">
-                              {group.loaded} ada · {group.empty} tanpa · {group.total} unit
-                            </span>
-                          </div>
-                          <div className="px-3 pb-1.5">
-                            <div className="grid grid-cols-[1fr_auto_auto_auto] gap-2 py-1 text-[9px] font-semibold uppercase tracking-wide text-slate-400">
-                              <span>Jenis</span>
-                              <span className="w-9 text-right">Ada</span>
-                              <span className="w-10 text-right">Tanpa</span>
-                              <span className="w-8 text-right">Total</span>
-                            </div>
-                            {group.rows.map(row => (
-                              <div
-                                key={row.type}
-                                className="grid grid-cols-[1fr_auto_auto_auto] gap-2 border-t border-slate-100 py-1.5 text-[11px]"
-                              >
-                                <span className="truncate font-medium text-slate-700">{row.type}</span>
-                                <span className="w-9 text-right font-semibold tabular-nums text-blue-600">{row.loaded}</span>
-                                <span className="w-10 text-right tabular-nums text-slate-500">{row.empty}</span>
-                                <span className="w-8 text-right font-bold tabular-nums text-slate-800">{row.total}</span>
-                              </div>
-                            ))}
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-
-                  {day.withoutVehicleDetail > 0 && (
-                    <p className="mt-3 rounded-lg bg-slate-50 px-3 py-2 text-[10px] text-slate-500">
-                      {day.withoutVehicleDetail} trip tanpa rincian kendaraan, tidak dirinci per jenis.
-                    </p>
-                  )}
-                </div>
-              ))}
-            </div>
-          </section>
+            <ChevronDown size={17} className="shrink-0 text-slate-500" />
+          </div>
+          <select
+            aria-label="Pilih periode rekap"
+            value={period}
+            onChange={event => setPeriod(event.target.value as PeriodKey)}
+            className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+          >
+            {PERIODS.map(option => (
+              <option key={option.key} value={option.key}>{option.label}</option>
+            ))}
+          </select>
         </div>
-      )}
+
+        <div className="mt-3 grid grid-cols-2 rounded-full bg-[#DCE8F2] p-1">
+          {([['trip', 'Per Trip'], ['golongan', 'Per Golongan']] as const).map(([key, label]) => (
+            <button
+              key={key}
+              type="button"
+              onClick={() => setTab(key)}
+              aria-pressed={tab === key}
+              className={`rounded-full py-2 text-[12px] font-bold transition-colors ${
+                tab === key ? 'bg-[#0B4F7A] text-white shadow-sm' : 'text-[#0B4F7A]'
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+
+        {tab === 'trip' ? (
+          <div className="mt-3">
+            <div className="grid grid-cols-3 gap-2">
+              <div className="rounded-2xl bg-[#D6EAF8] px-2 py-3 text-center">
+                <Ship size={22} className="mx-auto text-[#2E86C1]" />
+                <p className="mt-1 text-[10px] font-bold leading-tight text-[#1F618D]">Ponton<br />Kosong</p>
+                <p className="mt-0.5 text-[24px] font-black leading-none text-[#1F618D]">{recap.pontonKosong}</p>
+              </div>
+              <div className="rounded-2xl bg-[#D5F5E3] px-2 py-3 text-center">
+                <Container size={22} className="mx-auto text-[#239B56]" />
+                <p className="mt-1 text-[10px] font-bold leading-tight text-[#1E8449]">Ada<br />Muatan</p>
+                <p className="mt-0.5 text-[24px] font-black leading-none text-[#1E8449]">{recap.totalLoaded}</p>
+              </div>
+              <div className="rounded-2xl bg-[#FDEBD0] px-2 py-3 text-center">
+                <Package size={22} className="mx-auto text-[#D35400]" />
+                <p className="mt-1 text-[10px] font-bold leading-tight text-[#A04000]">Tanpa<br />Muatan</p>
+                <p className="mt-0.5 text-[24px] font-black leading-none text-[#A04000]">{recap.totalEmpty}</p>
+              </div>
+            </div>
+
+            <div className="mt-3 rounded-full border border-[#D6E2EC] bg-white px-4 py-2 text-center text-[14px] font-black text-slate-800 shadow-sm">
+              Total Trip: {recap.totalTrip}
+            </div>
+
+            <div className="mt-3 overflow-hidden rounded-xl border border-[#C9D8E4] bg-white shadow-sm">
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[480px] border-collapse text-[11px]">
+                  <thead>
+                    <tr className="bg-[#0B4F7A] text-white">
+                      <th className="border border-[#2F6F96] px-2 py-2 text-left">Trip</th>
+                      <th className="border border-[#2F6F96] px-2 py-2 text-left">Rute</th>
+                      <th className="border border-[#2F6F96] px-2 py-2 text-center">Ada Muatan</th>
+                      <th className="border border-[#2F6F96] px-2 py-2 text-center">Tanpa Muatan</th>
+                      <th className="border border-[#2F6F96] px-2 py-2 text-center">Total</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {recap.tripRows.length === 0 ? (
+                      <tr>
+                        <td colSpan={5} className="border border-[#D6E2EC] px-3 py-8 text-center text-[11px] text-slate-400">
+                          Belum ada trip pada periode ini.
+                        </td>
+                      </tr>
+                    ) : recap.tripRows.map((row, index) => (
+                      <tr key={row.trip.id} className={index % 2 === 1 ? 'bg-[#F7FAFC]' : 'bg-white'}>
+                        <td className="border border-[#D6E2EC] px-2 py-1.5 font-mono text-[10px] font-semibold text-slate-700">{row.trip.id}</td>
+                        <td className="border border-[#D6E2EC] px-2 py-1.5 font-semibold text-slate-700">{row.trip.route}</td>
+                        <td className="border border-[#D6E2EC] px-2 py-1.5 text-center font-semibold text-slate-600">{row.loaded}</td>
+                        <td className="border border-[#D6E2EC] px-2 py-1.5 text-center font-semibold text-slate-600">{row.empty}</td>
+                        <td className="border border-[#D6E2EC] px-2 py-1.5 text-center font-bold text-slate-800">{row.total}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                  <tfoot>
+                    <tr className="bg-[#DCE8F2] font-black text-[#0B3B5C]">
+                      <td colSpan={2} className="border border-[#C9D8E4] px-3 py-2 text-right">Total</td>
+                      <td className="border border-[#C9D8E4] px-2 py-2 text-center text-[#1E8449]">{recap.totalLoaded}</td>
+                      <td className="border border-[#C9D8E4] px-2 py-2 text-center text-[#A04000]">{recap.totalEmpty}</td>
+                      <td className="border border-[#C9D8E4] px-2 py-2 text-center">{recap.totalUnits}</td>
+                    </tr>
+                  </tfoot>
+                </table>
+              </div>
+            </div>
+
+            <div className="mt-3 flex items-start gap-2 rounded-xl border border-[#C9D8E4] bg-[#EAF2F8] px-3 py-2.5">
+              <Info size={15} className="mt-0.5 shrink-0 text-[#0B4F7A]" />
+              <div>
+                <p className="text-[11px] font-bold text-[#0B3B5C]">Informasi</p>
+                <p className="mt-0.5 text-[10px] leading-snug text-[#486581]">
+                  Data rekap diambil berdasarkan periode yang dipilih
+                </p>
+              </div>
+            </div>
+          </div>
+        ) : (
+          <div className="mt-3 space-y-3">
+            {recap.golongan.map(group => (
+              <div key={group.name} className="overflow-hidden rounded-xl border border-[#C9D8E4] bg-white shadow-sm">
+                <div className="flex items-center gap-2 bg-[#EAF2F8] px-3 py-2 text-[#0B3B5C]">
+                  <GolonganIcon name={group.name} />
+                  <span className="text-[14px] font-black">{group.name}</span>
+                </div>
+                <table className="w-full border-collapse text-[11px]">
+                  <thead>
+                    <tr className="bg-white text-[#0B3B5C]">
+                      <th className="border border-[#D6E2EC] px-2 py-1.5 text-left font-bold">Jenis Kendaraan</th>
+                      <th className="border border-[#D6E2EC] px-2 py-1.5 text-center font-bold">Ada Muatan</th>
+                      <th className="border border-[#D6E2EC] px-2 py-1.5 text-center font-bold">Tanpa Muatan</th>
+                      <th className="border border-[#D6E2EC] px-2 py-1.5 text-center font-bold">Subtotal</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {group.rows.length === 0 ? (
+                      <tr>
+                        <td colSpan={4} className="border border-[#D6E2EC] px-3 py-3 text-center text-[10px] text-slate-400">
+                          Tidak ada kendaraan
+                        </td>
+                      </tr>
+                    ) : group.rows.map(row => (
+                      <tr key={row.type}>
+                        <td className="border border-[#D6E2EC] px-2 py-1.5 text-slate-700">{row.type}</td>
+                        <td className="border border-[#D6E2EC] px-2 py-1.5 text-center text-slate-600">{row.loaded}</td>
+                        <td className="border border-[#D6E2EC] px-2 py-1.5 text-center text-slate-600">{row.empty}</td>
+                        <td className="border border-[#D6E2EC] px-2 py-1.5 text-center font-bold text-slate-800">{row.subtotal}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                  <tfoot>
+                    <tr className="bg-[#0B4F7A] font-black text-white">
+                      <td className="border border-[#2F6F96] px-2 py-1.5 text-[10px]">Subtotal {group.name}</td>
+                      <td className="border border-[#2F6F96] px-2 py-1.5 text-center text-emerald-300">{group.loaded}</td>
+                      <td className="border border-[#2F6F96] px-2 py-1.5 text-center text-amber-300">{group.empty}</td>
+                      <td className="border border-[#2F6F96] px-2 py-1.5 text-center">{group.subtotal}</td>
+                    </tr>
+                  </tfoot>
+                </table>
+              </div>
+            ))}
+
+            <div className="overflow-hidden rounded-xl border border-[#C9D8E4] bg-white shadow-sm">
+              <div className="bg-[#0B4F7A] px-3 py-2 text-[13px] font-black text-white">
+                Subtotal (Rekap per Golongan)
+              </div>
+              <table className="w-full border-collapse text-[11px]">
+                <thead>
+                  <tr className="bg-[#EAF2F8] text-[#0B3B5C]">
+                    <th className="border border-[#D6E2EC] px-2 py-1.5 text-left font-bold">Golongan</th>
+                    <th className="border border-[#D6E2EC] px-2 py-1.5 text-center font-bold">Ada Muatan</th>
+                    <th className="border border-[#D6E2EC] px-2 py-1.5 text-center font-bold">Tanpa Muatan</th>
+                    <th className="border border-[#D6E2EC] px-2 py-1.5 text-center font-bold">Subtotal</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {recap.golongan.map(group => (
+                    <tr key={group.name}>
+                      <td className="border border-[#D6E2EC] px-2 py-1.5">
+                        <span className="flex items-center gap-1.5 font-semibold text-slate-700">
+                          <GolonganIcon name={group.name} />
+                          {group.name}
+                        </span>
+                      </td>
+                      <td className="border border-[#D6E2EC] px-2 py-1.5 text-center font-semibold text-[#1E8449]">{group.loaded}</td>
+                      <td className="border border-[#D6E2EC] px-2 py-1.5 text-center font-semibold text-[#A04000]">{group.empty}</td>
+                      <td className="border border-[#D6E2EC] px-2 py-1.5 text-center font-bold text-slate-800">{group.subtotal}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            <div className="flex items-center justify-between rounded-xl bg-[#0B4F7A] px-4 py-3 text-white shadow-sm">
+              <span className="text-[15px] font-black">Subtotal</span>
+              <div className="flex items-center gap-3 text-[20px] font-black tabular-nums">
+                <span className="text-emerald-300">{recap.totalLoaded}</span>
+                <span className="text-amber-300">{recap.totalEmpty}</span>
+                <span>{recap.totalUnits}</span>
+              </div>
+            </div>
+          </div>
+        )}
+      </main>
     </div>
   )
 }
