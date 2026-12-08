@@ -545,7 +545,7 @@ export default function VehicleFormScreen({ go, onBack }: VehicleFormScreenProps
       <button
         onClick={() => isFormComplete && setShowModal(true)}
         disabled={!isFormComplete || draftLocked}
-        className={`w-full py-3.5 mt-4 rounded-xl font-semibold text-sm transition-colors ${
+        className={`btn-dark-primary w-full py-3.5 mt-4 rounded-xl font-semibold text-sm transition-colors ${
           isFormComplete && !draftLocked
             ? 'bg-slate-900 text-white hover:bg-slate-800'
             : 'bg-slate-200 text-slate-400 cursor-not-allowed'

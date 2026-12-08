@@ -297,7 +297,7 @@ export default function HistoryScreen({ go }: HistoryScreenProps) {
           <button
             key={k}
             onClick={() => setFilter(k)}
-            className={`px-4 py-2 rounded-xl text-[12px] font-bold transition-all ${filter === k ? 'bg-[#0F172A] text-white' : 'bg-white text-slate-500 border border-slate-200 hover:border-slate-300'}`}
+            className={`px-4 py-2 rounded-xl text-[12px] font-bold transition-all ${filter === k ? 'btn-dark-primary bg-[#0F172A] text-white' : 'bg-white text-slate-500 border border-slate-200 hover:border-slate-300'}`}
           >{l}</button>
         ))}
         <button

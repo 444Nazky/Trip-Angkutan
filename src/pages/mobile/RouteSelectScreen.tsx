@@ -649,7 +649,7 @@ export default function RouteSelectScreen({ go, onBack, selectedDockId }: RouteS
       <button
         onClick={handleContinue}
         disabled={!validSelected || geoStatus !== 'inside'}
-        className="w-full bg-[#0F172A] text-white font-bold py-4 rounded-2xl text-[13px] disabled:opacity-40 hover:bg-slate-800 active:scale-[0.98] transition-all"
+        className="btn-dark-primary w-full bg-[#0F172A] text-white font-bold py-4 rounded-2xl text-[13px] disabled:opacity-40 hover:bg-slate-800 active:scale-[0.98] transition-all"
       >
         {!draft.condition
           ? 'Pilih Rute Ini'

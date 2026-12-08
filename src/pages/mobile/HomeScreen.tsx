@@ -93,7 +93,7 @@ export default function HomeScreen({ go, onStartTrip }: HomeScreenProps) {
                 <>
                   <button
                     onClick={handleContinueDraft}
-                    className="bg-white text-blue-700 font-bold py-3.5 rounded-2xl text-[14px] hover:bg-blue-50 active:scale-95 transition-all w-full flex items-center justify-center gap-2 shadow-lg"
+                    className="btn-dark-primary bg-white text-blue-700 font-bold py-3.5 rounded-2xl text-[14px] hover:bg-blue-50 active:scale-95 transition-all w-full flex items-center justify-center gap-2 shadow-lg"
                   >
                     Lanjutkan Trip <ArrowRight size={16} />
                   </button>
@@ -108,7 +108,7 @@ export default function HomeScreen({ go, onStartTrip }: HomeScreenProps) {
               ) : (
                 <button
                   onClick={handleStart}
-                  className="bg-white text-blue-700 font-bold py-3.5 rounded-2xl text-[14px] hover:bg-blue-50 active:scale-95 transition-all w-full flex items-center justify-center gap-2 shadow-lg"
+                  className="btn-dark-primary bg-white text-blue-700 font-bold py-3.5 rounded-2xl text-[14px] hover:bg-blue-50 active:scale-95 transition-all w-full flex items-center justify-center gap-2 shadow-lg"
                 >
                   Mulai Trip <ArrowRight size={16} />
                 </button>

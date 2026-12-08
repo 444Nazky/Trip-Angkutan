@@ -223,9 +223,13 @@ export default function ProfileScreen({ go }: ProfileScreenProps) {
               setDarkMode(next === 'dark')
               saveMobileTheme(next)
             }}
-            className={`relative h-6 w-11 shrink-0 rounded-full transition-colors ${darkMode ? 'bg-blue-600' : 'bg-slate-300'}`}
+            className={`relative h-6 w-11 shrink-0 rounded-full transition-colors duration-200 ${darkMode ? 'bg-blue-600' : 'bg-slate-300'}`}
           >
-            <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow-sm transition-transform ${darkMode ? 'translate-x-5' : 'translate-x-0.5'}`} />
+            {/* bg-[#ffffff] (bukan bg-white) supaya knob tetap putih di mode
+                gelap — aturan `.bg-white` di index.css memetakannya ke navy. */}
+            <span
+              className={`absolute left-0 top-0.5 h-5 w-5 rounded-full bg-[#ffffff] shadow-sm transition-transform duration-200 ${darkMode ? 'translate-x-[22px]' : 'translate-x-[2px]'}`}
+            />
           </button>
         </div>
       </section>

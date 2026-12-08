@@ -789,6 +789,25 @@ html[data-mobile-theme="dark"] button.bg-white\/95 {
   background-color: var(--mobile-dark-raised) !important;
 }
 
+/* ── Tombol aksi penting mode gelap ─────────────────────────────────────────
+   Tombol utama (mis. chip filter aktif) dibuat putih dengan teks/ikon hitam
+   supaya menonjol dari kartu navy. Hanya berlaku saat tombol tidak disabled;
+   tombol disabled tetap memakai permukaan redup agar labelnya terbaca. */
+html[data-mobile-theme="dark"] button.btn-dark-primary:not(:disabled) {
+  background-color: #ffffff !important;
+  color: #000000 !important;
+  border-color: #ffffff !important;
+}
+html[data-mobile-theme="dark"] button.btn-dark-primary:not(:disabled) svg {
+  color: #000000 !important;
+}
+html[data-mobile-theme="dark"] button.btn-dark-primary:disabled {
+  background-color: var(--mobile-dark-surface-3) !important;
+  color: var(--mobile-dark-faint) !important;
+  border-color: var(--mobile-dark-border) !important;
+  opacity: 0.7;
+}
+
 /* ── Hover ──────────────────────────────────────────────────────────────── */
 html[data-mobile-theme="dark"] .hover\:bg-slate-50:hover,
 html[data-mobile-theme="dark"] .hover\:bg-slate-100:hover,

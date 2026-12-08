@@ -329,7 +329,7 @@ export default function TripSummaryScreen({ go, onBack }: TripSummaryScreenProps
             <button
               onClick={handleSubmit}
               disabled={!canSubmit}
-              className="w-full rounded-2xl bg-blue-600 py-3.5 text-sm font-semibold text-white transition-colors hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-40"
+              className="btn-dark-primary w-full rounded-2xl bg-blue-600 py-3.5 text-sm font-semibold text-white transition-colors hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-40"
             >
               Kirim Trip
             </button>
