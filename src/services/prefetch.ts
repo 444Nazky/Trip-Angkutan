@@ -32,6 +32,16 @@ export interface PrefetchResult {
   routes?: UiRoute[]
   geofencePoints?: GeofencePoint[]
   tariffs?: TariffInfo[]
+  /** Jumlah petugas aktif yang ikut ditarik (roster). */
+  officers?: number
+  /** Jumlah jenis kendaraan master. */
+  vehicleTypes?: number
+  /** Jumlah nomor polisi master offline. */
+  plates?: number
+  /** Jumlah region/wilayah master offline. */
+  regions?: number
+  /** Jumlah baris tarif region offline. */
+  regionTariffs?: number
   errors: string[]
 }
 
@@ -111,7 +121,7 @@ async function ensurePrefetchSession(): Promise<boolean> {
   return (await api.get('/routes/mine', 8000)).ok
 }
 
-async function doPrefetch(): Promise<PrefetchResult> {
+async function doPrefetch(force = false): Promise<PrefetchResult> {
   const errors: string[] = []
   if (!(await ensurePrefetchSession())) {
     return {
@@ -125,6 +135,11 @@ async function doPrefetch(): Promise<PrefetchResult> {
   let routes: UiRoute[] | undefined
   let geofencePoints: GeofencePoint[] | undefined
   let tariffs: TariffInfo[] | undefined
+  let officers = 0
+  let vehicleTypes = 0
+  let plates = 0
+  let regions = 0
+  let regionTariffs = 0
 
   console.log('[prefetch] Memulai prefetch data kritis...')
 
@@ -186,6 +201,7 @@ async function doPrefetch(): Promise<PrefetchResult> {
     // pilihannya sama persis dengan dashboard admin.
     (async () => {
       const count = await pullVehicleTypesToLocal()
+      vehicleTypes = count
       console.log('[prefetch] Jenis kendaraan:', count)
       return count
     })(),
@@ -202,6 +218,7 @@ async function doPrefetch(): Promise<PrefetchResult> {
     // internet — bukan menunggu petugas logout/login ulang.
     (async () => {
       const roster = await syncOfficersToLocal(true)
+      officers = roster.length
       console.log('[prefetch] Roster petugas:', roster.length)
       return roster
     })(),
@@ -210,7 +227,10 @@ async function doPrefetch(): Promise<PrefetchResult> {
     // Tanpa ini, cek status plat HANYA bisa jalan online (butuh /plates/check)
     // dan tarif region tidak pernah ada di perangkat.
     (async () => {
-      const res = await pullOfflineMaster()
+      const res = await pullOfflineMaster({ force })
+      plates = res.plates
+      regions = res.regions
+      regionTariffs = res.tariffs
       const status = getOfflineMasterStatus()
       console.log(
         '[prefetch] Master offline:',
@@ -254,7 +274,7 @@ async function doPrefetch(): Promise<PrefetchResult> {
     errors: errors.length,
   })
 
-  return { success, routes, geofencePoints, tariffs, errors }
+  return { success, routes, geofencePoints, tariffs, officers, vehicleTypes, plates, regions, regionTariffs, errors }
 }
 
 
@@ -281,7 +301,7 @@ export async function prefetchAllCriticalData(
   // Sudah berjalan → gabungkan ke promise yang sama.
   if (inflight) return inflight
 
-  inflight = doPrefetch().finally(() => { inflight = null })
+  inflight = doPrefetch(opts?.force === true).finally(() => { inflight = null })
   return inflight
 }
 

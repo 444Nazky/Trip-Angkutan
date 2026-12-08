@@ -12,6 +12,9 @@ import EndpointPicker from '../../components/EndpointPicker'
 import { getStoredOfficer, getStoredRoutes, renewSessionIfNeeded } from '../../services/auth'
 import { prefetchAllCriticalData, getStoredTariffs } from '../../services/prefetch'
 import { getStoredGeofencePoints } from '../../services/geofence'
+import { getStoredOfficers } from '../../services/officers'
+import { getStoredVehicleTypes } from '../../services/vehicleTypes'
+import { getOfflineMaster } from '../../services/offlineMaster'
 
 type SyncPhase = 'idle' | 'running' | 'done' | 'up-to-date' | 'error'
 
@@ -52,6 +55,7 @@ function formatClock(date: Date): string {
  */
 function masterDataFingerprint(): string {
   const officer = getStoredOfficer()
+  const offline = getOfflineMaster()
   return JSON.stringify({
     routes: getStoredRoutes().map(r => [
       r.code,
@@ -74,6 +78,24 @@ function masterDataFingerprint(): string {
       p.allowedRoutes,
     ]),
     tariffs: getStoredTariffs(),
+    vehicleTypes: getStoredVehicleTypes().map(t => [t.id, t.name, t.key, t.sortOrder, t.isActive]),
+    officers: getStoredOfficers().map(o => [
+      o.id,
+      o.name,
+      o.username ?? '',
+      o.status,
+      o.regions ?? [],
+      (o.dermagaAccess ?? []).map(d => d.id).sort(),
+    ]),
+    offline: offline
+      ? {
+          plates: offline.plates.map(p => [p.key, p.plate, p.status, p.originRegionId ?? '']),
+          regions: offline.regions.map(r => [r.id, r.name, r.code]),
+          regionTariffs: offline.regionTariffs.map(t => [
+            t.regionId, t.regionCode ?? '', t.tariffType, t.nominalTariff, t.isActive,
+          ]),
+        }
+      : null,
     dermagaAccess: (officer?.dermagaAccess ?? [])
       .map(d => [d.id, d.name ?? '', d.code ?? ''])
       .sort((a, b) => String(a[0]).localeCompare(String(b[0]))),
@@ -343,12 +365,18 @@ export default function EndpointScreen() {
       const routes = res.routes ?? getStoredRoutes()
       const geofences = res.geofencePoints ?? getStoredGeofencePoints()
       const officer = getStoredOfficer()
+      const offline = getOfflineMaster()
       const routeCount = routes.length
       const routeDockIds = new Set(
         routes.map(r => r.dermagaId).filter((id): id is string => Boolean(id)),
       )
       const dockCount = routeDockIds.size || (officer?.dermagaAccess?.length ?? 0)
       const geofenceCount = geofences.length
+      const officerCount = res.officers ?? getStoredOfficers().length
+      const plateCount = res.plates ?? offline?.plates.length ?? 0
+      const regionCount = res.regions ?? offline?.regions.length ?? 0
+      const vehicleTypeCount = res.vehicleTypes ?? getStoredVehicleTypes().length
+      const tariffCount = (res.tariffs?.length ?? 0) + (res.regionTariffs ?? offline?.regionTariffs.length ?? 0)
 
       let changed = true
       try { changed = before !== masterDataFingerprint() } catch { changed = true }
@@ -375,8 +403,23 @@ export default function EndpointScreen() {
           progress: 0,
         },
         {
+          key: 'officers',
+          text: `${officerCount} data petugas berhasil disinkronisasi`,
+          progress: 0,
+        },
+        {
           key: 'geofence',
           text: `${geofenceCount} titik geofence & jadwal berhasil disinkronisasi`,
+          progress: 0,
+        },
+        {
+          key: 'plates',
+          text: `${plateCount} nomor polisi & ${regionCount} wilayah berhasil disinkronisasi`,
+          progress: 0,
+        },
+        {
+          key: 'vehicle-types',
+          text: `${vehicleTypeCount} jenis kendaraan & ${tariffCount} tarif berhasil disinkronisasi`,
           progress: 0,
         },
       ]
@@ -385,7 +428,7 @@ export default function EndpointScreen() {
       for (let i = 0; i < items.length; i++) {
         const item = items[i]
         setSyncState(prev => ({ ...prev, items: [...prev.items, item] }))
-        await animateProgress(0, 100, 650, value => {
+        await animateProgress(0, 100, 520, value => {
           setSyncState(prev => ({
             ...prev,
             items: prev.items.map((row, index) =>
@@ -393,7 +436,7 @@ export default function EndpointScreen() {
             ),
           }))
         })
-        await delay(140)
+        await delay(100)
       }
 
       setSyncState(prev => ({
