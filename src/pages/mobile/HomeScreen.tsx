@@ -77,10 +77,12 @@ export default function HomeScreen({ go, onStartTrip }: HomeScreenProps) {
         <div className="absolute right-4 top-4 w-24 h-24 rounded-full bg-white/10" />
         <div className="absolute right-10 bottom-3 w-14 h-14 rounded-full bg-blue-800/40" />
         <div className="relative">
-          {draftCounted && (
+          {draftCounted ? (
             <p className="text-blue-100 text-[13px] font-semibold mb-1">
               {draftLocked ? 'Draft terkunci' : 'Trip belum tersinkron'}
             </p>
+          ) : (
+            <div className="h-6" aria-hidden="true" />
           )}
           <h2 className="text-white font-black text-[22px] leading-tight mb-4">
             {draftCounted ? 'Lanjutkan Trip' : <>Mulai Trip<br />Baru Sekarang</>}

@@ -2,7 +2,6 @@ import { useMemo, useState } from 'react'
 import {
   Building2,
   Calendar,
-  ChevronDown,
   ChevronLeft,
   Container,
   Globe2,
@@ -29,13 +28,7 @@ interface RecapScreenProps {
 
 
 
-type PeriodKey = 'today' | '7d' | '30d' | 'custom' | 'all'
 type RecapTab = 'trip' | 'golongan'
-
-interface PeriodOption {
-  key: PeriodKey
-  label: string
-}
 
 interface TripRecapRow {
   trip: Trip
@@ -62,16 +55,6 @@ interface GolonganRecap {
 
 
 
-const PERIODS: PeriodOption[] = [
-  { key: 'today', label: 'Hari Ini' },
-  { key: '7d', label: '7 Hari Terakhir' },
-  { key: '30d', label: '30 Hari Terakhir' },
-  { key: 'custom', label: 'Custom Tanggal' },
-  { key: 'all', label: 'Semua Periode' },
-]
-
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des']
-
 function startOfDay(date: Date): number {
   const d = new Date(date)
   d.setHours(0, 0, 0, 0)
@@ -90,16 +73,6 @@ function tripTimestamp(trip: Trip): number {
   return Number.isFinite(parsed) ? parsed : 0
 }
 
-function periodRange(period: PeriodKey, now = new Date()): { start: number; end: number } {
-  const end = endOfDay(now)
-  if (period === 'all') return { start: 0, end }
-  if (period === 'today') return { start: startOfDay(now), end }
-  const days = period === '30d' ? 29 : 6
-  const startDate = new Date(now)
-  startDate.setDate(startDate.getDate() - days)
-  return { start: startOfDay(startDate), end }
-}
-
 function dateInputValue(date: Date): string {
   const pad = (n: number) => String(n).padStart(2, '0')
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
@@ -110,25 +83,6 @@ function parseDateInput(value: string, end = false): number | null {
   const date = new Date(`${value}T00:00:00`)
   if (Number.isNaN(date.getTime())) return null
   return end ? endOfDay(date) : startOfDay(date)
-}
-
-function formatDateRange(start: number, end: number): string {
-  if (!start && !end) return 'Semua Periode'
-  const startDate = new Date(start || end)
-  const endDate = new Date(end || start)
-  const sameMonth = startDate.getMonth() === endDate.getMonth()
-    && startDate.getFullYear() === endDate.getFullYear()
-  if (sameMonth) {
-    return `${String(startDate.getDate()).padStart(2, '0')} - ${String(endDate.getDate()).padStart(2, '0')} ${MONTHS[endDate.getMonth()]} ${endDate.getFullYear()}`
-  }
-  return `${String(startDate.getDate()).padStart(2, '0')} ${MONTHS[startDate.getMonth()]} - ${String(endDate.getDate()).padStart(2, '0')} ${MONTHS[endDate.getMonth()]} ${endDate.getFullYear()}`
-}
-
-function formatPeriodRange(period: PeriodKey, now = new Date()): string {
-  if (period === 'all') return 'Semua Periode'
-  if (period === 'custom') return 'Custom Tanggal'
-  const { start, end } = periodRange(period, now)
-  return formatDateRange(start, end)
 }
 
 function golonganOf(vehicle: VehicleEntry): string {
@@ -163,26 +117,23 @@ export default function RecapScreen({ go, onBack, embedded = false }: RecapScree
   const { trips, officer } = useApp()
   const initialEnd = new Date()
   const initialStart = new Date()
-  initialStart.setDate(initialStart.getDate() - 6)
-  const [period, setPeriod] = useState<PeriodKey>('7d')
+  initialStart.setDate(initialStart.getDate() - 4)
   const [tab, setTab] = useState<RecapTab>('trip')
   const [customStart, setCustomStart] = useState(() => dateInputValue(initialStart))
   const [customEnd, setCustomEnd] = useState(() => dateInputValue(initialEnd))
 
   const range = useMemo(() => {
-    if (period !== 'custom') return periodRange(period)
     const start = parseDateInput(customStart)
     const end = parseDateInput(customEnd, true)
     if (start == null || end == null) return { start: 0, end: Date.now() }
     return start <= end ? { start, end } : { start: end, end: start }
-  }, [period, customStart, customEnd])
+  }, [customStart, customEnd])
 
   const recap = useMemo(() => {
     const mine = trips
       .filter(t => (t.officerId ? String(t.officerId) === String(officer.id) : t.officer === officer.name))
       .filter(t => !t.canceled)
       .filter(t => {
-        if (period === 'all') return true
         const ts = tripTimestamp(t)
         return ts >= range.start && ts <= range.end
       })
@@ -238,40 +189,18 @@ export default function RecapScreen({ go, onBack, embedded = false }: RecapScree
       totalEmpty: tripRows.reduce((n, row) => n + row.empty, 0),
       totalUnits: tripRows.reduce((n, row) => n + row.total, 0),
     }
-  }, [trips, officer.id, officer.name, period, range])
+  }, [trips, officer.id, officer.name, range])
 
   const handleBack = () => (onBack ? onBack() : go('home'))
-  const periodLabel = period === 'custom'
-    ? formatDateRange(range.start, range.end)
-    : formatPeriodRange(period)
 
   const content = (
     <>
-        <div className="relative rounded-2xl border border-[#D6E2EC] bg-white px-4 py-3 shadow-sm">
-          <div className="flex items-center gap-3">
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#EAF2F8] text-[#0B4F7A]">
-              <Calendar size={17} />
-            </span>
-            <div className="min-w-0 flex-1">
-              <p className="text-[9px] font-semibold uppercase tracking-wide text-slate-400">Periode</p>
-              <p className="text-[13px] font-bold text-slate-800">{periodLabel}</p>
-            </div>
-            <ChevronDown size={17} className="shrink-0 text-slate-500" />
+        <div className="rounded-2xl border border-[#D6E2EC] bg-white p-3 shadow-sm">
+          <div className="mb-2 flex items-center gap-2 text-[#0B4F7A]">
+            <Calendar size={16} />
+            <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Periode</p>
           </div>
-          <select
-            aria-label="Pilih periode rekap"
-            value={period}
-            onChange={event => setPeriod(event.target.value as PeriodKey)}
-            className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
-          >
-            {PERIODS.map(option => (
-              <option key={option.key} value={option.key}>{option.label}</option>
-            ))}
-          </select>
-        </div>
-
-        {period === 'custom' && (
-          <div className="mt-2 grid grid-cols-2 gap-2 rounded-2xl border border-[#D6E2EC] bg-white p-3 shadow-sm">
+          <div className="grid grid-cols-2 gap-2">
             <label className="block">
               <span className="mb-1 block text-[9px] font-semibold uppercase tracking-wide text-slate-400">Mulai</span>
               <input
@@ -291,7 +220,7 @@ export default function RecapScreen({ go, onBack, embedded = false }: RecapScree
               />
             </label>
           </div>
-        )}
+        </div>
 
         <div className="mt-3 grid grid-cols-2 rounded-full bg-[#DCE8F2] p-1">
           {([['trip', 'Per Trip'], ['golongan', 'Per Golongan']] as const).map(([key, label]) => (
@@ -428,37 +357,6 @@ export default function RecapScreen({ go, onBack, embedded = false }: RecapScree
                 </table>
               </div>
             ))}
-
-            <div className="overflow-hidden rounded-xl border border-[#C9D8E4] bg-white shadow-sm">
-              <div className="bg-[#0B4F7A] px-3 py-2 text-[13px] font-black text-white">
-                Subtotal (Rekap per Golongan)
-              </div>
-              <table className="w-full border-collapse text-[11px]">
-                <thead>
-                  <tr className="bg-[#EAF2F8] text-[#0B3B5C]">
-                    <th className="border border-[#D6E2EC] px-2 py-1.5 text-left font-bold">Golongan</th>
-                    <th className="border border-[#D6E2EC] px-2 py-1.5 text-center font-bold">Ada Muatan</th>
-                    <th className="border border-[#D6E2EC] px-2 py-1.5 text-center font-bold">Tanpa Muatan</th>
-                    <th className="border border-[#D6E2EC] px-2 py-1.5 text-center font-bold">Subtotal</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {recap.golongan.map(group => (
-                    <tr key={group.name}>
-                      <td className="border border-[#D6E2EC] px-2 py-1.5">
-                        <span className="flex items-center gap-1.5 font-semibold text-slate-700">
-                          <GolonganIcon name={group.name} />
-                          {group.name}
-                        </span>
-                      </td>
-                      <td className="border border-[#D6E2EC] px-2 py-1.5 text-center font-semibold text-[#1E8449]">{group.loaded}</td>
-                      <td className="border border-[#D6E2EC] px-2 py-1.5 text-center font-semibold text-[#A04000]">{group.empty}</td>
-                      <td className="border border-[#D6E2EC] px-2 py-1.5 text-center font-bold text-slate-800">{group.subtotal}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
 
             <div className="flex items-center justify-between rounded-xl bg-[#0B4F7A] px-4 py-3 text-white shadow-sm">
               <span className="text-[15px] font-black">Subtotal</span>

@@ -102,7 +102,7 @@ describe('Rekap Trip mobile', () => {
     expect(container.textContent).toContain('Lokal')
     expect(container.textContent).toContain('Eksternal')
     expect(container.textContent).toContain('Truk 7 Ton')
-    expect(container.textContent).toContain('Subtotal (Rekap per Golongan)')
+    expect(container.textContent).toContain('Subtotal Internal')
     expect(container.textContent).not.toContain('Grand Total')
   })
 
