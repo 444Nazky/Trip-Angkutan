@@ -14,7 +14,9 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 const h = vi.hoisted(() => ({
   token: null as string | null,
   posts: [] as Array<{ path: string; body: unknown }>,
+  gets: [] as Array<{ path: string }>,
   respond: {} as Record<string, { ok: boolean; data?: unknown; error?: { code?: string; message?: string } }>,
+  getRespond: {} as Record<string, { ok: boolean; data?: unknown; error?: { code?: string; message?: string } }>,
   purgeCalls: 0,
 }))
 
@@ -37,8 +39,9 @@ vi.mock('./api', () => ({
       h.posts.push({ path, body })
       return h.respond[path] ?? { ok: false, error: { message: 'no mock', code: 'NETWORK' } }
     },
-    async get() {
-      return { ok: false, error: { message: 'no mock', code: 'NETWORK' } }
+    async get(path: string) {
+      h.gets.push({ path })
+      return h.getRespond[path] ?? { ok: false, error: { message: 'no mock', code: 'NETWORK' } }
     },
   },
 }))
@@ -78,7 +81,9 @@ beforeEach(() => {
   localStorage.setItem(SESSION_ACTIVE_KEY, '1')
   h.token = null
   h.posts.length = 0
+  h.gets.length = 0
   h.respond = {}
+  h.getRespond = {}
   h.purgeCalls = 0
 })
 
@@ -122,6 +127,49 @@ describe('pemulihan sesi (login diam-diam)', () => {
     expect(await renewSessionIfNeeded()).toBe(true)
     expect(h.posts).toEqual([])
     expect(h.token).toBe(fakeJwt('o-1'))
+  })
+
+  // ── Token ADA tetapi BASI (akar bug tombol Refresh) ────────────────────────
+
+  it('token ada tetapi server menolak (401) → login ulang dari kredensial tersimpan', async () => {
+    localStorage.setItem(CRED_KEY, JSON.stringify({ kind: 'pin', officerId: 'o-1', pin: '123456' }))
+    h.token = 'token-basi-401'
+    h.getRespond['/routes/mine'] = { ok: false, error: { code: '401', message: 'expired' } }
+    h.respond['/auth/login'] = { ok: true, data: { token: fakeJwt('o-1'), officer: officer('o-1') } }
+
+    expect(await renewSessionIfNeeded()).toBe(true)
+    expect(h.gets.map(g => g.path)).toEqual(['/routes/mine'])
+    expect(h.posts.map(p => p.path)).toEqual(['/auth/login'])
+    expect(h.token).toBe(fakeJwt('o-1'))
+  })
+
+  it('token ada tetapi server menolak (403) tanpa kredensial → false, token dibuang', async () => {
+    h.token = 'token-basi-403'
+    h.getRespond['/routes/mine'] = { ok: false, error: { code: '403', message: 'forbidden' } }
+
+    expect(await renewSessionIfNeeded()).toBe(false)
+    expect(h.posts).toEqual([])
+    expect(h.token).toBeNull()
+  })
+
+  it('probe tidak bisa dihubungi (offline) → token dipertahankan, tanpa login ulang', async () => {
+    h.token = 'token-offline'
+    // getRespond kosong → mock membalas NETWORK (bukan 401/403).
+
+    expect(await renewSessionIfNeeded()).toBe(true)
+    expect(h.gets.map(g => g.path)).toEqual(['/routes/mine'])
+    expect(h.posts).toEqual([])
+    expect(h.token).toBe('token-offline')
+  })
+
+  it('probe diterima server → tidak ada login ulang', async () => {
+    h.token = 'token-ok'
+    h.getRespond['/routes/mine'] = { ok: true, data: [] }
+
+    expect(await renewSessionIfNeeded()).toBe(true)
+    expect(h.gets.map(g => g.path)).toEqual(['/routes/mine'])
+    expect(h.posts).toEqual([])
+    expect(h.token).toBe('token-ok')
   })
 
   it('logout → kredensial dihapus dan tidak ada silent re-login', async () => {

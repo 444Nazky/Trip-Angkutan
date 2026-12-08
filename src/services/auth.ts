@@ -433,27 +433,73 @@ export async function ensureBackendSession(officerId?: string): Promise<boolean>
 }
 
 /**
- * Perbarui sesi dari server (paksa login ulang dengan PIN tersimpan).
+ * Perbarui sesi dari server (paksa login ulang dengan kredensial tersimpan).
+ *
+ * Berbeda dari `renewSessionIfNeeded()` yang hanya memastikan "ada token":
+ * fungsi ini SELALU menukar kredensial login terakhir dengan token baru,
+ * sehingga token basi (401/403) benar-benar diganti.
  */
 export async function refreshBackendSession(officerId?: string): Promise<boolean> {
   debugAuth('refreshBackendSession mulai')
   const cred = getCredentials()
   debugAuth('Credentials', { hasOfficerId: !!cred.officerId, hasPin: !!cred.pin })
 
-  if (!cred.officerId || !cred.pin) {
-    debugAuth('Tidak ada credentials')
-    return false
+  // Jalur utama: PIN petugas → login penuh (officer, dermaga, rute ikut segar).
+  if (cred.officerId && cred.pin) {
+    const id = officerId || cred.officerId
+    const result = await loginWithPin(id, cred.pin)
+    if (result.success) {
+      debugAuth('Refresh session BERHASIL (loginWithPin)')
+      _sessionProbe = null
+      setSessionReady(true)
+      return true
+    }
+    debugAuth('Refresh via loginWithPin GAGAL', { error: result.error })
   }
 
-  const id = officerId || cred.officerId
-  const pin = cred.pin
-  const result = await loginWithPin(id, pin)
-  if (result.success) {
-    debugAuth('Refresh session BERHASIL')
-    setSessionReady(true)
+  // Fallback: kredensial login terakhir (termasuk akun member username/password
+  // yang password-nya bukan PIN, sehingga /auth/login di atas pasti ditolak).
+  try {
+    if (await silentReLogin()) {
+      debugAuth('Refresh session BERHASIL (silentReLogin)')
+      _sessionProbe = null
+      setSessionReady(true)
+      return true
+    }
+  } catch { /* offline: biarkan pemanggil memakai cache */ }
+
+  debugAuth('Refresh session GAGAL: tidak ada kredensial yang diterima server')
+  return false
+}
+
+// Probe murah ke endpoint khusus petugas. `api.isAuthenticated` hanya berarti
+// "ada token di storage", BUKAN "token diterima server": setelah token basi,
+// renew lama langsung mengembalikan true sehingga prefetch tetap 401/403.
+// Hasil probe disimpan sebentar supaya startup tidak menembak jaringan
+// berulang-ulang untuk token yang sama.
+const SESSION_PROBE_TTL_MS = 15_000
+const SESSION_PROBE_PATH = '/routes/mine'
+let _sessionProbe: { token: string; at: number } | null = null
+
+async function hasAcceptedToken(): Promise<boolean> {
+  let token: string | null = null
+  try { token = api.token } catch { /* storage offline */ }
+  if (!token) return false
+  if (
+    _sessionProbe &&
+    _sessionProbe.token === token &&
+    Date.now() - _sessionProbe.at < SESSION_PROBE_TTL_MS
+  ) {
     return true
   }
-  debugAuth('Refresh session GAGAL', { error: result.error })
+  const probe = await api.get(SESSION_PROBE_PATH, 8000)
+  if (probe.ok) {
+    _sessionProbe = { token, at: Date.now() }
+    return true
+  }
+  // Offline / server error: jangan buang token yang mungkin masih sah.
+  if (probe.error?.code !== '401' && probe.error?.code !== '403') return true
+  _sessionProbe = null
   return false
 }
 
@@ -528,13 +574,32 @@ async function silentReLogin(): Promise<boolean> {
 
 export async function renewSessionIfNeeded(): Promise<boolean> {
   debugAuth('renewSessionIfNeeded mulai', { hasToken: api.isAuthenticated })
-  if (!api.isAuthenticated) {
-    // A silent re-login is only valid for an active session that lost its
-    // token. Explicit logout clears this marker, so the next device user is
-    // not silently authenticated as the previous officer.
-    if (isSessionActive()) {
-      try { await silentReLogin() } catch { /* offline: lanjut dengan rapi */ }
+  if (api.isAuthenticated) {
+    if (await hasAcceptedToken()) {
+      debugAuth('renewSessionIfNeeded: token diterima server')
+      setSessionReady(true)
+      return true
     }
+    // Token ADA tetapi basi (401/403). Buang supaya request berikutnya tidak
+    // ikut gagal, lalu coba login diam-diam SEKALI. Tidak ada loop: kalau
+    // gagal, `ensureBackendSession` di bawah hanya mencoba satu jalur lagi.
+    debugAuth('renewSessionIfNeeded: token basi, coba login ulang')
+    api.setToken(null)
+    _sessionProbe = null
+    if (isSessionActive()) {
+      try { await silentReLogin() } catch { /* offline: fallback di bawah */ }
+    }
+    if (api.isAuthenticated) {
+      setSessionReady(true)
+      return true
+    }
+    return ensureBackendSession()
+  }
+  // A silent re-login is only valid for an active session that lost its
+  // token. Explicit logout clears this marker, so the next device user is
+  // not silently authenticated as the previous officer.
+  if (isSessionActive()) {
+    try { await silentReLogin() } catch { /* offline: lanjut dengan rapi */ }
   }
   if (api.isAuthenticated) {
     debugAuth('renewSessionIfNeeded: sudah authenticated')
@@ -549,6 +614,7 @@ export async function renewSessionIfNeeded(): Promise<boolean> {
 
 export function logout(): void {
   api.setToken(null)
+  _sessionProbe = null
   clearCredentials()
   // Hapus SEMUA kredensial login: logout lama meninggalkan
   // trip.auth.lastCredential.v1 sehingga renewSessionIfNeeded bisa diam-diam

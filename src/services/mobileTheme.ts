@@ -2,7 +2,10 @@
  * Tema tampilan aplikasi mobile (terang/gelap).
  *
  * Disimpan di perangkat supaya pilihan petugas tidak hilang saat aplikasi
- * ditutup. Nilai `dark` memakai biru tua #134464 (bukan hitam #000).
+ * ditutup. Nilai `dark` memakai palet biru-slate gelap yang dikalibrasi —
+ * latar halaman #0b1b2b, kartu #12283a, tombol terangkat #1b4058, teks
+ * #eaf4fb (bukan hitam #000). Token warnanya ada di `src/index.css` pada
+ * `html[data-mobile-theme="dark"]`.
  */
 export type MobileThemeMode = 'light' | 'dark'
 

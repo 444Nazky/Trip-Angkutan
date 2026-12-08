@@ -9,7 +9,7 @@ import {
   RefreshCw,
 } from 'lucide-react'
 import EndpointPicker from '../../components/EndpointPicker'
-import { getStoredOfficer, getStoredRoutes, renewSessionIfNeeded } from '../../services/auth'
+import { getStoredOfficer, getStoredRoutes, refreshBackendSession, renewSessionIfNeeded } from '../../services/auth'
 import { prefetchAllCriticalData, getStoredTariffs } from '../../services/prefetch'
 import { getStoredGeofencePoints } from '../../services/geofence'
 import { getStoredOfficers } from '../../services/officers'
@@ -240,6 +240,7 @@ export default function EndpointScreen() {
   const [syncState, setSyncState] = useState<SyncState>(IDLE_SYNC)
 
   const syncingRef = useRef(false)
+  const busyRef = useRef(false)
   const timersRef = useRef<Array<ReturnType<typeof setTimeout>>>([])
   const intervalsRef = useRef<Array<ReturnType<typeof setInterval>>>([])
 
@@ -295,16 +296,26 @@ export default function EndpointScreen() {
   }
 
   async function handleReloadSession() {
-    if (syncingRef.current) return
+    if (busyRef.current || syncingRef.current) return
+    busyRef.current = true
     setSyncState(IDLE_SYNC)
     setBusy(true)
     setStatus(null)
     setFailed(false)
     try {
-      const ok = await renewSessionIfNeeded().catch(() => false)
+      // Refresh = paksa login ulang nyata dari kredensial/PIN tersimpan supaya
+      // token basi (401/403) benar-benar ditukar dengan token baru. Dulu hanya
+      // `renewSessionIfNeeded()` dipanggil, dan itu langsung `true` selama ada
+      // string token — walau tokennya sudah ditolak server.
+      let ok = await refreshBackendSession().catch(() => false)
+      if (!ok) {
+        // Tidak ada PIN/kredensial tersimpan: coba jalur renew biasa, tapi
+        // jangan anggap sukses bila sesi tetap tidak terautentikasi.
+        ok = await renewSessionIfNeeded().catch(() => false)
+      }
       if (!ok) {
         setFailed(true)
-        setStatus('Gagal memperbarui sesi. Coba login ulang.')
+        setStatus('Sesi tidak valid dan tidak dapat diperbarui otomatis. Silakan login ulang dengan PIN.')
         return
       }
       const res = await prefetchAllCriticalData({ force: true })
@@ -312,7 +323,7 @@ export default function EndpointScreen() {
       const pointCount = res.geofencePoints?.length ?? 0
       if (res.success) {
         setFailed(false)
-        setStatus(`Sesi aktif — ${routeCount} rute, ${pointCount} titik`)
+        setStatus(`Sesi diperbarui — ${routeCount} rute, ${pointCount} titik`)
       } else {
         setFailed(true)
         const detail = res.errors.length > 0 ? res.errors[0] : 'Coba lagi atau login ulang.'
@@ -322,12 +333,13 @@ export default function EndpointScreen() {
       setFailed(true)
       setStatus('Gagal memuat ulang sesi. Coba login ulang.')
     } finally {
+      busyRef.current = false
       setBusy(false)
     }
   }
 
   async function handleSyncFromAdmin() {
-    if (syncingRef.current || busy) return
+    if (syncingRef.current || busyRef.current) return
     syncingRef.current = true
     setSyncing(true)
     setStatus(null)
