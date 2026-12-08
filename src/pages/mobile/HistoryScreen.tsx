@@ -276,6 +276,18 @@ export default function HistoryScreen({ go }: HistoryScreenProps) {
             className={`px-4 py-2 rounded-xl text-[12px] font-bold transition-all ${filter === k ? 'bg-[#0F172A] text-white' : 'bg-white text-slate-500 border border-slate-200 hover:border-slate-300'}`}
           >{l}</button>
         ))}
+        <button
+          type="button"
+          onClick={() => go('sync-trips')}
+          className="inline-flex items-center gap-1.5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-2 text-[12px] font-bold text-amber-700 hover:bg-amber-100"
+        >
+          <CloudOff size={12} /> Trip Belum Tersinkron
+          {unsyncedCount > 0 && (
+            <span className="rounded-full bg-amber-200 px-1.5 py-0.5 text-[10px] font-black text-amber-800">
+              {unsyncedCount}
+            </span>
+          )}
+        </button>
       </div>
 
       {/* List */}

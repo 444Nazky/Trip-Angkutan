@@ -125,6 +125,12 @@ describe('draft di halaman Riwayat Trip', () => {
     expect(container.textContent).toContain('belum tersinkron')
   })
 
+  it('tombol Trip Belum Tersinkron membuka halaman antrean', async () => {
+    await render()
+    await click('Trip Belum Tersinkron')
+    expect(mocks.go).toHaveBeenCalledWith('sync-trips')
+  })
+
   it('menampilkan draft yang belum terkirim beserta sisa waktunya', async () => {
     await render()
     expect(container.textContent).toContain('Draft · belum tersinkron')
