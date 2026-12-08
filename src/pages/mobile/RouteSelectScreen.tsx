@@ -25,13 +25,14 @@ import type { MobileScreen } from '../types'
 
 interface RouteSelectScreenProps {
   go: (s: MobileScreen) => void
+  onBack?: () => void
   selectedDockId?: string | null
 }
 
 
 
 
-export default function RouteSelectScreen({ go, selectedDockId }: RouteSelectScreenProps) {
+export default function RouteSelectScreen({ go, onBack, selectedDockId }: RouteSelectScreenProps) {
   const { draft, patchDraft, officer, draftLocked, startTrip, trips } = useApp()
 
   const dockId = selectedDockId ?? null
@@ -518,7 +519,7 @@ export default function RouteSelectScreen({ go, selectedDockId }: RouteSelectScr
   return (
     <div className="px-4 pt-2 pb-4">
       <button
-        onClick={() => go(draft.condition ? 'trip-condition' : 'home')}
+        onClick={() => (onBack ? onBack() : go(draft.condition ? 'trip-condition' : 'home'))}
         className="flex items-center gap-1.5 text-slate-500 text-[13px] mb-4 hover:text-slate-700 font-medium"
       >
         <ChevronLeft size={16} /> Kembali

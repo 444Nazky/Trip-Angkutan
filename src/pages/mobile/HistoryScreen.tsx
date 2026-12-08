@@ -118,7 +118,7 @@ interface HistoryScreenProps {
 
 
 export default function HistoryScreen({ go }: HistoryScreenProps) {
-  const { trips, setDetailTripId, officer, draft, draftInfo, draftLocked, draftTtlMinutes, resetDraft, deleteTrip } = useApp()
+  const { trips, setDetailTripId, officer, draft, draftInfo, draftLocked, draftTtlMinutes, resetDraft } = useApp()
   const [filter, setFilter] = useState<'all' | 'muatan' | 'kosong'>('all')
 
   // Antrean sync = sumber status pengiriman (bukan `trip.synced` saja),
@@ -318,17 +318,6 @@ export default function HistoryScreen({ go }: HistoryScreenProps) {
                 <span className={`text-[10px] font-bold px-2 py-1 rounded-full ${t.load === 'Ada Muatan' ? 'bg-blue-100 text-blue-600' : 'bg-slate-100 text-slate-500'}`}>{t.load}</span>
               </div>
             </div>
-            <button
-              onClick={e => {
-                e.stopPropagation()
-                if (window.confirm(`Hapus trip ${t.route}? Trip ini tidak masuk riwayat dan tidak dikirim.`)) deleteTrip(String(t.id))
-              }}
-              title="Hapus trip"
-              aria-label={`Hapus trip ${t.route}`}
-              className="mt-1 shrink-0 rounded-xl border border-red-100 p-2 text-red-500 hover:bg-red-50"
-            >
-              <Trash2 size={15} />
-            </button>
           </div>
          ))}
        </div>

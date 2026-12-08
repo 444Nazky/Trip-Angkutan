@@ -9,12 +9,13 @@ import type { MobileScreen } from '../types'
 
 interface TripConditionScreenProps {
   go: (s: MobileScreen) => void
+  onBack?: () => void
 }
 
 
 
 
-export default function TripConditionScreen({ go }: TripConditionScreenProps) {
+export default function TripConditionScreen({ go, onBack }: TripConditionScreenProps) {
   const { draft, patchDraft, draftLocked } = useApp()
   const [condition, setCondition] = useState<'kosong' | 'muatan' | null>(draft.condition)
   useEffect(() => { setCondition(draft.condition) }, [draft.condition])
@@ -47,7 +48,7 @@ export default function TripConditionScreen({ go }: TripConditionScreenProps) {
 
   return (
     <div className="px-4 pt-2 pb-4">
-      <button onClick={() => go('home')} className="flex items-center gap-1.5 text-slate-500 text-[13px] mb-4 hover:text-slate-700 font-medium">
+      <button onClick={() => (onBack ? onBack() : go('home'))} className="flex items-center gap-1.5 text-slate-500 text-[13px] mb-4 hover:text-slate-700 font-medium">
         <ChevronLeft size={16} /> Kembali
       </button>
       <h2 className="font-black text-slate-900 text-[20px] mb-0.5">Status Muatan</h2>

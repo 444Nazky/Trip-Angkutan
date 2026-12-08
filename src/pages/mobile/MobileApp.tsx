@@ -66,11 +66,11 @@ export default function MobileApp() {
 
   const screenMap: Record<MobileScreen, React.ReactNode> = {
     home: <HomeScreen go={go} onStartTrip={handleStartTrip} />,
-    'route-select': <RouteSelectScreen go={go} selectedDockId={selectedDockId} />,
-    'trip-condition': <TripConditionScreen go={go} />,
-    'vehicle-form': <VehicleFormScreen go={go} />,
+    'route-select': <RouteSelectScreen go={go} onBack={goBack} selectedDockId={selectedDockId} />,
+    'trip-condition': <TripConditionScreen go={go} onBack={goBack} />,
+    'vehicle-form': <VehicleFormScreen go={go} onBack={goBack} />,
     camera: <CameraScreen go={go} />,
-    'trip-summary': <TripSummaryScreen go={go} />,
+    'trip-summary': <TripSummaryScreen go={go} onBack={goBack} />,
     'trip-complete': <TripCompleteScreen go={go} />,
     history: <HistoryScreen go={go} />,
     'history-detail': <HistoryDetailScreen go={go} onBack={goBack} />,

@@ -21,15 +21,16 @@ interface ConfirmDialog {
 
 interface TripSummaryScreenProps {
   go: (s: MobileScreen) => void
+  onBack?: () => void
 }
 
 
 
 
-export default function TripSummaryScreen({ go }: TripSummaryScreenProps) {
+export default function TripSummaryScreen({ go, onBack }: TripSummaryScreenProps) {
   const {
     draft, startTrip, patchDraft, editDraftVehicle, draftLocked, draftTtlMinutes,
-    finishEmptyTrip, finishMuatanTrip, removeDraftVehicle, resetDraft, deleteTrip,
+    finishEmptyTrip, finishMuatanTrip, removeDraftVehicle,
   } = useApp()
 
   const hasSelfie = !!draft.selfieUrl
@@ -135,26 +136,13 @@ export default function TripSummaryScreen({ go }: TripSummaryScreenProps) {
     <div className="min-h-screen bg-slate-100">
       <div className="mx-auto max-w-md">
         <header className="flex items-center gap-3 border-b border-slate-200 bg-white/90 px-4 py-4 backdrop-blur-sm">
-          <button onClick={() => openConfirmDialog('Apakah Anda yakin ingin kembali?', () => go(backTo))} className="flex h-9 w-9 items-center justify-center rounded-full border border-slate-300 bg-transparent text-slate-600">
+          <button onClick={() => openConfirmDialog('Apakah Anda yakin ingin kembali?', () => (onBack ? onBack() : go(backTo)))} className="flex h-9 w-9 items-center justify-center rounded-full border border-slate-300 bg-transparent text-slate-600">
             <ChevronLeft size={18} />
           </button>
           <div>
             <p className="text-[10px] font-medium uppercase tracking-[0.18em] text-slate-400">Trip</p>
             <h2 className="text-base font-semibold text-slate-900">Ringkasan</h2>
           </div>
-          <button
-            onClick={() => {
-              if (!window.confirm('Hapus trip ini?')) return
-              if (draft.editingTripId) deleteTrip(String(draft.editingTripId))
-              resetDraft()
-              go('home')
-            }}
-            title="Hapus trip"
-            aria-label="Hapus trip"
-            className="ml-auto flex h-9 w-9 items-center justify-center rounded-full border border-red-200 text-red-500 hover:bg-red-50"
-          >
-            <Trash2 size={16} />
-          </button>
         </header>
 
         <main className="space-y-4 p-4">

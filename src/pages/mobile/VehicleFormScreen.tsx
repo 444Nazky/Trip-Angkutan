@@ -24,6 +24,7 @@ import { loadChoiceApplies } from '../../utils/vehicleLoad'
 
 interface VehicleFormScreenProps {
   go: (s: MobileScreen) => void
+  onBack?: () => void
 }
 
 const TYPE_PLACEHOLDER = 'Pilih jenis kendaraan'
@@ -34,7 +35,7 @@ const CATEGORY_PLACEHOLDER = 'Pilih kategori'
 
 
 
-export default function VehicleFormScreen({ go }: VehicleFormScreenProps) {
+export default function VehicleFormScreen({ go, onBack }: VehicleFormScreenProps) {
   const {
     draft,
     patchDraft,
@@ -326,7 +327,7 @@ export default function VehicleFormScreen({ go }: VehicleFormScreenProps) {
   return (
     <div className="px-4 pt-2 pb-6">
       <button
-        onClick={() => go(isEditing ? 'trip-summary' : 'route-select')}
+        onClick={() => (onBack ? onBack() : go(isEditing ? 'trip-summary' : 'route-select'))}
         className="flex items-center gap-1.5 text-slate-500 text-sm mb-4"
       >
         <ChevronLeft size={16} /> {isEditing ? 'Kembali ke Ringkasan' : 'Kembali'}

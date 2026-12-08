@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { ChevronLeft, Camera, ImageOff, Cloud, CloudOff, AlertTriangle, Ban, X, Info, Pencil, Plus, Trash2 } from 'lucide-react'
+import { ChevronLeft, Camera, ImageOff, Cloud, CloudOff, AlertTriangle, Ban, X, Info, Pencil, Plus } from 'lucide-react'
 import { fmtElapsed, unitLabel, useApp, type VehicleEntry, type Trip } from '../store'
 import { validateTripEditForCurrentLocation } from '../../services/geofence'
 import MobileModal from '../../components/MobileModal'
@@ -46,7 +46,7 @@ function durationText(t: Trip): string {
 
 
 export default function HistoryDetailScreen({ go, onBack }: HistoryDetailScreenProps) {
-  const { trips, detailTripId, officer, editTrip, patchDraft, deleteTrip, deleteTripVehicle } = useApp()
+  const { trips, detailTripId, officer, editTrip, patchDraft } = useApp()
   const back = onBack ?? (() => go('history'))
   const myTrips = trips.filter(x => x.officerId ? String(x.officerId) === String(officer.id) : x.officer === officer.name)
   const t = myTrips.find(x => x.id === detailTripId) ?? myTrips[0]
@@ -220,19 +220,6 @@ export default function HistoryDetailScreen({ go, onBack }: HistoryDetailScreenP
           }`}>
             {isEmptyTrip ? 'Ponton tanpa muatan' : 'Ponton dengan muatan'}
           </span>
-          <button
-            onClick={() => {
-              if (window.confirm(`Hapus trip ${t.route}?`)) {
-                deleteTrip(String(t.id))
-                back()
-              }
-            }}
-            title="Hapus trip"
-            aria-label={`Hapus trip ${t.route}`}
-            className="shrink-0 rounded-xl border border-red-100 p-2 text-red-500 hover:bg-red-50"
-          >
-            <Trash2 size={15} />
-          </button>
         </div>
       </div>
 
@@ -325,16 +312,6 @@ export default function HistoryDetailScreen({ go, onBack }: HistoryDetailScreenP
                     </div>
                     <p className="text-[10px] text-slate-400">{v.type} · {v.category}</p>
                   </div>
-                  <button
-                    onClick={() => {
-                      if (window.confirm(`Hapus kendaraan ${v.plate} dari trip ini?`)) deleteTripVehicle(String(t.id), i)
-                    }}
-                    title="Hapus kendaraan ini"
-                    aria-label={`Hapus kendaraan ${v.plate}`}
-                    className="shrink-0 rounded-lg border border-red-100 p-2 text-red-500 hover:bg-red-50"
-                  >
-                    <Trash2 size={14} />
-                  </button>
                 </div>
               </div>
             )
