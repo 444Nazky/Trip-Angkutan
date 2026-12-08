@@ -75,6 +75,12 @@ export default function VehicleFormScreen({ go, onBack }: VehicleFormScreenProps
   // TTL internal mencegah request berulang saat form dibuka berkali-kali.
   useEffect(() => {
     let alive = true
+    // Hanya tarik paket master bila belum ada di perangkat. Perubahan dari
+    // dashboard admin sesudahnya diambil lewat tombol Sinkronisasi di Server.
+    if (getOfflineMaster()) {
+      loadMasterPlates()
+      return () => { alive = false }
+    }
     void (async () => {
       await pullOfflineMaster().catch(() => null)
       if (!alive) return

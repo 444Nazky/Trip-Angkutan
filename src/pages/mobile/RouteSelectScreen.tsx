@@ -55,54 +55,21 @@ export default function RouteSelectScreen({ go, onBack, selectedDockId }: RouteS
 
   useEffect(() => {
     let alive = true
-
-    const refreshMaster = async () => {
-      // Tarik rute DAN geofence bersama. Dulu layar ini hanya me-refresh rute;
-      // perubahan titik geofence di dashboard admin baru terlihat setelah
-      // aplikasi di-restart atau tombol sinkron ditekan. Sekarang setiap kali
-      // layar dibuka (dan berkala selama terlihat) data admin ditarik ulang.
-      const [fresh] = await Promise.all([
-        refreshStoredRoutes({ force: true }),
-        forceSyncGeofencesFromBackend(),
-      ])
-      if (!alive) return
-      if (fresh) {
-        setRoutes(fresh)
-        setLoading(false)
-      } else if (!getStoredRoutes().length) {
-        setLoading(false)
-      }
-    }
-
     const cached = getStoredRoutes()
     if (cached.length) {
       setRoutes(cached)
       setLoading(false)
-      void refreshMaster()
-    } else {
-      setLoading(true)
-      void refreshMaster()
+      return () => { alive = false }
     }
 
-    // Perubahan admin saat layar ini terbuka ikut ditarik berkala (hanya
-    // saat layar benar-benar terlihat). 60 detik cukup responsif tanpa
-    // membanjiri server: 2 request kecil per menit.
-    const timer = window.setInterval(() => {
-      if (document.visibilityState === 'visible' && navigator.onLine) void refreshMaster()
-    }, 60_000)
-    const onFocus = () => {
-      if (navigator.onLine) void refreshMaster()
-    }
-    const onOnline = () => { void refreshMaster() }
-    window.addEventListener('focus', onFocus)
-    window.addEventListener('online', onOnline)
-
-    return () => {
-      alive = false
-      window.clearInterval(timer)
-      window.removeEventListener('focus', onFocus)
-      window.removeEventListener('online', onOnline)
-    }
+    setLoading(true)
+    void (async () => {
+      const fresh = await refreshStoredRoutes({ force: true })
+      if (!alive) return
+      if (fresh) setRoutes(fresh)
+      setLoading(false)
+    })()
+    return () => { alive = false }
   }, [])
 
   // ponytail: scope akses dermaga dipakai saat offline. Rute yang dermaganya

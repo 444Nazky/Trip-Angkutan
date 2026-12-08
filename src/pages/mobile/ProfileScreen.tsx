@@ -22,7 +22,7 @@ interface ProfileScreenProps {
 
 
 export default function ProfileScreen({ go }: ProfileScreenProps) {
-  const { officer, trips, refreshOfficers } = useApp()
+  const { officer, trips } = useApp()
   const update = useAppUpdate()
   const [busy, setBusy] = useState(false)
   const [exporting, setExporting] = useState(false)
@@ -30,9 +30,8 @@ export default function ProfileScreen({ go }: ProfileScreenProps) {
   const [exportFailed, setExportFailed] = useState(false)
   const [isOnline, setIsOnline] = useState(typeof navigator !== 'undefined' ? navigator.onLine : false)
   useEffect(() => {
-    void refreshOfficers()
     void appUpdate.refreshVersions()
-    // Tanpa prefetch otomatis: sinkron master hanya lewat tombol/gerbang harian.
+    // Tanpa prefetch otomatis: sinkron master hanya lewat tombol Sinkronisasi.
     const handleOnline = () => setIsOnline(true)
     const handleOffline = () => setIsOnline(false)
     window.addEventListener('online', handleOnline)
@@ -41,7 +40,7 @@ export default function ProfileScreen({ go }: ProfileScreenProps) {
       window.removeEventListener('online', handleOnline)
       window.removeEventListener('offline', handleOffline)
     }
-  }, [refreshOfficers])
+  }, [])
 
 
 

@@ -15,7 +15,7 @@ interface OfficerSwitchScreenProps {
 
 
 export default function OfficerSwitchScreen({ go }: OfficerSwitchScreenProps) {
-  const { officer, beginVerify, officers, refreshOfficers, logout } = useApp()
+  const { officer, beginVerify, officers, logout } = useApp()
   const [online, setOnline] = useState(() => typeof navigator === 'undefined' ? true : navigator.onLine)
 
   useEffect(() => {
@@ -27,11 +27,6 @@ export default function OfficerSwitchScreen({ go }: OfficerSwitchScreenProps) {
       window.removeEventListener('online', on)
       window.removeEventListener('offline', off)
     }
-  }, [])
-
-  useEffect(() => {
-    void refreshOfficers(true)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   const myRegions = officer.regions && officer.regions.length > 0 ? officer.regions : [officer.region]
