@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { ChevronLeft, Camera, ImageOff, Cloud, CloudOff, AlertTriangle, Ban, X, Info, Pencil, Plus } from 'lucide-react'
+import { ChevronLeft, Camera, ImageOff, Cloud, CloudOff, AlertTriangle, Ban, X, Info, Pencil, Plus, Trash2 } from 'lucide-react'
 import { fmtElapsed, unitLabel, useApp, type VehicleEntry, type Trip } from '../store'
 import { validateTripEditForCurrentLocation } from '../../services/geofence'
 import MobileModal from '../../components/MobileModal'
@@ -46,7 +46,7 @@ function durationText(t: Trip): string {
 
 
 export default function HistoryDetailScreen({ go, onBack }: HistoryDetailScreenProps) {
-  const { trips, detailTripId, officer, editTrip, patchDraft } = useApp()
+  const { trips, detailTripId, officer, editTrip, patchDraft, deleteTrip, deleteTripVehicle } = useApp()
   const back = onBack ?? (() => go('history'))
   const myTrips = trips.filter(x => x.officerId ? String(x.officerId) === String(officer.id) : x.officer === officer.name)
   const t = myTrips.find(x => x.id === detailTripId) ?? myTrips[0]
@@ -178,9 +178,9 @@ export default function HistoryDetailScreen({ go, onBack }: HistoryDetailScreenP
       })).filter(x => !!x.url)
 
   const proofPhotos: DocPhoto[] = [
-    ...(tripPhotoUrl ? [{ url: tripPhotoUrl, label: 'Foto Ponton Secara Keseluruhan', kind: 'trip' as const }] : []),
+    ...(tripPhotoUrl ? [{ url: tripPhotoUrl, label: 'Foto Ponton secara keseluruhan', kind: 'trip' as const }] : []),
     ...(selfieUrl ? [{ url: selfieUrl, label: 'Swafoto Petugas', kind: 'selfie' as const }] : []),
-    ...(proofUrl ? [{ url: proofUrl, label: 'Foto Ponton Secara Keseluruhan', kind: 'proof' as const }] : []),
+    ...(proofUrl ? [{ url: proofUrl, label: 'Foto Ponton secara keseluruhan', kind: 'proof' as const }] : []),
   ]
 
   const missingVehicles = isEmptyTrip
@@ -214,11 +214,26 @@ export default function HistoryDetailScreen({ go, onBack }: HistoryDetailScreenP
           <p className="font-mono text-[11px] text-slate-400">{t.id}</p>
           <h2 className="font-black text-slate-900 text-[18px]">{t.route}</h2>
         </div>
-        <span className={`text-[11px] font-bold px-3 py-1.5 rounded-full ${
-          isEmptyTrip ? 'bg-slate-100 text-slate-600' : 'bg-emerald-100 text-emerald-700'
-        }`}>
-          {isEmptyTrip ? 'Ponton tanpa muatan' : 'Ponton dengan muatan'}
-        </span>
+        <div className="flex items-center gap-2">
+          <span className={`text-[11px] font-bold px-3 py-1.5 rounded-full ${
+            isEmptyTrip ? 'bg-slate-100 text-slate-600' : 'bg-emerald-100 text-emerald-700'
+          }`}>
+            {isEmptyTrip ? 'Ponton tanpa muatan' : 'Ponton dengan muatan'}
+          </span>
+          <button
+            onClick={() => {
+              if (window.confirm(`Hapus trip ${t.route}?`)) {
+                deleteTrip(String(t.id))
+                back()
+              }
+            }}
+            title="Hapus trip"
+            aria-label={`Hapus trip ${t.route}`}
+            className="shrink-0 rounded-xl border border-red-100 p-2 text-red-500 hover:bg-red-50"
+          >
+            <Trash2 size={15} />
+          </button>
+        </div>
       </div>
 
       {t.canceled && (
@@ -310,6 +325,16 @@ export default function HistoryDetailScreen({ go, onBack }: HistoryDetailScreenP
                     </div>
                     <p className="text-[10px] text-slate-400">{v.type} · {v.category}</p>
                   </div>
+                  <button
+                    onClick={() => {
+                      if (window.confirm(`Hapus kendaraan ${v.plate} dari trip ini?`)) deleteTripVehicle(String(t.id), i)
+                    }}
+                    title="Hapus kendaraan ini"
+                    aria-label={`Hapus kendaraan ${v.plate}`}
+                    className="shrink-0 rounded-lg border border-red-100 p-2 text-red-500 hover:bg-red-50"
+                  >
+                    <Trash2 size={14} />
+                  </button>
                 </div>
               </div>
             )
@@ -380,9 +405,9 @@ export default function HistoryDetailScreen({ go, onBack }: HistoryDetailScreenP
         )}
       </div>
 
-      {/* ── Foto Bukti: swafoto petugas + ponton secara keseluruhan ── */}
+      {/* ── Foto: swafoto petugas + ponton secara keseluruhan ── */}
       <div className="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 mb-3">
-        <p className="text-[11px] font-bold text-slate-500 uppercase tracking-wide mb-3">Foto Bukti</p>
+        <p className="text-[11px] font-bold text-slate-500 uppercase tracking-wide mb-3">Foto</p>
 
         {brokenCount > 0 && (
           <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 mb-3 flex items-start gap-2">
@@ -396,7 +421,7 @@ export default function HistoryDetailScreen({ go, onBack }: HistoryDetailScreenP
         {proofPhotos.length === 0 ? (
           <div className="rounded-xl bg-slate-50 py-8 text-center">
             <Camera size={26} className="mx-auto text-slate-300 mb-2" />
-            <p className="text-[11px] text-slate-400">Belum ada foto bukti tersimpan</p>
+            <p className="text-[11px] text-slate-400">Belum ada foto tersimpan</p>
           </div>
         ) : (
           <div className="grid grid-cols-2 gap-3">

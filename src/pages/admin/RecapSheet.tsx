@@ -17,7 +17,7 @@ import { defaultReportFilters } from '../../services/reportFilters'
 /** Nominal kolom pendapatan: 20000 -> 20.000 (pemisah ribuan Indonesia). */
 const formatRevenue = (amount: number) => Number(amount || 0).toLocaleString('id-ID')
 
-type LoadState = 'loading' | 'ready' | 'offline'
+type LoadState = 'idle' | 'loading' | 'ready' | 'offline'
 
 export default function RecapSheet() {
   const [rows, setRows] = useState<ReportTrip[]>([])
@@ -27,7 +27,8 @@ export default function RecapSheet() {
   const [draftFilters, setDraftFilters] = useState<ReportFilters>(() => defaultReportFilters())
   const [options, setOptions] = useState<ReportFilterOptions>({ golongan: [], vehicleTypes: [] })
   const [vehicleTypes, setVehicleTypes] = useState<string[]>([])
-  const [state, setState] = useState<LoadState>('loading')
+  const [state, setState] = useState<LoadState>('idle')
+  const [applied, setApplied] = useState(false)
   const [lastSync, setLastSync] = useState('')
   const alive = useRef(true)
 
@@ -59,9 +60,10 @@ export default function RecapSheet() {
 
   useEffect(() => {
     alive.current = true
+    if (!applied) return
     void load()
     return () => { alive.current = false }
-  }, [load])
+  }, [load, applied])
 
   // Dermaga/rute/jenis/golongan sudah disaring server (sama seperti tab
   // Laporan Trip), jadi rekap cukup merangkum baris yang diterima.
@@ -113,14 +115,14 @@ export default function RecapSheet() {
             <span className={`w-1.5 h-1.5 rounded-full ${
               state === 'ready' ? 'bg-emerald-500' : state === 'offline' ? 'bg-amber-500' : 'bg-slate-400 animate-pulse'
             }`} />
-            {state === 'ready' ? 'Connected' : state === 'offline' ? 'Offline' : 'Connecting...'}
+            {!applied ? '' : state === 'ready' ? 'Connected' : state === 'offline' ? 'Offline' : 'Connecting...'}
           </span>
           <button onClick={exportRecap} disabled={groups.length === 0}
             className="border border-emerald-300 text-emerald-700 px-3.5 py-2 rounded-lg font-semibold text-sm flex items-center gap-2 hover:bg-emerald-50 disabled:opacity-50"
             title="Unduh rekap sebagai file Excel">
             <Download size={15} /> .xlsx
           </button>
-          <button onClick={() => void load()} disabled={state === 'loading'}
+          <button onClick={() => void load()} disabled={!applied || state === 'loading'}
             className="border border-slate-300 text-slate-700 px-3.5 py-2 rounded-lg font-semibold text-sm flex items-center gap-2 hover:bg-slate-50 disabled:opacity-50">
             <RefreshCw size={14} className={state === 'loading' ? 'animate-spin' : ''} /> Refresh
           </button>
@@ -140,7 +142,7 @@ export default function RecapSheet() {
             options={options}
             jenisOptions={vehicleTypes}
             onChange={patch => setDraftFilters(prev => ({ ...prev, ...patch }))}
-            onApply={() => setFilters(draftFilters)}
+            onApply={() => { setFilters(draftFilters); setApplied(true) }}
             requireDateRange
             applying={state === 'loading'}
           />
@@ -166,7 +168,9 @@ export default function RecapSheet() {
                 </tr>
               </thead>
 
-              {state !== 'ready' ? (
+              {!applied ? (
+                <tbody />
+              ) : state !== 'ready' ? (
                 <tbody>
                   <tr>
                     <td colSpan={6} className="p-10 text-center text-slate-400">

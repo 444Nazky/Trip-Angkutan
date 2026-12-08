@@ -74,14 +74,24 @@ export async function deleteRegion(req: Request, id: string): Promise<Response> 
     if (!ctx) return json({ error: "Admin access required" }, 403);
     // Wilayah yang masih dipakai tidak dihapus. Tanpa cek ini, `dermagas`
     // akan jadi yatim (region_id NULL) dan petugas kehilangan wilayah.
-    const [dermagas, officers, officerRegions] = await Promise.all([
+    const [dermagas, officers, officerRegions, trips, plates] = await Promise.all([
       db.from("dermagas").select("id", { count: "exact", head: true }).eq("region_id", id),
       db.from("officers").select("id", { count: "exact", head: true }).eq("region_id", id),
       db.from("officer_regions").select("officer_id", { count: "exact", head: true }).eq("region_id", id),
+      db.from("trips").select("id", { count: "exact", head: true }).eq("region_id", id),
+      db.from("vehicle_plates").select("id", { count: "exact", head: true }).eq("origin_region_id", id),
     ]);
-    if (dermagas.error || officers.error || officerRegions.error) throw dermagas.error ?? officers.error ?? officerRegions.error;
+    if (dermagas.error || officers.error || officerRegions.error || trips.error || plates.error) {
+      throw dermagas.error ?? officers.error ?? officerRegions.error ?? trips.error ?? plates.error;
+    }
     if ((dermagas.count ?? 0) > 0) {
       return json({ error: `Wilayah gagal dihapus karena masih punya ${dermagas.count} dermaga` }, 409);
+    }
+    if ((trips.count ?? 0) > 0) {
+      return json({ error: `Wilayah gagal dihapus karena masih dipakai ${trips.count} trip` }, 409);
+    }
+    if ((plates.count ?? 0) > 0) {
+      return json({ error: `Wilayah gagal dihapus karena masih dipakai ${plates.count} nomor polisi` }, 409);
     }
     const officerCount = (officers.count ?? 0) + (officerRegions.count ?? 0);
     if (officerCount > 0) {
@@ -187,16 +197,20 @@ export async function deleteDermaga(req: Request, id: string): Promise<Response>
     if (!ctx) return json({ error: "Admin access required" }, 403);
     // Dermaga yang masih dipakai tidak dihapus. Dulu rute & akses petugas
     // ikut terhapus diam-diam lewat cascade; itu kehilangan data.
-    const [routes, access] = await Promise.all([
+    const [routes, access, trips] = await Promise.all([
       db.from("routes").select("id, name", { count: "exact" }).eq("dermaga_id", id),
       db.from("officer_dermagas").select("officer_id", { count: "exact" }).eq("dermaga_id", id),
+      db.from("trips").select("id", { count: "exact", head: true }).eq("dermaga_id", id),
     ]);
-    if (routes.error || access.error) throw routes.error ?? access.error;
+    if (routes.error || access.error || trips.error) throw routes.error ?? access.error ?? trips.error;
     if ((routes.count ?? 0) > 0) {
       // Sebut jumlahnya supaya operator tahu persis apa yang harus dibersihkan.
       const names = (routes.data ?? []).map((r: any) => r.name).filter(Boolean);
       const detail = names.length > 0 ? `: ${names.join(", ")}` : "";
       return json({ error: `Dermaga gagal dihapus karena masih punya ${routes.count} rute${detail}` }, 409);
+    }
+    if ((trips.count ?? 0) > 0) {
+      return json({ error: `Dermaga gagal dihapus karena masih dipakai ${trips.count} trip` }, 409);
     }
     if ((access.count ?? 0) > 0) {
       return json({ error: `Dermaga gagal dihapus karena masih dipakai ${access.count} petugas` }, 409);
@@ -314,6 +328,14 @@ export async function deleteTariff(req: Request, id: string): Promise<Response> 
   try {
     const ctx = await requireAdmin(req);
     if (!ctx) return json({ error: "Admin access required" }, 403);
+    const { count, error: usageError } = await db
+      .from("vehicles")
+      .select("id", { count: "exact", head: true })
+      .eq("tariff_id", id);
+    if (usageError) throw usageError;
+    if ((count ?? 0) > 0) {
+      return json({ error: `Tarif gagal dihapus karena masih dipakai ${count} kendaraan` }, 409);
+    }
     const { error } = await db.from("tariffs").delete().eq("id", id);
     if (error) throw error;
     invalidateTariffCache();

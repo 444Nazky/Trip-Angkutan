@@ -212,9 +212,8 @@ export async function updateVehicleType(req: Request, id: string): Promise<Respo
 /**
  * Hapus jenis kendaraan dari master.
  *
- * Baris tarif milik jenis ini ikut dihapus (baris itu tidak berguna lagi
- * kalau jenisnya sudah tidak ada). Riwayat trip lama TIDAK disentuh: kolom
- * `vehicles.vehicle_type` berisi teks, jadi history tetap terbaca apa adanya.
+ * Hanya boleh kalau jenis ini tidak dipakai di master tarif atau transaksi
+ * trip. Kalau masih dipakai, baris tarif dan riwayat akan kehilangan jenisnya.
  */
 export async function deleteVehicleType(req: Request, id: string): Promise<Response> {
   try {
@@ -228,27 +227,32 @@ export async function deleteVehicleType(req: Request, id: string): Promise<Respo
     const name = String(current.name ?? "");
     const key = String(current.key ?? vehicleTypeKey(name));
 
-    // Baris tarif dengan ejaan berbeda ("truk kecil") ikut dihitung.
-    const { data: rows } = await db.from("region_tariff_rows").select("id, vehicle_type");
-    const affected = ((rows ?? []) as any[]).filter((r) => vehicleTypeKey(r.vehicle_type) === key);
-    let deletedRows = 0;
-    for (const row of affected) {
-      const { error } = await db.from("region_tariff_rows").delete().eq("id", String(row.id));
-      if (!error) deletedRows++;
-    }
-
-    const { data: masterRows } = await db.from("tariffs").select("id, vehicle_type");
-    const affectedMaster = ((masterRows ?? []) as any[]).filter((r) => vehicleTypeKey(r.vehicle_type) === key);
-    let deletedMaster = 0;
-    for (const row of affectedMaster) {
-      const { error } = await db.from("tariffs").delete().eq("id", String(row.id));
-      if (!error) deletedMaster++;
+    // Jenis yang masih dipakai di master tarif atau transaksi trip tidak
+    // boleh dihapus: riwayat dan tarif akan kehilangan jenisnya.
+    const [vehicleRows, regionRows, masterRows] = await Promise.all([
+      db.from("vehicles").select("id, vehicle_type"),
+      db.from("region_tariff_rows").select("id, vehicle_type"),
+      db.from("tariffs").select("id, vehicle_type"),
+    ]);
+    if (vehicleRows.error) throw vehicleRows.error;
+    if (regionRows.error) throw regionRows.error;
+    if (masterRows.error) throw masterRows.error;
+    const usedVehicles = ((vehicleRows.data ?? []) as any[])
+      .filter((r) => vehicleTypeKey(r.vehicle_type) === key).length;
+    const usedRegion = ((regionRows.data ?? []) as any[])
+      .filter((r) => vehicleTypeKey(r.vehicle_type) === key).length;
+    const usedMaster = ((masterRows.data ?? []) as any[])
+      .filter((r) => vehicleTypeKey(r.vehicle_type) === key).length;
+    if (usedVehicles > 0 || usedRegion > 0 || usedMaster > 0) {
+      return json({
+        error: `Jenis kendaraan gagal dihapus karena masih dipakai ${usedVehicles} trip, ${usedRegion} tarif region, ${usedMaster} tarif master`,
+      }, 409);
     }
 
     const { error } = await db.from("vehicle_types").delete().eq("id", id);
     if (error) throw error;
 
-    return json({ success: true, id, name, deletedRows, deletedMaster });
+    return json({ success: true, id, name, deletedRows: 0, deletedMaster: 0 });
   } catch (error) {
     console.error("Delete vehicle type error:", error);
     return json({ error: `Jenis kendaraan gagal dihapus karena galat server: ${dbDetail(error)}` }, 500);

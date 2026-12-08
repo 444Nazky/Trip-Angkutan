@@ -145,13 +145,13 @@ describe('draft di halaman Riwayat Trip', () => {
     expect(container.textContent).toContain('Kedaluwarsa')
     expect(container.textContent).not.toContain('Lanjutkan')
     expect(container.textContent).toContain('Kirim Trip')
-    expect(container.textContent).toContain('Batal')
+    expect(container.textContent).toContain('Hapus')
   })
 
-  it('tombol Batal membuang draft lewat store', async () => {
+  it('tombol Hapus membuang draft lewat store', async () => {
     const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true)
     await render()
-    await click('Batal')
+    await click('Hapus')
     expect(mocks.cancel).toHaveBeenCalledTimes(1)
     confirm.mockRestore()
   })

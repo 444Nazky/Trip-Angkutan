@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Check, CheckCircle2, Clock, RefreshCw, AlertTriangle } from 'lucide-react'
 import { useApp } from '../store'
 import { classifyTripSync, onSyncQueueChange, type SyncItem } from '../../services/sync'
+import { routeSequenceFor } from '../../services/routeSequence'
 import type { MobileScreen } from '../types'
 
 interface TripCompleteScreenProps {
@@ -18,8 +19,9 @@ interface TripCompleteScreenProps {
  * menerima apa pun, sehingga petugas mengira data sudah masuk.
  */
 export default function TripCompleteScreen({ go }: TripCompleteScreenProps) {
-  const { trips, detailTripId } = useApp()
+  const { trips, detailTripId, officer } = useApp()
   const t = trips.find(x => x.id === detailTripId)
+  const sequence = routeSequenceFor(trips, String(officer.id), officer.name)
 
   const [queue, setQueue] = useState<SyncItem[]>([])
   useEffect(() => onSyncQueueChange((_n, q) => setQueue(q)), [])
@@ -132,6 +134,15 @@ export default function TripCompleteScreen({ go }: TripCompleteScreenProps) {
           </button>
         )}
       </div>
+
+      {sequence.nextCode && sequence.nextFrom && sequence.nextTo && (
+        <div className="w-full rounded-2xl border border-slate-200 bg-white p-4 mb-4">
+          <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-slate-400">Trip Selanjutnya</p>
+          <p className="mt-1.5 text-[20px] font-black leading-tight text-slate-900">
+            {sequence.nextFrom} <span className="text-slate-400">→</span> {sequence.nextTo}
+          </p>
+        </div>
+      )}
 
       <div className="flex gap-3 w-full">
         <button

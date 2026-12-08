@@ -125,12 +125,12 @@ export default function CameraScreen({ go }: CameraScreenProps) {
     : isSelfie
       ? 'Swafoto Petugas'
       : isProof
-        ? 'Foto Ponton Secara Keseluruhan'
+        ? 'Foto Ponton secara keseluruhan'
         : retake
-        ? (retake.kind === 'trip' ? 'Ulangi Foto Ponton' : 'Ulangi Foto Kendaraan')
+        ? (retake.kind === 'trip' ? 'Ulangi Foto Ponton secara keseluruhan' : 'Ulangi Foto Kendaraan')
           : (returnTo === 'trip-summary' || returnTo === 'route-select'
-            ? 'Foto Ponton Secara Keseluruhan'
-            : 'Foto Ponton Secara Keseluruhan')
+            ? 'Foto Ponton secara keseluruhan'
+            : 'Foto Ponton secara keseluruhan')
   const dockLabel = getStoredDermaga()
   const regionOnly = regionDisplayName(
     officer?.region,

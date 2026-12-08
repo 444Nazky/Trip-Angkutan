@@ -618,11 +618,7 @@ export function TariffTab({ serverState, showToast }: TariffTabProps) {
 
   /** Hapus jenis kendaraan dari master (baris tarif ikut terhapus). */
   const handleDeleteType = async (t: VehicleType) => {
-    const used = usageByType.get(normalizeType(t.name)) ?? 0
-    const warn = used > 0
-      ? `\n\n${used} baris tarif untuk jenis ini juga akan dihapus. Riwayat trip lama tidak berubah.`
-      : '\n\nRiwayat trip lama tidak berubah.'
-    if (!confirm(`Hapus jenis kendaraan "${t.name}" dari master?${warn}`)) return
+    if (!confirm(`Hapus jenis kendaraan "${t.name}" dari master?`)) return
     setSaving(true)
     try {
       const res = await deleteVehicleType(t.id)

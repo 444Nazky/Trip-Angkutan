@@ -138,7 +138,7 @@ export default function HomeScreen({ go, onStartTrip }: HomeScreenProps) {
       {sequence.hasTrip && sequence.nextCode && (
         <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 hover:bg-amber-100 transition-colors">
           <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.16em] text-amber-700">
-            <ArrowRight size={13} /> Trip berikutnya
+            <ArrowRight size={13} /> Trip Selanjutnya
           </div>
           <p className="mt-1.5 text-[20px] font-black leading-tight text-slate-900">
             {sequence.nextFrom} <span className="text-slate-400">→</span> {sequence.nextTo}

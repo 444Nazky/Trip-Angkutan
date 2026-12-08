@@ -154,6 +154,30 @@ export async function deletePlate(req: Request, id: string): Promise<Response> {
     const ctx = await requireAdmin(req);
     if (!ctx) return json({ error: "Admin access required" }, 403);
 
+    const { data: found, error: readError } = await db
+      .from("vehicle_plates")
+      .select("id, plate")
+      .eq("id", id)
+      .limit(1);
+    if (readError) throw readError;
+    const current = (found ?? [])[0] as { plate?: string } | undefined;
+    if (!current) return json({ error: "Nomor polisi tidak ditemukan" }, 404);
+
+    const key = normalizePlate(current.plate);
+    const [vehicleRows, scanRows] = await Promise.all([
+      db.from("vehicles").select("id, no_polisi").ilike("no_polisi", plateMatchPattern(key)),
+      db.from("plate_scans").select("id, plate").ilike("plate", plateMatchPattern(key)),
+    ]);
+    if (vehicleRows.error) throw vehicleRows.error;
+    if (scanRows.error) throw scanRows.error;
+    const usedVehicles = ((vehicleRows.data ?? []) as any[])
+      .filter(row => normalizePlate(row.no_polisi) === key).length;
+    const usedScans = ((scanRows.data ?? []) as any[])
+      .filter(row => normalizePlate(row.plate) === key).length;
+    if (usedVehicles > 0 || usedScans > 0) {
+      return json({ error: `Nomor polisi gagal dihapus karena masih dipakai ${usedVehicles + usedScans} transaksi` }, 409);
+    }
+
     const { error } = await db.from("vehicle_plates").delete().eq("id", id);
     if (error) throw error;
     return json({ success: true });

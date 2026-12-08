@@ -467,6 +467,15 @@ export async function deleteOfficer(req: Request, officerId: string): Promise<Re
     const ctx = await requireAdmin(req);
     if (!ctx) return json({ error: "Admin access required" }, 403);
 
+    const { count: tripCount, error: tripError } = await db
+      .from("trips")
+      .select("id", { count: "exact", head: true })
+      .eq("officer_id", officerId);
+    if (tripError) throw tripError;
+    if ((tripCount ?? 0) > 0) {
+      return json({ error: `Petugas gagal dihapus karena masih dipakai ${tripCount} trip` }, 409);
+    }
+
     // Simpan nama petugas ke setiap trip/pembatalan SEBELUM relasinya
     // dilepas. Data trip tidak dihapus - hanya nama petugas yang dibekukan
     // di kolom snapshot supaya laporan lama tetap menampilkan nama yang benar.

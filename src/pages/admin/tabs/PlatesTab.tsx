@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { Search } from 'lucide-react'
+import { Pencil, Search } from 'lucide-react'
 import { fetchPlates, createPlate, updatePlate, deletePlate, type PlateRecord, type PlateStatus } from '../../../services/plates'
 import { fetchRegions, type Region } from '../../../services/regions'
 import { formatPlateNumber, sanitizePlateInput, validatePlate } from '../../../utils/plateFormatter'
@@ -166,7 +166,9 @@ export function PlatesTab({ plates, onPlatesChange, showToast }: PlatesTabProps)
                 </td>
                 <td className="p-4 text-right">
                   <button onClick={() => { setEditPlateId(p.id); setPlateForm({ plate: formatPlateNumber(p.plate), owner: p.owner || '', originRegionId: p.origin_region_id || '', status: p.status }) }}
-                    className="text-blue-600 font-bold text-sm mr-4">Edit</button>
+                    title={`Edit ${p.plate}`}
+                    aria-label={`Edit ${p.plate}`}
+                    className="text-blue-600 mr-4 inline-flex items-center"><Pencil size={14} /></button>
                   <button onClick={() => void handleDel(p.id)} className="text-red-500 font-bold text-sm">Hapus</button>
                 </td>
               </tr>

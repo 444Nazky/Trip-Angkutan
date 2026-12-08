@@ -294,9 +294,8 @@ export function ReportsTab({ showToast, revealed, onToggleReveal, baseUrl = '', 
 
   const [reportFilters, setReportFilters] = useState<ReportFilters>(() => defaultReportFilters())
   const [pendingFilters, setPendingFilters] = useState<ReportFilters>(() => defaultReportFilters())
-  // Dashboard default langsung memuat 15 hari terakhir; filter lain tetap
-  // eksplisit lewat Terapkan.
-  const [hasApplied, setHasApplied] = useState(true)
+  // Data hanya dimuat setelah filter diterapkan.
+  const [hasApplied, setHasApplied] = useState(false)
 
   const dateIsOpen = (date: string) =>
     dateOpenOverrides[date] ?? (expandMode !== 'collapse')
@@ -417,11 +416,9 @@ export function ReportsTab({ showToast, revealed, onToggleReveal, baseUrl = '', 
     return () => window.clearInterval(timer)
   }, [hasApplied, loadReports, loadCancellations])
 
-  // Muat opsi filter + laporan default 15 hari sekali. Filter lain tetap
-  // menunggu tombol Terapkan; data lama hanya muncul setelah filter diterapkan.
+  // Muat opsi filter saja. Data trip TIDAK diambil sampai Terapkan ditekan.
   useEffect(() => {
     if (reportState !== 'idle') return
-    void loadReports(reportFilters)
     fetchReportFilters().then(opts => {
       if (opts) setFilterOptions({
         golongan: opts.golongan ?? [],
@@ -443,7 +440,7 @@ export function ReportsTab({ showToast, revealed, onToggleReveal, baseUrl = '', 
         if (names.length > 0) setVehicleTypeNames(names)
       })
       .catch(() => null)
-  }, [reportState, loadReports, reportFilters])
+  }, [reportState])
 
   // Jenis kendaraan: ambil dari master vehicle_types (semua pilihan sah),
   // bukan dari trip yang sudah terkirim. Fallback ke opsi server bila master
@@ -479,7 +476,7 @@ export function ReportsTab({ showToast, revealed, onToggleReveal, baseUrl = '', 
     ...(trip.proof_photo ? [{
       id: `proof-${trip.id}`,
       url: trip.proof_photo,
-      caption: `${trip.no_trip} - Foto ponton secara keseluruhan`,
+      caption: `${trip.no_trip} - Foto Ponton secara keseluruhan`,
     }] : []),
     ...(trip.foto_kosong_path ? [{
       id: `trip-${trip.id}`,
@@ -560,11 +557,12 @@ export function ReportsTab({ showToast, revealed, onToggleReveal, baseUrl = '', 
     const defaults = defaultReportFilters()
     setPendingFilters(defaults)
     setReportFilters(defaults)
-    setHasApplied(true)
+    setHasApplied(false)
     setExpandMode('collapse')
     setDateOpenOverrides({})
     setGolOpenOverrides({})
-    void loadReports(defaults)
+    setReportTrips([])
+    setReportState('idle')
   }
 
   return (
@@ -650,7 +648,7 @@ export function ReportsTab({ showToast, revealed, onToggleReveal, baseUrl = '', 
             </p>
           </div>
         </div>
-      ) : (
+      ) : !hasApplied ? null : (
         <div className="grid grid-cols-2 xl:grid-cols-4 gap-4">
           <StatCardSkeleton />
           <StatCardSkeleton />
@@ -721,7 +719,7 @@ export function ReportsTab({ showToast, revealed, onToggleReveal, baseUrl = '', 
                       ...(t.proof_photo ? [{
                         id: `proof-${t.id}`,
                         url: t.proof_photo,
-                        caption: `${t.no_trip} - Foto ponton secara keseluruhan`,
+                        caption: `${t.no_trip} - Foto Ponton secara keseluruhan`,
                       }] : []),
                       ...t.vehicles.filter(v => v.foto_path).map(v => ({
                         id: `vehicle-${v.id}`,
@@ -754,7 +752,7 @@ export function ReportsTab({ showToast, revealed, onToggleReveal, baseUrl = '', 
             </tr>
           </thead>
           <tbody>
-            {reportState === 'idle' || reportState === 'loading' ? (
+            {!hasApplied ? null : reportState === 'idle' || reportState === 'loading' ? (
               <ReportTableSkeleton rows={6} />
             ) : reportState === 'offline' ? (
               <tr>
@@ -919,7 +917,7 @@ export function ReportsTab({ showToast, revealed, onToggleReveal, baseUrl = '', 
                               ...(trip.proof_photo ? [{
                                 id: `proof-${trip.id}`,
                                 url: trip.proof_photo,
-                                caption: `${trip.no_trip} - Foto ponton secara keseluruhan`,
+                                caption: `${trip.no_trip} - Foto Ponton secara keseluruhan`,
                               }] : []),
                               ...(trip.foto_kosong_path ? [{
                                 id: `trip-${trip.id}`,

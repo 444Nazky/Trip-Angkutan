@@ -1522,14 +1522,15 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const deleteTripVehicle = useCallback((id: string, vehicleIndex: number) => {
-    setTrips(prev => prev.map(t => {
-      if (String(t.id) !== String(id)) return t
-      return {
-        ...t,
-        vehicles: (t.vehicles ?? []).filter((_, i) => i !== vehicleIndex),
-        updatedAt: Date.now(),
-      }
-    }))
+    const current = tripsRef.current.find(t => String(t.id) === String(id))
+    if (!current?.vehicles?.[vehicleIndex]) return
+    const updated: Trip = {
+      ...current,
+      vehicles: current.vehicles.filter((_, i) => i !== vehicleIndex),
+      updatedAt: Date.now(),
+    }
+    setTrips(prev => prev.map(t => (String(t.id) === String(id) ? updated : t)))
+    if (!current.synced) void retrySyncItem(updated)
   }, [])
 
   const refreshOfficers = useCallback(async (force = false) => {

@@ -308,6 +308,15 @@ export async function deleteRoute(req: Request, id: string): Promise<Response> {
     const existing = (existingRows as any[] | null)?.[0];
     if (!existing) return json({ error: "Rute tidak ditemukan" }, 404);
 
+    const { count: tripCount, error: tripError } = await db
+      .from("trips")
+      .select("id", { count: "exact", head: true })
+      .eq("route_id", id);
+    if (tripError) throw tripError;
+    if ((tripCount ?? 0) > 0) {
+      return json({ error: `Rute gagal dihapus karena masih dipakai ${tripCount} trip` }, 409);
+    }
+
     const { error } = await db.from("routes").delete().eq("id", id);
     if (error) throw error;
 

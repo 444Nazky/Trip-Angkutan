@@ -2,7 +2,6 @@ import { useEffect, useState, useCallback } from 'react'
 import { ChevronLeft, MapPin, Package, Ban, Pencil, Plus, Trash2, User, X, ShieldCheck, Camera } from 'lucide-react'
 import { activeRoutes } from '../data'
 import { useApp } from '../store'
-import CancelTripDialog from '../../components/CancelTripDialog'
 import MobileModal from '../../components/MobileModal'
 import TripAuthDialog from '../../components/TripAuthDialog'
 import type { MobileScreen } from '../types'
@@ -29,13 +28,12 @@ interface TripSummaryScreenProps {
 
 export default function TripSummaryScreen({ go }: TripSummaryScreenProps) {
   const {
-    draft, startTrip, patchDraft, editDraftVehicle, draftLocked, draftTtlMinutes, cancelDraft,
-    finishEmptyTrip, finishMuatanTrip, removeDraftVehicle,
+    draft, startTrip, patchDraft, editDraftVehicle, draftLocked, draftTtlMinutes,
+    finishEmptyTrip, finishMuatanTrip, removeDraftVehicle, resetDraft, deleteTrip,
   } = useApp()
 
   const hasSelfie = !!draft.selfieUrl
   const hasProof = !!draft.proofUrl
-  const [cancelOpen, setCancelOpen] = useState(false)
   const [authOpen, setAuthOpen] = useState(false)
 
   const [confirmDialog, setConfirmDialog] = useState<ConfirmDialog>({
@@ -144,6 +142,19 @@ export default function TripSummaryScreen({ go }: TripSummaryScreenProps) {
             <p className="text-[10px] font-medium uppercase tracking-[0.18em] text-slate-400">Trip</p>
             <h2 className="text-base font-semibold text-slate-900">Ringkasan</h2>
           </div>
+          <button
+            onClick={() => {
+              if (!window.confirm('Hapus trip ini?')) return
+              if (draft.editingTripId) deleteTrip(String(draft.editingTripId))
+              resetDraft()
+              go('home')
+            }}
+            title="Hapus trip"
+            aria-label="Hapus trip"
+            className="ml-auto flex h-9 w-9 items-center justify-center rounded-full border border-red-200 text-red-500 hover:bg-red-50"
+          >
+            <Trash2 size={16} />
+          </button>
         </header>
 
         <main className="space-y-4 p-4">
@@ -282,7 +293,7 @@ export default function TripSummaryScreen({ go }: TripSummaryScreenProps) {
                 </div>
                 <div>
                   <p className="text-sm font-semibold text-slate-800">
-                    Foto Ponton Secara Keseluruhan
+                    Foto Ponton secara keseluruhan
                   </p>
                   <p className="text-[10px] text-slate-500">
                     {hasProof ? 'Tersimpan' : 'Wajib diambil'}
@@ -301,7 +312,7 @@ export default function TripSummaryScreen({ go }: TripSummaryScreenProps) {
             {hasProof && draft.proofUrl && (
               <img
                 src={draft.proofUrl}
-                alt="Foto ponton secara keseluruhan"
+                alt="Foto Ponton secara keseluruhan"
                 className="mt-3 h-32 w-full rounded-xl object-cover ring-1 ring-slate-200"
               />
             )}
@@ -312,7 +323,7 @@ export default function TripSummaryScreen({ go }: TripSummaryScreenProps) {
               {!hasSelfie
                 ? 'Swafoto petugas belum diambil.'
                 : !hasProof
-                  ? 'Foto ponton secara keseluruhan belum diambil.'
+                  ? 'Foto Ponton secara keseluruhan belum diambil.'
                   : `${missingVehiclePhoto} unit kendaraan belum memiliki foto.`}
             </p>
           )}
@@ -321,7 +332,7 @@ export default function TripSummaryScreen({ go }: TripSummaryScreenProps) {
             <div className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 px-3 py-2.5 text-[11px] text-red-700">
               <Ban size={14} className="mt-0.5 shrink-0" />
               <span>
-                Draft terkunci ({draftTtlMinutes} menit). Kirim trip atau batalkan.
+                Draft terkunci ({draftTtlMinutes} menit). Kirim trip atau hapus.
               </span>
             </div>
           )}
@@ -342,19 +353,6 @@ export default function TripSummaryScreen({ go }: TripSummaryScreenProps) {
         open={authOpen}
         onClose={() => setAuthOpen(false)}
         onVerified={() => { setAuthOpen(false); void doSubmit() }}
-      />
-
-      <CancelTripDialog
-        open={cancelOpen}
-        title="Batalkan Trip"
-        summary={`${hasRoute ? `${routeFrom} → ${routeTo}` : 'Rute tidak tersedia'} · ${vehicles.length} kendaraan`}
-        onClose={() => setCancelOpen(false)}
-        onConfirm={(reason) => {
-          if (cancelDraft(reason)) {
-            setCancelOpen(false)
-            go('home')
-          }
-        }}
       />
 
       <MobileModal

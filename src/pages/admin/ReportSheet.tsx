@@ -113,7 +113,7 @@ const ThumbnailCell = ({ foto_path, no_trip, label }: { foto_path: string | null
   )
 }
 
-type LoadState = 'loading' | 'ready' | 'offline'
+type LoadState = 'idle' | 'loading' | 'ready' | 'offline'
 
 
 
@@ -197,7 +197,8 @@ export default function ReportSheet() {
   const [options, setOptions] = useState<ReportFilterOptions>({ golongan: [], vehicleTypes: [] })
 
   const [geoRules, setGeoRules] = useState<GeofenceRule[]>([])
-  const [state, setState] = useState<LoadState>('loading')
+  const [state, setState] = useState<LoadState>('idle')
+  const [applied, setApplied] = useState(false)
   const [lastSync, setLastSync] = useState('')
   const alive = useRef(true)
   const tableScrollRef = useRef<HTMLDivElement | null>(null)
@@ -248,6 +249,7 @@ export default function ReportSheet() {
 
   useEffect(() => {
     alive.current = true
+    if (!applied) return
     void load(filters)
     const id = setInterval(() => {
       // Jangan refresh saat tab tidak terlihat: query laporan itu berat (hingga
@@ -265,7 +267,7 @@ export default function ReportSheet() {
       clearInterval(id)
       document.removeEventListener('visibilitychange', onVisible)
     }
-  }, [filters, load])
+  }, [filters, load, applied])
 
 
   // Seluruh unit kendaraan dijadikan baris datar (itemized row), lalu dikelompokkan per tanggal.
@@ -324,11 +326,12 @@ export default function ReportSheet() {
         list.sort((a, b) => b.trip.created_at.localeCompare(a.trip.created_at)
           || a.vehicle.no_polisi.localeCompare(b.vehicle.no_polisi))
         const parsed = new Date(`${key}T00:00:00`)
+        const [year, month, day] = key.split('-')
         return {
           key,
-          label: Number.isNaN(parsed.getTime())
+          label: Number.isNaN(parsed.getTime()) || !year || !month || !day
             ? key
-            : parsed.toLocaleDateString('id-ID', { weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' }),
+            : `${day}/${month}/${year}`,
           rows: list,
           tripCount: tripsByDate.get(key)?.size ?? 0,
           vehicleCount: list.length,
@@ -428,9 +431,9 @@ export default function ReportSheet() {
             <span className={`w-1.5 h-1.5 rounded-full ${
               state === 'ready' ? 'bg-emerald-500' : state === 'offline' ? 'bg-amber-500' : 'bg-slate-400 animate-pulse'
             }`} />
-            {state === 'ready' ? 'Connected' : state === 'offline' ? 'Offline' : 'Connecting...'}
+            {!applied ? '' : state === 'ready' ? 'Connected' : state === 'offline' ? 'Offline' : 'Connecting...'}
           </span>
-          <button onClick={() => void load(filters)} disabled={state === 'loading'}
+          <button onClick={() => void load(filters)} disabled={!applied || state === 'loading'}
             className="border border-slate-200 text-slate-700 px-3 py-2 rounded-lg font-semibold text-sm flex items-center gap-2 hover:bg-slate-50 disabled:opacity-50">
             <RefreshCw size={14} className={state === 'loading' ? 'animate-spin' : ''} /> Refresh
           </button>
@@ -458,7 +461,7 @@ export default function ReportSheet() {
             value={draftFilters}
             options={options}
             onChange={patch => setDraftFilters(prev => ({ ...prev, ...patch }))}
-            onApply={() => setFilters(draftFilters)}
+            onApply={() => { setFilters(draftFilters); setApplied(true) }}
             requireDateRange
             applying={state === 'loading'}
           />
@@ -484,7 +487,9 @@ export default function ReportSheet() {
                   ))}
                 </tr>
               </thead>
-              {state === 'offline' || (state === 'loading' && rows.length === 0) || dateGroups.length === 0 ? (
+              {!applied ? (
+                <tbody />
+              ) : state === 'offline' || (state === 'loading' && rows.length === 0) || dateGroups.length === 0 ? (
                 <tbody>
                   {state === 'offline' ? (
                     <tr><td colSpan={COLUMNS.length} className="p-10 text-center text-slate-400">Tidak tersambung ke server</td></tr>

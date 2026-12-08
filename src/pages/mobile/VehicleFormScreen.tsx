@@ -110,9 +110,7 @@ export default function VehicleFormScreen({ go }: VehicleFormScreenProps) {
   }, [offlinePlates])
   const internalPlates = useMemo(() => internalPlatesFrom(offlinePlates), [offlinePlates])
   const plateOptions = useMemo(() => {
-    // Hanya plat yang benar-benar ada di master dashboard/admin. Tidak ada
-    // nomor plat contoh: data palsu membuat petugas memilih plat yang tidak
-    // terdaftar di database.
+    // Hanya plat yang benar-benar ada di master dashboard/admin.
     const base = category === 'Lokal'
       ? [...platesByStatus.internal, ...platesByStatus.lokal]
       : category === 'Internal'
@@ -515,11 +513,6 @@ export default function VehicleFormScreen({ go }: VehicleFormScreenProps) {
                 : masterState === 'empty'
                   ? 'Data plat internal belum tersedia. Sambungkan server lalu sinkronkan.'
                   : `${internalPlates.length} plat internal terdaftar di dashboard.`}
-            </p>
-          )}
-          {category === 'Lokal' && (
-            <p className="mt-1 text-[10px] text-slate-400">
-              Cari no pol internal yang terdaftar, atau pilih dummy LKL.
             </p>
           )}
           {(plateError || internalPlateError) && (

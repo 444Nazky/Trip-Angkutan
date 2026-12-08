@@ -388,15 +388,11 @@ export default function RouteSelectScreen({ go, selectedDockId }: RouteSelectScr
   const isLastUsed = (code: string): boolean =>
     !!lastUsed && normalizeRouteCode(code) === lastUsed
 
-  // Ada rute lain yang sah? Kalau ya, rute yang baru dipakai dikunci agar
-  // petugas mengambil arah kebalikannya. Kalau geofence hanya menyediakan satu
-  // rute, jangan mengunci satu-satunya pilihan (petugas tidak boleh deadlock).
-  const hasAlternativeRoute = list.some(route =>
-    !isLastUsed(route.code) && routeAllowed(route.code, allowedRoutes),
-  )
+  // Rute yang baru dipakai selalu dikunci: trip berikutnya harus arah
+  // kebalikannya, bukan rute yang sama dua kali berturut-turut.
   const isRouteLocked = (code: string): boolean => {
     if (!routeAllowed(code, allowedRoutes)) return true
-    return hasAlternativeRoute && isLastUsed(code)
+    return isLastUsed(code)
   }
 
   const validSelected = draft.routeCode && !isRouteLocked(draft.routeCode)

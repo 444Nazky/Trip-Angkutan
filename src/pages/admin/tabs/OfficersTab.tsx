@@ -333,7 +333,7 @@ export function OfficersTab({ officers, onSaveOfficers, showToast }: OfficersTab
   }
 
   const handleDelOff = async (localIdx: number) => {
-    if (!confirm('Hapus petugas ini? Data trip yang sudah dikirim tetap tersimpan.')) return
+    if (!confirm('Hapus petugas ini?')) return
     const officer = localOfficers[localIdx]
     const be = findBackendOfficer(officer)
     if (!be) {
