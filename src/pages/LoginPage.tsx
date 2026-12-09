@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { Eye, EyeOff, Settings } from 'lucide-react'
+import { Eye, EyeOff, Settings, User } from 'lucide-react'
 import { api } from '../services/api'
 import {
   loginOffline,
@@ -11,9 +11,10 @@ import { initializeSync } from '../services/sync'
 import { getStoredOfficers, syncOfficersToLocal } from '../services/officers'
 import { prefetchAllCriticalData } from '../services/prefetch'
 import ServerSettingsModal from '../components/ServerSettingsModal'
+import appPkg from '../../package.json'
 
-
-
+// Logo dari aset yang disalin build ke www/assets (lihat angular.json).
+const karyamasLogo = './assets/karyamas_clean.png'
 
 interface LoginPageProps {
   onLogin: () => void
@@ -31,9 +32,6 @@ function settleWithin(p: Promise<unknown>, ms: number): Promise<void> {
     void p.then(done, done)
   })
 }
-
-
-
 
 export async function tryOfflineLogin(u: string, p: string): Promise<boolean> {
   if (!u || !p) return false
@@ -73,9 +71,6 @@ export async function tryOfflineLogin(u: string, p: string): Promise<boolean> {
   return false
 }
 
-
-
-
 export default function LoginPage({ onLogin }: LoginPageProps) {
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
@@ -84,6 +79,24 @@ export default function LoginPage({ onLogin }: LoginPageProps) {
   const [isOnline, setIsOnline] = useState(navigator.onLine)
   const [showPw, setShowPw] = useState(false)
   const [showServer, setShowServer] = useState(false)
+
+  // Versi aplikasi WAJIB dari sistem, bukan hardcode: di HP dibaca dari
+  // metadata native (@capacitor/app), di web jatuh kembali ke `version`
+  // package.json (sumber yang sama dengan sync-version/build release).
+  const [appVersion, setAppVersion] = useState<string>(appPkg.version ?? '')
+  useEffect(() => {
+    let alive = true
+    void (async () => {
+      try {
+        const { App } = await import('@capacitor/app')
+        const info = await App.getInfo()
+        if (alive && info?.version) setAppVersion(info.version)
+      } catch {
+        /* web/admin: tetap pakai version package.json */
+      }
+    })()
+    return () => { alive = false }
+  }, [])
 
   useEffect(() => {
     const on  = () => setIsOnline(true)
@@ -171,63 +184,102 @@ export default function LoginPage({ onLogin }: LoginPageProps) {
     }
   }
 
+  // Tombol HOME: kembali ke halaman utama bila sesi petugas masih tersimpan
+  // di perangkat (tanpa login ulang). Tanpa sesi, tampilkan petunjuk masuk.
+  const goHome = () => {
+    try {
+      const raw = localStorage.getItem('trip.auth.officer.v1') || localStorage.getItem('trip.officer')
+      if (raw) {
+        const sess = JSON.parse(raw) as { id?: unknown; name?: unknown; username?: unknown }
+        if (sess && (sess.id || sess.name || sess.username)) {
+          window.dispatchEvent(new Event(SESSION_READY_EVENT))
+          onLogin()
+          return
+        }
+      }
+    } catch { /* abaikan, tampilkan petunjuk di bawah */ }
+    setError('Belum ada sesi tersimpan. Silakan masuk dulu.')
+  }
+
   const onKey = (e: React.KeyboardEvent) => {
     if (e.key === 'Enter') void handleLogin()
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50">
+    <div className="min-h-screen flex flex-col bg-white overflow-hidden">
 
-      {/* ── Minimalist Header ── */}
-      <div className="px-6 pt-16 pb-8">
-        <div className="flex items-center gap-4">
-          <img src="./assets/karyamas_clean.png" alt="Logo" className="w-14 h-14 object-contain" />
-          <div className="flex-1">
-            <h1 className="text-lg font-semibold text-slate-800">G-TRIP</h1>
-            <p className="text-xs text-slate-400">Karyamas Plantation</p>
-          </div>
-          <button
-            type="button"
-            onClick={() => setShowServer(true)}
-            aria-label="Pilih Endpoint"
-            className="flex h-10 w-10 items-center justify-center rounded-xl text-slate-400 hover:text-slate-600 hover:bg-white transition-colors"
-          >
-            <Settings size={20} />
-          </button>
+      {/* ── Header dekorasi: lingkaran navy + aksen kuning ── */}
+      <div className="relative shrink-0" style={{ height: 248 }}>
+        {/* Lingkaran biru navy menempel ke sisi kiri & atas layar */}
+        <div
+          className="absolute rounded-full"
+          style={{ width: 302, height: 302, left: -84, top: -92, backgroundColor: '#123166' }}
+        />
+        {/* Aksen kuning kanan, menimpa tepi lingkaran navy */}
+        <div
+          className="absolute rounded-full"
+          style={{ width: 132, height: 132, left: 196, top: 30, backgroundColor: '#FBC02D' }}
+        />
+        {/* Aksen kuning bawah, menimpa tepi bawah lingkaran navy */}
+        <div
+          className="absolute rounded-full"
+          style={{ width: 102, height: 102, left: -16, top: 178, backgroundColor: '#FBC02D' }}
+        />
+        {/* Teks sapaan di dalam area navy, rata kiri */}
+        <div className="absolute" style={{ left: 30, top: 56 }}>
+          <p style={{ color: '#FFFFFF', fontSize: 17, fontWeight: 400 }}>Welcome Back,</p>
+          <p className="font-bold" style={{ color: '#FFFFFF', fontSize: 32, lineHeight: 1.15 }}>Log In!</p>
         </div>
+        {/* Pengaturan endpoint server */}
+        <button
+          type="button"
+          onClick={() => setShowServer(true)}
+          aria-label="Pilih Endpoint"
+          className="absolute flex h-10 w-10 items-center justify-center rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors"
+          style={{ right: 14, top: 14 }}
+        >
+          <Settings size={20} />
+        </button>
+      </div>
+
+      {/* ── Logo perusahaan, tengah ── */}
+      <div className="flex justify-center shrink-0" style={{ marginTop: 20 }}>
+        <img
+          src={karyamasLogo}
+          alt="Karyamas Plantation"
+          style={{ width: 160, objectFit: 'contain' }}
+        />
       </div>
 
       {/* ── Status & Form ── */}
-      <div className="flex-1 px-6">
-        {/* Online Status */}
-        <div className="flex items-center gap-2 mb-6">
+      <div className="flex-1 px-6" style={{ marginTop: 26 }}>
+        <div className="flex items-center gap-2 mb-5">
           <div className={`w-2 h-2 rounded-full ${isOnline ? 'bg-emerald-400' : 'bg-amber-400'}`} />
           <span className="text-xs text-slate-400">{isOnline ? 'Online' : 'Offline Mode'}</span>
         </div>
 
-        {/* Welcome Text */}
-        <div className="mb-8">
-          <h2 className="text-2xl font-semibold text-slate-800">Masuk</h2>
-          <p className="text-sm text-slate-400 mt-1">Masukkan ID Petugas dan PIN</p>
-        </div>
-
-        {/* Form */}
-        <div className="space-y-4">
-          {/* Username */}
-          <div>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+          {/* ID / Username */}
+          <div className="relative">
             <input
               type="text"
               value={username}
               onChange={e => { setError(null); setUsername(e.target.value) }}
               onKeyDown={onKey}
-              placeholder="ID Petugas"
+              placeholder="Enter Username"
               autoCapitalize="none"
               autoCorrect="off"
-              className="w-full px-4 py-3.5 bg-white border border-slate-200 rounded-xl text-sm text-slate-800 placeholder:text-slate-300 focus:outline-none focus:border-[#1B3D6D] focus:ring-0 transition-colors"
+              className="w-full bg-white text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none transition-colors"
+              style={{ height: 52, borderRadius: 12, border: '1px solid #9E9E9E', paddingLeft: 16, paddingRight: 46 }}
+            />
+            <User
+              size={20}
+              className="absolute top-1/2 -translate-y-1/2 pointer-events-none"
+              style={{ right: 16, color: '#555555' }}
             />
           </div>
 
-          {/* Password */}
+          {/* Password / PIN */}
           <div className="relative">
             <input
               type={showPw ? 'text' : 'password'}
@@ -237,15 +289,18 @@ export default function LoginPage({ onLogin }: LoginPageProps) {
               value={password}
               onChange={e => { setError(null); setPassword(e.target.value.replace(/\D/g, '')) }}
               onKeyDown={onKey}
-              placeholder="PIN"
-              className="w-full px-4 py-3.5 bg-white border border-slate-200 rounded-xl text-sm text-slate-800 placeholder:text-slate-300 focus:outline-none focus:border-[#1B3D6D] focus:ring-0 transition-colors"
+              placeholder="Enter Password"
+              className="w-full bg-white text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none transition-colors"
+              style={{ height: 52, borderRadius: 12, border: '1px solid #9E9E9E', paddingLeft: 16, paddingRight: 46 }}
             />
             <button
               type="button"
               onClick={() => setShowPw(v => !v)}
-              className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 transition-colors"
+              aria-label={showPw ? 'Sembunyikan password' : 'Tampilkan password'}
+              className="absolute top-1/2 -translate-y-1/2 transition-colors"
+              style={{ right: 12, color: '#555555' }}
             >
-              {showPw ? <EyeOff size={18} /> : <Eye size={18} />}
+              {showPw ? <EyeOff size={20} /> : <Eye size={20} />}
             </button>
           </div>
 
@@ -256,21 +311,32 @@ export default function LoginPage({ onLogin }: LoginPageProps) {
             </div>
           )}
 
-          {/* Submit */}
-          <button
-            onClick={() => void handleLogin()}
-            disabled={loading}
-            className="w-full py-3.5 rounded-xl font-medium text-sm text-white bg-[#1B3D6D] hover:bg-[#0f2847] disabled:opacity-50 transition-colors mt-2"
-          >
-            {loading ? 'Memproses…' : 'Masuk'}
-          </button>
+          {/* Tombol aksi berdampingan */}
+          <div className="flex" style={{ gap: 15, marginTop: 4 }}>
+            <button
+              onClick={() => void handleLogin()}
+              disabled={loading}
+              className="flex-1 font-bold text-sm transition-colors disabled:opacity-50"
+              style={{ height: 52, borderRadius: 9999, backgroundColor: '#122649', color: '#FFFFFF' }}
+            >
+              {loading ? 'Memproses…' : 'LOG IN'}
+            </button>
+            <button
+              type="button"
+              onClick={goHome}
+              className="flex-1 font-bold text-sm transition-colors"
+              style={{ height: 52, borderRadius: 9999, backgroundColor: '#FBC02D', color: '#111111' }}
+            >
+              HOME
+            </button>
+          </div>
+
+          {/* Versi aplikasi dinamis, rata kiri */}
+          <p className="text-left" style={{ color: '#555555', fontSize: 14 }}>
+            G-TRIP Mobile - v{appVersion || '…'}
+          </p>
         </div>
       </div>
-
-      {/* ── Footer ── */}
-      <p className="text-center text-[11px] text-slate-300 pb-8">
-
-      </p>
 
       {showServer && <ServerSettingsModal onClose={() => setShowServer(false)} />}
     </div>
