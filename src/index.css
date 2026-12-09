@@ -1102,3 +1102,227 @@ html[data-mobile-theme="dark"] .recap-totalbar-label { color: #60a5fa; }
 html[data-mobile-theme="dark"] .recap-totalbar-loaded { color: #34d399; }
 html[data-mobile-theme="dark"] .recap-totalbar-empty { color: #fbbf24; }
 html[data-mobile-theme="dark"] .recap-totalbar-total { color: #f8fafc; }
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   REKAP PER GOLONGAN — kartu grup + Total bar (APPEND, menimpa aturan lama).
+   Grid kolom 44/18/20/18 (lebar via <col> inline + grid Tailwind inline di
+   TSX); garis vertikal Excel sejajar: light #CBD5E1, dark #2B3E55.
+   Zebra: light #FFFFFF/#F8FAFC (teks gelap), dark #162234/#19273C (#E2E8F0).
+   Header grup + subtotal + total bar: light bg #0C4A6E border #165B82,
+   dark bg #1B3B64/subtotal #1E3A5F border #2D4E78.
+   Semua dark hanya via html[data-mobile-theme="dark"], tanpa `dark:` Tailwind.
+   Cakupan .recap-group/.recap-totalbar saja supaya tabel Per Trip (agen lain)
+   tidak tersentuh. Kelas lama (.recap-wrap/.recap-foot-*/.recap-type) tetap
+   dipertahankan di TSX sebagai alias sehingga aturan lama tetap cocok.
+   ═════════════════════════════════════════════════════════════════════════ */
+.recap-group .recap-table thead th.recap-head-main,
+.recap-group .recap-table thead th.recap-head-num {
+  border-color: #165B82;
+  color: #FFFFFF;
+}
+.recap-group .recap-table thead tr.recap-head-row {
+  background-color: #0C4A6E;
+}
+.recap-group .recap-group-head {
+  background-color: #0C4A6E;
+  border-bottom: 1px solid #165B82;
+  color: #FFFFFF;
+}
+.recap-group .recap-table tbody.recap-body > tr.recap-row {
+  background-color: #FFFFFF;
+}
+.recap-group .recap-table tbody.recap-body > tr.recap-row:nth-child(even) {
+  background-color: #F8FAFC;
+}
+.recap-group .recap-table tbody td {
+  border-color: #CBD5E1;
+}
+.recap-group .recap-label {
+  color: #334155;
+}
+.recap-group .recap-num,
+.recap-group .recap-num-strong {
+  font-variant-numeric: tabular-nums;
+}
+.recap-group .recap-table tfoot tr.recap-sub-row {
+  background-color: #0C4A6E;
+}
+.recap-group .recap-table tfoot tr.recap-sub-row td {
+  border-color: #165B82;
+  font-size: 14px;
+}
+.recap-group .recap-sub-label {
+  color: #FFFFFF;
+  font-size: 14px;
+  font-weight: 800;
+}
+.recap-group .recap-sub-loaded {
+  color: #4ADE80;
+  font-size: 14px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.recap-group .recap-sub-empty {
+  color: #FBBF24;
+  font-size: 14px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.recap-group .recap-sub-all {
+  color: #FFFFFF;
+  font-size: 14px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.recap-totalbar {
+  background-color: #0C4A6E;
+  border: 1px solid #165B82;
+  border-radius: 12px;
+}
+.recap-totalbar-label {
+  color: #FFFFFF;
+  font-size: 15px;
+  font-weight: 800;
+}
+.recap-totalbar-loaded {
+  color: #4ADE80;
+  font-size: 18px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.recap-totalbar-empty {
+  color: #FBBF24;
+  font-size: 18px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.recap-totalbar-all {
+  color: #FFFFFF;
+  font-size: 18px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+html[data-mobile-theme="dark"] .recap-group .recap-table thead tr.recap-head-row {
+  background-color: #1B3B64;
+}
+html[data-mobile-theme="dark"] .recap-group .recap-table thead th.recap-head-main,
+html[data-mobile-theme="dark"] .recap-group .recap-table thead th.recap-head-num {
+  border-color: #2D4E78;
+  color: #E0F2FE;
+}
+html[data-mobile-theme="dark"] .recap-group .recap-group-head {
+  background-color: #1B3B64;
+  border-bottom-color: #2D4E78;
+  color: #E0F2FE;
+}
+html[data-mobile-theme="dark"] .recap-group .recap-table tbody.recap-body > tr.recap-row {
+  background-color: #162234;
+}
+html[data-mobile-theme="dark"] .recap-group .recap-table tbody.recap-body > tr.recap-row:nth-child(even) {
+  background-color: #19273C;
+}
+html[data-mobile-theme="dark"] .recap-group .recap-table tbody td {
+  border-color: #2B3E55;
+}
+html[data-mobile-theme="dark"] .recap-group .recap-label,
+html[data-mobile-theme="dark"] .recap-group .recap-num,
+html[data-mobile-theme="dark"] .recap-group .recap-num-strong {
+  color: #E2E8F0;
+}
+html[data-mobile-theme="dark"] .recap-group .recap-table tfoot tr.recap-sub-row {
+  background-color: #1E3A5F;
+}
+html[data-mobile-theme="dark"] .recap-group .recap-table tfoot tr.recap-sub-row td {
+  border-color: #2D4E78;
+}
+html[data-mobile-theme="dark"] .recap-group .recap-sub-label {
+  color: #E0F2FE;
+}
+html[data-mobile-theme="dark"] .recap-group .recap-sub-loaded {
+  color: #34D399;
+}
+html[data-mobile-theme="dark"] .recap-group .recap-sub-empty {
+  color: #FBBF24;
+}
+html[data-mobile-theme="dark"] .recap-group .recap-sub-all {
+  color: #F8FAFC;
+}
+html[data-mobile-theme="dark"] .recap-totalbar {
+  background-color: #1B3B64;
+  border-color: #2D4E78;
+}
+html[data-mobile-theme="dark"] .recap-totalbar-label {
+  color: #FFFFFF;
+}
+html[data-mobile-theme="dark"] .recap-totalbar-loaded {
+  color: #34D399;
+}
+html[data-mobile-theme="dark"] .recap-totalbar-empty {
+  color: #FBBF24;
+}
+html[data-mobile-theme="dark"] .recap-totalbar-all {
+  color: #F8FAFC;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   REKAP PER TRIP — grid Excel + zebra + baris Total (APPEND, jangan ubah
+   aturan di atas). Light default; dark hanya via
+   html[data-mobile-theme="dark"] (tanpa variant `dark:` Tailwind).
+   ═════════════════════════════════════════════════════════════════════════ */
+/* Grid Excel: tiap sel thead/tbody/tfoot tabel Per Trip. */
+.recap-trip th.recap-head-main,
+.recap-trip th.recap-head-num,
+.recap-trip .recap-body > tr > td,
+.recap-trip .recap-total-row > td {
+  border: 1px solid #CBD5E1;
+}
+/* Zebra halus baris data. */
+.recap-trip .recap-body > tr:nth-child(odd) {
+  background-color: #FFFFFF;
+}
+.recap-trip .recap-body > tr:nth-child(even) {
+  background-color: #F8FAFC;
+}
+.recap-trip .recap-body > tr > td.recap-label {
+  color: #0F172A;
+}
+/* Baris Total menonjol (size/weight/padding inline di TSX; warna di sini). */
+.recap-trip .recap-total-row {
+  background-color: #0C4A6E;
+}
+.recap-trip .recap-total-row > td {
+  border: 1px solid #165B82;
+}
+.recap-trip td.recap-total-label { color: #FFFFFF; }
+.recap-trip td.recap-total-loaded { color: #4ADE80; }
+.recap-trip td.recap-total-empty { color: #FBBF24; }
+.recap-trip td.recap-total-all { color: #FFFFFF; }
+
+html[data-mobile-theme="dark"] .recap-trip th.recap-head-main,
+html[data-mobile-theme="dark"] .recap-trip th.recap-head-num,
+html[data-mobile-theme="dark"] .recap-trip .recap-body > tr > td {
+  border-color: #2B3E55;
+}
+html[data-mobile-theme="dark"] .recap-trip .recap-body > tr:nth-child(odd) {
+  background-color: #162234;
+}
+html[data-mobile-theme="dark"] .recap-trip .recap-body > tr:nth-child(even) {
+  background-color: #19273C;
+}
+html[data-mobile-theme="dark"] .recap-trip .recap-body > tr > td.recap-label,
+html[data-mobile-theme="dark"] .recap-trip .recap-body > tr > td.recap-num,
+html[data-mobile-theme="dark"] .recap-trip .recap-body > tr > td.recap-num-strong {
+  color: #E2E8F0;
+}
+html[data-mobile-theme="dark"] .recap-trip .recap-total-row {
+  background-color: #1B3B64;
+}
+html[data-mobile-theme="dark"] .recap-trip .recap-total-row > td {
+  border-color: #2D4E78;
+  border-top: 2px solid #38BDF8;
+}
+html[data-mobile-theme="dark"] .recap-trip td.recap-total-label { color: #FFFFFF; }
+html[data-mobile-theme="dark"] .recap-trip td.recap-total-loaded { color: #34D399; }
+html[data-mobile-theme="dark"] .recap-trip td.recap-total-empty { color: #FBBF24; }
+html[data-mobile-theme="dark"] .recap-trip td.recap-total-all { color: #F8FAFC; }

@@ -321,22 +321,22 @@ export default function RecapScreen({ go, onBack, embedded = false }: RecapScree
 
             {tab === 'trip' ? (
             <div className="recap-wrap mt-3">
-              <table className="recap-table" style={{ width: '100%', tableLayout: 'fixed', borderCollapse: 'collapse' }}>
+              <table className="recap-table recap-trip" style={{ width: '100%', tableLayout: 'fixed', borderCollapse: 'collapse' }}>
                 <colgroup>
-                  <col style={{ width: '48%' }} />
-                  <col style={{ width: '17%' }} />
-                  <col style={{ width: '17%' }} />
+                  <col style={{ width: '44%' }} />
+                  <col style={{ width: '18%' }} />
+                  <col style={{ width: '20%' }} />
                   <col style={{ width: '18%' }} />
                 </colgroup>
                 <thead>
                   <tr className="recap-head-row">
-                    <th style={{ padding: '10px 8px', textAlign: 'left', fontSize: 11, fontWeight: 700, lineHeight: 1.25 }}>Trip &amp; Rute</th>
-                    <th style={{ padding: '10px 4px', textAlign: 'center', fontSize: 11, fontWeight: 700, lineHeight: 1.25 }}>Ada Muatan</th>
-                    <th style={{ padding: '10px 4px', textAlign: 'center', fontSize: 11, fontWeight: 700, lineHeight: 1.25 }}>Tanpa Muatan</th>
-                    <th style={{ padding: '10px 4px', textAlign: 'center', fontSize: 11, fontWeight: 700, lineHeight: 1.25 }}>Total</th>
+                    <th className="recap-head-main" style={{ padding: '10px 8px', textAlign: 'left', fontSize: 11, fontWeight: 700, lineHeight: 1.25 }}>Trip &amp; Rute</th>
+                    <th className="recap-head-num" style={{ padding: '10px 4px', textAlign: 'center', fontSize: 11, fontWeight: 700, lineHeight: 1.25 }}>Ada Muatan</th>
+                    <th className="recap-head-num" style={{ padding: '10px 4px', textAlign: 'center', fontSize: 11, fontWeight: 700, lineHeight: 1.25 }}>Tanpa Muatan</th>
+                    <th className="recap-head-num" style={{ padding: '10px 4px', textAlign: 'center', fontSize: 11, fontWeight: 700, lineHeight: 1.25 }}>Total</th>
                   </tr>
                 </thead>
-                <tbody>
+                <tbody className="recap-body">
                   {recap.tripRows.length === 0 ? (
                     <tr>
                       <td colSpan={4} className="recap-empty-msg" style={{ padding: '24px 8px', textAlign: 'center', fontSize: 11 }}>
@@ -344,8 +344,8 @@ export default function RecapScreen({ go, onBack, embedded = false }: RecapScree
                       </td>
                     </tr>
                   ) : recap.tripRows.map(row => (
-                    <tr key={row.trip.id}>
-                      <td style={{ padding: '10px 8px', verticalAlign: 'middle' }}>
+                    <tr key={row.trip.id} className="recap-row">
+                      <td className="recap-label" style={{ padding: '10px 8px', verticalAlign: 'middle' }}>
                         <div style={{ display: 'flex', alignItems: 'baseline', gap: 6, minWidth: 0 }}>
                           <span className="recap-route" style={{ minWidth: 0, overflowWrap: 'break-word', fontSize: 12, fontWeight: 700, lineHeight: 1.3 }}>{row.trip.route}</span>
                           <span className="recap-clock" style={{ flexShrink: 0, fontSize: 11, fontWeight: 500 }}>
@@ -364,18 +364,18 @@ export default function RecapScreen({ go, onBack, embedded = false }: RecapScree
                           <Copy size={11} className={copiedCode === row.trip.id ? 'recap-badge-copy is-copied' : 'recap-badge-copy'} style={{ flexShrink: 0 }} />
                         </button>
                       </td>
-                      <td className="recap-num" style={{ padding: '10px 4px', textAlign: 'center', verticalAlign: 'middle', fontSize: 14, fontWeight: 600 }}>{row.loaded}</td>
-                      <td className="recap-num" style={{ padding: '10px 4px', textAlign: 'center', verticalAlign: 'middle', fontSize: 14, fontWeight: 600 }}>{row.empty}</td>
-                      <td className="recap-num-strong" style={{ padding: '10px 4px', textAlign: 'center', verticalAlign: 'middle', fontSize: 14, fontWeight: 700 }}>{row.total}</td>
+                      <td className="recap-num text-center align-middle tabular-nums" style={{ padding: '10px 4px', textAlign: 'center', verticalAlign: 'middle', fontSize: 14, fontWeight: 600 }}>{row.loaded}</td>
+                      <td className="recap-num text-center align-middle tabular-nums" style={{ padding: '10px 4px', textAlign: 'center', verticalAlign: 'middle', fontSize: 14, fontWeight: 600 }}>{row.empty}</td>
+                      <td className="recap-num-strong text-center align-middle tabular-nums" style={{ padding: '10px 4px', textAlign: 'center', verticalAlign: 'middle', fontSize: 14, fontWeight: 700 }}>{row.total}</td>
                     </tr>
                   ))}
                 </tbody>
                 <tfoot>
-                  <tr>
-                    <td className="recap-foot-label" style={{ padding: '10px 8px', textAlign: 'left', fontSize: 13, fontWeight: 700 }}>Total</td>
-                    <td className="recap-foot-loaded" style={{ padding: '10px 4px', textAlign: 'center', fontSize: 19, fontWeight: 800 }}>{recap.totalLoaded}</td>
-                    <td className="recap-foot-empty" style={{ padding: '10px 4px', textAlign: 'center', fontSize: 19, fontWeight: 800 }}>{recap.totalEmpty}</td>
-                    <td className="recap-foot-total" style={{ padding: '10px 4px', textAlign: 'center', fontSize: 19, fontWeight: 800 }}>{recap.totalUnits}</td>
+                  <tr className="recap-total-row">
+                    <td className="recap-total-label recap-foot-label" style={{ padding: '14px 8px', textAlign: 'left', fontSize: 15, fontWeight: 800 }}>Total</td>
+                    <td className="recap-total-loaded recap-foot-loaded text-center align-middle tabular-nums" style={{ padding: '14px 4px', textAlign: 'center', verticalAlign: 'middle', fontSize: 18, fontWeight: 800 }}>{recap.totalLoaded}</td>
+                    <td className="recap-total-empty recap-foot-empty text-center align-middle tabular-nums" style={{ padding: '14px 4px', textAlign: 'center', verticalAlign: 'middle', fontSize: 18, fontWeight: 800 }}>{recap.totalEmpty}</td>
+                    <td className="recap-total-all recap-foot-total text-center align-middle tabular-nums" style={{ padding: '14px 4px', textAlign: 'center', verticalAlign: 'middle', fontSize: 18, fontWeight: 800 }}>{recap.totalUnits}</td>
                   </tr>
                 </tfoot>
               </table>
@@ -383,21 +383,27 @@ export default function RecapScreen({ go, onBack, embedded = false }: RecapScree
             ) : (
             <div className="mt-3 space-y-3">
             {recap.golongan.map(group => (
-              <div key={group.name} className="recap-wrap">
+              <div key={group.name} className="recap-group recap-wrap">
                 <div className="recap-group-head flex items-center gap-2 px-3 py-2">
                   <GolonganIcon name={group.name} />
                   <span className="text-[14px] font-black">{group.name}</span>
                 </div>
                 <table className="recap-table" style={{ width: '100%', tableLayout: 'fixed', borderCollapse: 'collapse', fontSize: 11 }}>
+                  <colgroup>
+                    <col style={{ width: '44%' }} />
+                    <col style={{ width: '18%' }} />
+                    <col style={{ width: '20%' }} />
+                    <col style={{ width: '18%' }} />
+                  </colgroup>
                   <thead>
                     <tr className="recap-head-row">
-                      <th style={{ width: '40%', padding: '8px 6px', textAlign: 'left', fontWeight: 700 }}>Jenis Kendaraan</th>
-                      <th style={{ width: '20%', padding: '8px 6px', textAlign: 'center', fontWeight: 700 }}>Ada Muatan</th>
-                      <th style={{ width: '20%', padding: '8px 6px', textAlign: 'center', fontWeight: 700 }}>Tanpa Muatan</th>
-                      <th style={{ width: '20%', padding: '8px 6px', textAlign: 'center', fontWeight: 700 }}>Subtotal</th>
+                      <th className="recap-head-main" style={{ padding: '8px 6px', textAlign: 'left', fontWeight: 700 }}>Jenis Kendaraan</th>
+                      <th className="recap-head-num" style={{ padding: '8px 6px', textAlign: 'center', fontWeight: 700 }}>Ada Muatan</th>
+                      <th className="recap-head-num" style={{ padding: '8px 6px', textAlign: 'center', fontWeight: 700 }}>Tanpa Muatan</th>
+                      <th className="recap-head-num" style={{ padding: '8px 6px', textAlign: 'center', fontWeight: 700 }}>Subtotal</th>
                     </tr>
                   </thead>
-                  <tbody>
+                  <tbody className="recap-body">
                     {group.rows.length === 0 ? (
                       <tr>
                         <td colSpan={4} className="recap-empty-msg" style={{ padding: '12px', textAlign: 'center', fontSize: 10 }}>
@@ -405,8 +411,8 @@ export default function RecapScreen({ go, onBack, embedded = false }: RecapScree
                         </td>
                       </tr>
                     ) : group.rows.map(row => (
-                      <tr key={row.type}>
-                        <td className="recap-type" style={{ padding: '8px 6px', overflowWrap: 'break-word' }}>{row.type}</td>
+                      <tr key={row.type} className="recap-row">
+                        <td className="recap-label recap-type" style={{ padding: '8px 6px', overflowWrap: 'break-word' }}>{row.type}</td>
                         <td className="recap-num" style={{ padding: '8px 6px', textAlign: 'center', verticalAlign: 'middle', fontSize: 14, fontWeight: 600 }}>{row.loaded}</td>
                         <td className="recap-num" style={{ padding: '8px 6px', textAlign: 'center', verticalAlign: 'middle', fontSize: 14, fontWeight: 600 }}>{row.empty}</td>
                         <td className="recap-num-strong" style={{ padding: '8px 6px', textAlign: 'center', verticalAlign: 'middle', fontSize: 14, fontWeight: 700 }}>{row.subtotal}</td>
@@ -414,22 +420,22 @@ export default function RecapScreen({ go, onBack, embedded = false }: RecapScree
                     ))}
                   </tbody>
                   <tfoot>
-                    <tr>
-                      <td className="recap-foot-label" style={{ padding: '8px 6px', fontSize: 10, fontWeight: 800 }}>Subtotal {group.name}</td>
-                      <td className="recap-foot-loaded" style={{ padding: '8px 6px', textAlign: 'center', fontSize: 19, fontWeight: 800 }}>{group.loaded}</td>
-                      <td className="recap-foot-empty" style={{ padding: '8px 6px', textAlign: 'center', fontSize: 19, fontWeight: 800 }}>{group.empty}</td>
-                      <td className="recap-foot-total" style={{ padding: '8px 6px', textAlign: 'center', fontSize: 19, fontWeight: 800 }}>{group.subtotal}</td>
+                    <tr className="recap-sub-row">
+                      <td className="recap-sub-label recap-foot-label" style={{ padding: '8px 6px', fontSize: 14, fontWeight: 800 }}>Subtotal {group.name}</td>
+                      <td className="recap-sub-loaded recap-foot-loaded" style={{ padding: '8px 6px', textAlign: 'center', fontSize: 14, fontWeight: 800 }}>{group.loaded}</td>
+                      <td className="recap-sub-empty recap-foot-empty" style={{ padding: '8px 6px', textAlign: 'center', fontSize: 14, fontWeight: 800 }}>{group.empty}</td>
+                      <td className="recap-sub-all recap-foot-total" style={{ padding: '8px 6px', textAlign: 'center', fontSize: 14, fontWeight: 800 }}>{group.subtotal}</td>
                     </tr>
                   </tfoot>
                 </table>
               </div>
             ))}
 
-            <div className="recap-totalbar grid grid-cols-[40%_20%_20%_20%] items-center px-1.5 py-3 shadow-sm">
+            <div className="recap-totalbar grid grid-cols-[44%_18%_20%_18%] items-center px-1.5 py-3 shadow-sm">
               <span className="recap-totalbar-label px-1.5 text-left text-[15px] font-black">Total</span>
-              <span className="recap-totalbar-loaded px-1.5 text-center text-[20px] font-black tabular-nums">{recap.totalLoaded}</span>
-              <span className="recap-totalbar-empty px-1.5 text-center text-[20px] font-black tabular-nums">{recap.totalEmpty}</span>
-              <span className="recap-totalbar-total px-1.5 text-center text-[20px] font-black tabular-nums">{recap.totalUnits}</span>
+              <span className="recap-totalbar-loaded px-1.5 text-center text-[18px] font-black tabular-nums">{recap.totalLoaded}</span>
+              <span className="recap-totalbar-empty px-1.5 text-center text-[18px] font-black tabular-nums">{recap.totalEmpty}</span>
+              <span className="recap-totalbar-all recap-totalbar-total px-1.5 text-center text-[18px] font-black tabular-nums">{recap.totalUnits}</span>
             </div>
             </div>
             )}
