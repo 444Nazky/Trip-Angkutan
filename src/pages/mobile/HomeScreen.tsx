@@ -24,7 +24,7 @@ interface HomeScreenProps {
 
 
 export default function HomeScreen({ go, onStartTrip }: HomeScreenProps) {
-  const { officer, trips, draft, draftInfo, draftLocked, draftCounted, resetDraft } = useApp()
+  const { officer, trips, draft, draftInfo, draftLocked, draftCounted, resetDraft, isGuest, logout } = useApp()
   const [lockToastOpen, setLockToastOpen] = useState(false)
 
   const myTrips = trips.filter(t =>
@@ -113,6 +113,15 @@ export default function HomeScreen({ go, onStartTrip }: HomeScreenProps) {
                   Mulai Trip <ArrowRight size={16} />
                 </button>
               )}
+            </div>
+          ) : isGuest ? (
+            <div className="space-y-2">
+              <button
+                onClick={() => logout()}
+                className="btn-dark-primary bg-white text-blue-700 font-bold py-3.5 rounded-2xl text-[14px] hover:bg-blue-50 active:scale-95 transition-all w-full flex items-center justify-center gap-2 shadow-lg"
+              >
+                Login <ArrowRight size={16} />
+              </button>
             </div>
           ) : (
             <div className="rounded-2xl bg-white/15 border border-white/25 px-4 py-3.5 text-center">
