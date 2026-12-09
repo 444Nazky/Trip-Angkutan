@@ -1,12 +1,10 @@
 import { useEffect, useMemo, useState } from 'react'
-import { AlertTriangle, ArrowLeft, CheckCircle2, ChevronRight, CloudOff, Loader2, RefreshCw } from 'lucide-react'
+import { AlertTriangle, ArrowLeft, CheckCircle2, ChevronRight, CloudOff } from 'lucide-react'
 import { useApp } from '../store'
 import type { MobileScreen } from '../types'
 import {
   classifyTripSync,
   onSyncQueueChange,
-  retrySyncItem,
-  syncNow,
   type SyncItem,
 } from '../../services/sync'
 
@@ -22,11 +20,8 @@ interface SyncTripsScreenProps {
  * antrean, membaca alasan gagal, dan mengirim ulang secara manual.
  */
 export default function SyncTripsScreen({ go, onBack }: SyncTripsScreenProps) {
-  const { trips, officer, setDetailTripId, requireAuth } = useApp()
+  const { trips, officer, setDetailTripId } = useApp()
   const [queue, setQueue] = useState<SyncItem[]>([])
-  const [busy, setBusy] = useState(false)
-  const [message, setMessage] = useState('')
-  const [failed, setFailed] = useState(false)
 
   useEffect(() => onSyncQueueChange((_n, q) => setQueue(q)), [])
 
@@ -50,39 +45,6 @@ export default function SyncTripsScreen({ go, onBack }: SyncTripsScreenProps) {
     })
   }, [trips, queue])
 
-  const runSync = async () => {
-    if (busy) return
-    if (!requireAuth('mengirim trip')) return
-    setBusy(true)
-    setMessage('')
-    setFailed(false)
-    try {
-      for (const row of rows) {
-        if (row.status.state === 'local') await retrySyncItem(row.trip)
-      }
-      if (rows.some(r => r.status.state === 'local')) {
-        await new Promise(resolve => setTimeout(resolve, 400))
-      }
-      const result = await syncNow()
-      if (result.reachable === false) {
-        setFailed(true)
-        setMessage('Server tidak terjangkau. Sambungkan ke jaringan kantor.')
-      } else if (result.busy) {
-        setMessage('Sinkron sedang berjalan. Tunggu sebentar.')
-      } else if (result.failed > 0) {
-        setFailed(true)
-        setMessage(`${result.failed} trip masih gagal. Periksa pesan di bawah.`)
-      } else {
-        setMessage('Semua trip berhasil disinkronkan.')
-      }
-    } catch {
-      setFailed(true)
-      setMessage('Sinkron gagal. Periksa koneksi lalu coba lagi.')
-    } finally {
-      setBusy(false)
-    }
-  }
-
   const openDetail = (id: string) => {
     setDetailTripId(id)
     go('history-detail')
@@ -104,24 +66,11 @@ export default function SyncTripsScreen({ go, onBack }: SyncTripsScreenProps) {
             <p className="mt-0.5 text-[11px] text-slate-500">{rows.length} trip menunggu sinkron.</p>
           </div>
         </div>
-        <button
-          onClick={() => void runSync()}
-          disabled={busy || rows.length === 0}
-          className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-blue-600 px-3 py-2.5 text-[11px] font-bold text-white disabled:opacity-40"
-        >
-          {busy ? <Loader2 size={13} className="animate-spin" /> : <RefreshCw size={13} />}
-          {busy ? 'Menyinkronkan…' : 'Sinkron Semua'}
-        </button>
       </div>
 
-      {message && (
-        <div className={`flex items-start gap-2 rounded-xl border px-3 py-2.5 text-[11px] ${
-          failed ? 'border-red-200 bg-red-50 text-red-700' : 'border-emerald-200 bg-emerald-50 text-emerald-700'
-        }`}>
-          {failed ? <AlertTriangle size={14} className="mt-0.5 shrink-0" /> : <CheckCircle2 size={14} className="mt-0.5 shrink-0" />}
-          <span>{message}</span>
-        </div>
-      )}
+      <div className="flex items-start gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-[11px] text-slate-500">
+        <span>Pengiriman digabung ke tombol Sinkronisasi di halaman Server.</span>
+      </div>
 
       {rows.length === 0 ? (
         <div className="rounded-2xl border border-slate-100 bg-white px-6 py-10 text-center shadow-sm">

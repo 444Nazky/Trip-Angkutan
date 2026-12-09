@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Check, CheckCircle2, Clock, RefreshCw, AlertTriangle } from 'lucide-react'
+import { Check, CheckCircle2, Clock, AlertTriangle } from 'lucide-react'
 import { useApp } from '../store'
 import { classifyTripSync, onSyncQueueChange, type SyncItem } from '../../services/sync'
 import type { MobileScreen } from '../types'
@@ -122,15 +122,6 @@ export default function TripCompleteScreen({ go }: TripCompleteScreenProps) {
             {t.date} · {t.time} · {status.detail}
           </p>
         </div>
-        {(failed || pending || syncStatus.state === 'local') && (
-          <button
-            onClick={() => go('sync-trips')}
-            className="shrink-0 flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-slate-700 text-[10px] font-bold"
-            title="Buka halaman Sinkron Semua"
-          >
-            <RefreshCw size={11} /> Sinkron Semua
-          </button>
-        )}
       </div>
 
       <div className="flex gap-3 w-full">

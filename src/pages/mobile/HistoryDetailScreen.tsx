@@ -265,15 +265,9 @@ export default function HistoryDetailScreen({ go, onBack }: HistoryDetailScreenP
           <div className="min-w-0 flex-1">
             <p className="text-[12px] font-bold text-amber-800">Trip belum tersinkron ke server</p>
             <p className="text-[10px] leading-relaxed text-amber-700">
-              Gunakan Sinkron Semua di halaman antrean agar data masuk dashboard admin.
+              Sinkronkan lewat halaman Server agar data masuk dashboard admin.
             </p>
           </div>
-          <button
-            onClick={() => go('sync-trips')}
-            className="inline-flex shrink-0 items-center gap-1 rounded-xl bg-amber-600 px-3 py-2 text-[11px] font-bold text-white"
-          >
-            Sinkron Semua
-          </button>
         </div>
       )}
 
