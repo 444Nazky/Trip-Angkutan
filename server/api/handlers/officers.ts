@@ -59,7 +59,10 @@ export async function getOfficers(req: Request): Promise<Response> {
 
     const { data: officers, error } = await db
       .from("officers")
-      .select("id, name, username, region_id, is_active, regions!officers_region_id_fkey(id, name, code)")
+      // Kolom `pin` WAJIB ikut: shapeOfficer memetakkannya ke `pin_hash`
+      // yang dipakai login offline. Tanpa ini pin_hash selalu null dan
+      // sinkronisasi (termasuk mode tamu) justru MENGHAPUS hash PIN tersimpan.
+      .select("id, name, username, region_id, is_active, pin, regions!officers_region_id_fkey(id, name, code)")
       .order("name", { ascending: true });
     if (error) throw error;
 
