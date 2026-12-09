@@ -183,7 +183,7 @@ export default function LoginPage({ onLogin }: LoginPageProps) {
         <div className="flex items-center gap-4">
           <img src="./assets/karyamas_clean.png" alt="Logo" className="w-14 h-14 object-contain" />
           <div className="flex-1">
-            <h1 className="text-lg font-semibold text-slate-800">Trip Angkutan</h1>
+            <h1 className="text-lg font-semibold text-slate-800">G-TRIP</h1>
             <p className="text-xs text-slate-400">Karyamas Plantation</p>
           </div>
           <button

@@ -88,7 +88,7 @@ describe('sinkronisasi dari Admin Dashboard (mobile)', () => {
     expect(container.textContent).toContain('Sinkronisasi Selesai')
     expect(container.textContent).toContain('Data Sudah Terbaru')
     expect(container.textContent).toContain(
-      'Belum ada perubahan baru. Seluruh data rute, dermaga, dan konfigurasi sudah sinkron dengan Admin Dashboard.',
+      'Semua data sudah sinkron.',
     )
     expect(container.textContent).toContain('Terakhir dicek')
 

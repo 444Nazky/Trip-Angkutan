@@ -2,7 +2,7 @@ import { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
   appId: 'com.plantation.tripangkut',
-  appName: 'Trip Angkutan',
+  appName: 'G-TRIP',
   webDir: 'www',
   android: {
     // Aplikasi native (WebView) memuat halaman dari origin LOKAL

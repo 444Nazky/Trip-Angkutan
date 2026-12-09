@@ -186,8 +186,7 @@ function SyncResultCard({ state }: { state: SyncState }) {
           </div>
           <p className="mt-3 text-sm font-bold text-slate-900">Data Sudah Terbaru</p>
           <p className="mt-1 max-w-[280px] text-[12px] leading-relaxed text-slate-500">
-            Belum ada perubahan baru. Seluruh data rute, dermaga, dan konfigurasi sudah sinkron
-            dengan Admin Dashboard.
+            Semua data sudah sinkron.
           </p>
           <p className="mt-2 text-[11px] text-slate-400">Terakhir dicek {state.finishedAt}</p>
         </div>

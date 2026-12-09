@@ -231,11 +231,11 @@ export async function pullOfflineMaster(opts?: { force?: boolean }): Promise<{
     : []
   const plates: OfflinePlate[] = Array.isArray(data.plates)
     ? data.plates
-        .filter((p): p is OfflinePlate => !!p && typeof p === 'object')
+        .filter((p): p is OfflinePlate => !!p && typeof p === 'object' && isPlateStatus(p.status))
         .map(p => ({
           key: normalizePlateKey(p.key || p.plate),
           plate: String(p.plate ?? '').toUpperCase(),
-          status: isPlateStatus(p.status) ? p.status : 'internal',
+          status: p.status,
           originRegionId: p.originRegionId ? String(p.originRegionId) : null,
           originRegionCode: p.originRegionCode ? String(p.originRegionCode) : null,
         }))

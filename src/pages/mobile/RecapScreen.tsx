@@ -7,7 +7,6 @@ import {
   Copy,
   Globe2,
   Home,
-  Info,
   MapPin,
   Package,
   Ship,
@@ -349,16 +348,6 @@ export default function RecapScreen({ go, onBack, embedded = false }: RecapScree
                   </tr>
                 </tfoot>
               </table>
-            </div>
-
-            <div className="mt-3 flex items-start gap-2 rounded-xl border border-[#C9D8E4] bg-[#EAF2F8] px-3 py-2.5">
-              <Info size={15} className="mt-0.5 shrink-0 text-[#0B4F7A]" />
-              <div>
-                <p className="text-[11px] font-bold text-[#0B3B5C]">Informasi</p>
-                <p className="mt-0.5 text-[10px] leading-snug text-[#486581]">
-                  Data rekap diambil berdasarkan periode yang dipilih
-                </p>
-              </div>
             </div>
           </div>
         ) : (

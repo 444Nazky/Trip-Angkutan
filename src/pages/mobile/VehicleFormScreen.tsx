@@ -513,30 +513,8 @@ export default function VehicleFormScreen({ go, onBack }: VehicleFormScreenProps
               <Search size={17} />
             </button>
           </div>
-          {isInternalCategory && !plateError && !internalPlateError && (
-            <p className="mt-1 text-[10px] text-slate-400">
-              {masterState === 'loading'
-                ? 'Memuat data plat internal...'
-                : masterState === 'empty'
-                  ? 'Data plat internal belum tersedia. Sambungkan server lalu sinkronkan.'
-                  : `${internalPlates.length} plat internal terdaftar di dashboard.`}
-            </p>
-          )}
           {(plateError || internalPlateError) && (
             <p className="text-xs text-red-500 mt-1">{plateError || internalPlateError}</p>
-          )}
-          {check?.found && (
-            <div className="mt-2 flex items-center gap-1.5 text-xs text-slate-500">
-              <span className={`font-medium ${
-                check.status === 'internal' ? 'text-slate-700'
-                : check.status === 'lokal' ? 'text-blue-600'
-                : 'text-amber-600'
-              }`}>{check.status}</span>
-              <span>(terdaftar di database)</span>
-              {check.offline && (
-                <span className="text-amber-600">(perkiraan offline — data master lokal)</span>
-              )}
-            </div>
           )}
         </div>
       </div>
@@ -637,7 +615,6 @@ export default function VehicleFormScreen({ go, onBack }: VehicleFormScreenProps
             <h3 id="plate-picker-title" className="text-[15px] font-bold text-slate-900">Cari Nomor Polisi</h3>
             <p className="mt-0.5 text-[11px] text-slate-500">
               Kategori: {category || '-'}
-              {isInternalCategory ? ` · ${internalPlates.length} plat internal tersinkron` : ''}
             </p>
           </div>
           <button
@@ -679,7 +656,6 @@ export default function VehicleFormScreen({ go, onBack }: VehicleFormScreenProps
                 className="flex w-full items-center justify-between gap-3 px-3 py-2.5 text-left hover:bg-slate-50"
               >
                 <span className="font-mono text-[13px] font-bold tracking-wide text-slate-800">{value}</span>
-                <span className="text-[10px] font-semibold text-emerald-600">terdaftar</span>
               </button>
             ))
           )}
