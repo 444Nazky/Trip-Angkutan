@@ -29,8 +29,8 @@ android {
         targetSdkVersion rootProject.ext.targetSdkVersion
         // Rilis 1.3.5 - deskripsi kondisi ponton dikembalikan, istilah sinkron
         // konsisten, lokasi aktif lebih cepat, dan APK bebas cache lama.
-        versionCode 79
-        versionName "1.3.40"
+        versionCode 80
+        versionName "1.3.41"
         project.archivesBaseName = "G-TRIP"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {

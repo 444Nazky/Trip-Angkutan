@@ -140,6 +140,7 @@ export default function RecapScreen({ go, onBack, embedded = false }: RecapScree
   const initialStart = new Date()
   initialStart.setDate(initialStart.getDate() - 4)
   const [tab, setTab] = useState<RecapTab>('trip')
+  const [showDetail, setShowDetail] = useState(false)
   const [customStart, setCustomStart] = useState(() => dateInputValue(initialStart))
   const [customEnd, setCustomEnd] = useState(() => dateInputValue(initialEnd))
   const [copiedCode, setCopiedCode] = useState<string | null>(null)
@@ -256,23 +257,7 @@ export default function RecapScreen({ go, onBack, embedded = false }: RecapScree
           </div>
         </div>
 
-        <div className="mt-3 grid grid-cols-2 rounded-full bg-[#DCE8F2] p-1">
-          {([['trip', 'Per Trip'], ['golongan', 'Per Golongan']] as const).map(([key, label]) => (
-            <button
-              key={key}
-              type="button"
-              onClick={() => setTab(key)}
-              aria-pressed={tab === key}
-              className={`rounded-full py-2 text-[12px] font-bold transition-colors ${
-                tab === key ? 'bg-[#0B4F7A] text-white shadow-sm' : 'text-[#0B4F7A]'
-              }`}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-
-        {tab === 'trip' ? (
+        {!showDetail ? (
           <div className="mt-3">
             <div className="grid grid-cols-3 gap-2">
               <div className="rounded-2xl bg-[#D6EAF8] px-2 py-3 text-center">
@@ -292,33 +277,78 @@ export default function RecapScreen({ go, onBack, embedded = false }: RecapScree
               </div>
             </div>
 
-            <div className="mt-3 rounded-full border border-[#D6E2EC] bg-white px-4 py-2 text-center text-[14px] font-black text-slate-800 shadow-sm">
-              Total Trip: {recap.totalTrip}
+            <div className="mt-2 text-right">
+              <button
+                type="button"
+                onClick={() => setShowDetail(true)}
+                className="text-[12px] font-bold text-[#0B4F7A]"
+              >
+                Lihat Detail
+              </button>
             </div>
 
-            <div className="mt-3 overflow-hidden rounded-xl border border-[#CBD5E1] bg-white">
-              <table className="w-full table-fixed border-collapse text-[10px]">
+            <div className="mt-2 rounded-full border border-[#D6E2EC] bg-white px-4 py-2 text-center text-[14px] font-black text-slate-800 shadow-sm">
+              Total Trip: {recap.totalTrip}
+            </div>
+          </div>
+        ) : (
+          <div className="mt-3">
+            <div className="text-right">
+              <button
+                type="button"
+                onClick={() => setShowDetail(false)}
+                className="text-[12px] font-bold text-[#0B4F7A]"
+              >
+                Sembunyikan Detail
+              </button>
+            </div>
+
+            <div className="mt-2 grid grid-cols-2 rounded-full bg-[#DCE8F2] p-1">
+              {([['trip', 'Per Trip'], ['golongan', 'Per Golongan']] as const).map(([key, label]) => (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => setTab(key)}
+                  aria-pressed={tab === key}
+                  className={`rounded-full py-2 text-[12px] font-bold transition-colors ${
+                    tab === key ? 'bg-[#0B4F7A] text-white shadow-sm' : 'text-[#0B4F7A]'
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+
+            {tab === 'trip' ? (
+            <div className="mt-3 overflow-hidden" style={{ borderRadius: 12, border: '1px solid #1E293B', backgroundColor: '#0E2539' }}>
+              <table style={{ width: '100%', tableLayout: 'fixed', borderCollapse: 'collapse' }}>
+                <colgroup>
+                  <col style={{ width: '48%' }} />
+                  <col style={{ width: '17%' }} />
+                  <col style={{ width: '17%' }} />
+                  <col style={{ width: '18%' }} />
+                </colgroup>
                 <thead>
-                  <tr className="bg-[#0F4C75] text-white">
-                    <th className="w-[47%] border border-white/20 px-2 py-2 text-left text-[10px] font-bold leading-tight">Trip &amp; Rute</th>
-                    <th className="w-[18%] border border-white/20 px-1 py-2 text-center text-[10px] font-bold leading-tight">Ada<br />Muatan</th>
-                    <th className="w-[18%] border border-white/20 px-1 py-2 text-center text-[10px] font-bold leading-tight">Tanpa<br />Muatan</th>
-                    <th className="w-[17%] border border-white/20 px-1 py-2 text-center text-[10px] font-bold leading-tight">Total</th>
+                  <tr style={{ backgroundColor: '#143A59' }}>
+                    <th style={{ border: '1px solid #1E293B', padding: '10px 8px', textAlign: 'left', fontSize: 11, fontWeight: 700, color: '#FFFFFF', lineHeight: 1.25 }}>Trip &amp; Rute</th>
+                    <th style={{ border: '1px solid #1E293B', padding: '10px 4px', textAlign: 'center', fontSize: 11, fontWeight: 700, color: '#FFFFFF', lineHeight: 1.25 }}>Ada Muatan</th>
+                    <th style={{ border: '1px solid #1E293B', padding: '10px 4px', textAlign: 'center', fontSize: 11, fontWeight: 700, color: '#FFFFFF', lineHeight: 1.25 }}>Tanpa Muatan</th>
+                    <th style={{ border: '1px solid #1E293B', padding: '10px 4px', textAlign: 'center', fontSize: 11, fontWeight: 700, color: '#FFFFFF', lineHeight: 1.25 }}>Total</th>
                   </tr>
                 </thead>
                 <tbody>
                   {recap.tripRows.length === 0 ? (
                     <tr>
-                      <td colSpan={4} className="border border-[#CBD5E1] px-2 py-6 text-center text-[10px] text-slate-400">
+                      <td colSpan={4} style={{ border: '1px solid #1E293B', padding: '24px 8px', textAlign: 'center', fontSize: 11, color: '#94A3B8' }}>
                         Belum ada trip pada periode ini.
                       </td>
                     </tr>
                   ) : recap.tripRows.map(row => (
-                    <tr key={row.trip.id} className="bg-white">
-                      <td className="border border-[#CBD5E1] px-2 py-2 align-middle">
-                        <div className="flex min-w-0 items-baseline gap-1.5">
-                          <span className="min-w-0 break-words text-[11px] font-bold leading-tight text-slate-900">{row.trip.route}</span>
-                          <span className="shrink-0 text-[10px] font-medium text-slate-400">
+                    <tr key={row.trip.id} style={{ backgroundColor: '#0E2539' }}>
+                      <td style={{ border: '1px solid #1E293B', padding: '10px 8px', verticalAlign: 'middle' }}>
+                        <div style={{ display: 'flex', alignItems: 'baseline', gap: 6, minWidth: 0 }}>
+                          <span style={{ minWidth: 0, overflowWrap: 'break-word', fontSize: 12, fontWeight: 700, lineHeight: 1.3, color: '#F1F5F9' }}>{row.trip.route}</span>
+                          <span style={{ flexShrink: 0, fontSize: 11, fontWeight: 500, color: '#94A3B8' }}>
                             {tripClockFromCode(row.trip.id, row.trip.time)}
                           </span>
                         </div>
@@ -327,80 +357,81 @@ export default function RecapScreen({ go, onBack, embedded = false }: RecapScree
                           onClick={() => handleCopyCode(row.trip.id)}
                           title="Salin kode trip"
                           aria-label={`Salin kode trip ${row.trip.id}`}
-                          className="mt-1 inline-flex max-w-full items-center gap-1 whitespace-nowrap rounded-md border border-[#CBD5E1] bg-[#F1F5F9] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-slate-700"
+                          style={{ marginTop: 6, display: 'flex', alignItems: 'center', gap: 6, maxWidth: '100%', whiteSpace: 'nowrap', borderRadius: 6, border: '1px solid #243B53', backgroundColor: '#0B1622', padding: '3px 6px', fontFamily: 'ui-monospace, monospace', fontSize: 10, fontWeight: 600, color: '#E2E8F0' }}
                         >
-                          <span>{row.trip.id}</span>
-                          <Copy size={10} className="shrink-0 text-slate-500" />
+                          <span style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis' }}>{row.trip.id}</span>
+                          <Copy size={11} style={{ flexShrink: 0, color: copiedCode === row.trip.id ? '#34D399' : '#94A3B8' }} />
                         </button>
                       </td>
-                      <td className="border border-[#CBD5E1] px-1 py-2 text-center align-middle text-[11px] text-slate-600">{row.loaded}</td>
-                      <td className="border border-[#CBD5E1] px-1 py-2 text-center align-middle text-[11px] text-slate-600">{row.empty}</td>
-                      <td className="border border-[#CBD5E1] px-1 py-2 text-center align-middle text-[11px] font-bold text-slate-900">{row.total}</td>
+                      <td style={{ border: '1px solid #1E293B', padding: '10px 4px', textAlign: 'center', verticalAlign: 'middle', fontSize: 14, fontWeight: 600, color: '#CBD5E1' }}>{row.loaded}</td>
+                      <td style={{ border: '1px solid #1E293B', padding: '10px 4px', textAlign: 'center', verticalAlign: 'middle', fontSize: 14, fontWeight: 600, color: '#CBD5E1' }}>{row.empty}</td>
+                      <td style={{ border: '1px solid #1E293B', padding: '10px 4px', textAlign: 'center', verticalAlign: 'middle', fontSize: 14, fontWeight: 700, color: '#FFFFFF' }}>{row.total}</td>
                     </tr>
                   ))}
                 </tbody>
                 <tfoot>
-                  <tr className="bg-[#E6EFF6] font-bold">
-                    <td className="border border-[#CBD5E1] px-2 py-2 text-left text-[11px] text-[#0F4C75]">Total</td>
-                    <td className="border border-[#CBD5E1] px-1 py-2 text-center text-[11px] text-[#15803D]">{recap.totalLoaded}</td>
-                    <td className="border border-[#CBD5E1] px-1 py-2 text-center text-[11px] text-[#B45309]">{recap.totalEmpty}</td>
-                    <td className="border border-[#CBD5E1] px-1 py-2 text-center text-[11px] text-[#0F172A]">{recap.totalUnits}</td>
+                  <tr style={{ backgroundColor: '#122B42' }}>
+                    <td style={{ border: '1px solid #1E293B', padding: '10px 8px', textAlign: 'left', fontSize: 13, fontWeight: 700, color: '#60A5FA' }}>Total</td>
+                    <td style={{ border: '1px solid #1E293B', padding: '10px 4px', textAlign: 'center', fontSize: 19, fontWeight: 800, color: '#34D399' }}>{recap.totalLoaded}</td>
+                    <td style={{ border: '1px solid #1E293B', padding: '10px 4px', textAlign: 'center', fontSize: 19, fontWeight: 800, color: '#FBBF24' }}>{recap.totalEmpty}</td>
+                    <td style={{ border: '1px solid #1E293B', padding: '10px 4px', textAlign: 'center', fontSize: 19, fontWeight: 800, color: '#F8FAFC' }}>{recap.totalUnits}</td>
                   </tr>
                 </tfoot>
               </table>
             </div>
-          </div>
-        ) : (
-          <div className="mt-3 space-y-3">
+            ) : (
+            <div className="mt-3 space-y-3">
             {recap.golongan.map(group => (
-              <div key={group.name} className="overflow-hidden rounded-xl border border-[#C9D8E4] bg-white shadow-sm">
-                <div className="flex items-center gap-2 bg-[#EAF2F8] px-3 py-2 text-[#0B3B5C]">
+              <div key={group.name} className="overflow-hidden" style={{ borderRadius: 12, border: '1px solid #1E293B', backgroundColor: '#0E2539' }}>
+                <div className="flex items-center gap-2 px-3 py-2" style={{ backgroundColor: '#143A59', color: '#FFFFFF' }}>
                   <GolonganIcon name={group.name} />
                   <span className="text-[14px] font-black">{group.name}</span>
                 </div>
-                <table className="w-full table-fixed border-collapse text-[11px]">
+                <table style={{ width: '100%', tableLayout: 'fixed', borderCollapse: 'collapse', fontSize: 11 }}>
                   <thead>
-                    <tr className="bg-white text-[#0B3B5C]">
-                      <th className="w-[40%] border border-[#D6E2EC] px-1.5 py-1.5 text-left font-bold">Jenis Kendaraan</th>
-                      <th className="w-[20%] border border-[#D6E2EC] px-1.5 py-1.5 text-center font-bold">Ada Muatan</th>
-                      <th className="w-[20%] border border-[#D6E2EC] px-1.5 py-1.5 text-center font-bold">Tanpa Muatan</th>
-                      <th className="w-[20%] border border-[#D6E2EC] px-1.5 py-1.5 text-center font-bold">Subtotal</th>
+                    <tr style={{ backgroundColor: '#143A59' }}>
+                      <th style={{ width: '40%', border: '1px solid #1E293B', padding: '8px 6px', textAlign: 'left', fontWeight: 700, color: '#FFFFFF' }}>Jenis Kendaraan</th>
+                      <th style={{ width: '20%', border: '1px solid #1E293B', padding: '8px 6px', textAlign: 'center', fontWeight: 700, color: '#FFFFFF' }}>Ada Muatan</th>
+                      <th style={{ width: '20%', border: '1px solid #1E293B', padding: '8px 6px', textAlign: 'center', fontWeight: 700, color: '#FFFFFF' }}>Tanpa Muatan</th>
+                      <th style={{ width: '20%', border: '1px solid #1E293B', padding: '8px 6px', textAlign: 'center', fontWeight: 700, color: '#FFFFFF' }}>Subtotal</th>
                     </tr>
                   </thead>
                   <tbody>
                     {group.rows.length === 0 ? (
                       <tr>
-                        <td colSpan={4} className="border border-[#D6E2EC] px-3 py-3 text-center text-[10px] text-slate-400">
+                        <td colSpan={4} style={{ border: '1px solid #1E293B', padding: '12px', textAlign: 'center', fontSize: 10, color: '#94A3B8' }}>
                           Tidak ada kendaraan
                         </td>
                       </tr>
                     ) : group.rows.map(row => (
-                      <tr key={row.type}>
-                        <td className="whitespace-normal break-words border border-[#D6E2EC] px-1.5 py-1.5 text-slate-700">{row.type}</td>
-                        <td className="border border-[#D6E2EC] px-1.5 py-1.5 text-center text-slate-600">{row.loaded}</td>
-                        <td className="border border-[#D6E2EC] px-1.5 py-1.5 text-center text-slate-600">{row.empty}</td>
-                        <td className="border border-[#D6E2EC] px-1.5 py-1.5 text-center font-bold text-slate-800">{row.subtotal}</td>
+                      <tr key={row.type} style={{ backgroundColor: '#0E2539' }}>
+                        <td style={{ border: '1px solid #1E293B', padding: '8px 6px', overflowWrap: 'break-word', color: '#CBD5E1' }}>{row.type}</td>
+                        <td style={{ border: '1px solid #1E293B', padding: '8px 6px', textAlign: 'center', verticalAlign: 'middle', fontSize: 14, fontWeight: 600, color: '#CBD5E1' }}>{row.loaded}</td>
+                        <td style={{ border: '1px solid #1E293B', padding: '8px 6px', textAlign: 'center', verticalAlign: 'middle', fontSize: 14, fontWeight: 600, color: '#CBD5E1' }}>{row.empty}</td>
+                        <td style={{ border: '1px solid #1E293B', padding: '8px 6px', textAlign: 'center', verticalAlign: 'middle', fontSize: 14, fontWeight: 700, color: '#FFFFFF' }}>{row.subtotal}</td>
                       </tr>
                     ))}
                   </tbody>
                   <tfoot>
-                    <tr className="bg-[#0B4F7A] font-black text-white">
-                      <td className="whitespace-normal break-words border border-[#2F6F96] px-1.5 py-1.5 text-[10px]">Subtotal {group.name}</td>
-                      <td className="border border-[#2F6F96] px-1.5 py-1.5 text-center text-emerald-300">{group.loaded}</td>
-                      <td className="border border-[#2F6F96] px-1.5 py-1.5 text-center text-amber-300">{group.empty}</td>
-                      <td className="border border-[#2F6F96] px-1.5 py-1.5 text-center">{group.subtotal}</td>
+                    <tr style={{ backgroundColor: '#122B42' }}>
+                      <td style={{ border: '1px solid #1E293B', padding: '8px 6px', fontSize: 10, fontWeight: 800, color: '#60A5FA' }}>Subtotal {group.name}</td>
+                      <td style={{ border: '1px solid #1E293B', padding: '8px 6px', textAlign: 'center', fontSize: 19, fontWeight: 800, color: '#34D399' }}>{group.loaded}</td>
+                      <td style={{ border: '1px solid #1E293B', padding: '8px 6px', textAlign: 'center', fontSize: 19, fontWeight: 800, color: '#FBBF24' }}>{group.empty}</td>
+                      <td style={{ border: '1px solid #1E293B', padding: '8px 6px', textAlign: 'center', fontSize: 19, fontWeight: 800, color: '#F8FAFC' }}>{group.subtotal}</td>
                     </tr>
                   </tfoot>
                 </table>
               </div>
             ))}
 
-            <div className="grid grid-cols-[40%_20%_20%_20%] items-center rounded-xl bg-[#0B4F7A] px-1.5 py-3 text-white shadow-sm">
-              <span className="px-1.5 text-left text-[15px] font-black">Total</span>
-              <span className="px-1.5 text-center text-[20px] font-black tabular-nums text-emerald-300">{recap.totalLoaded}</span>
-              <span className="px-1.5 text-center text-[20px] font-black tabular-nums text-amber-300">{recap.totalEmpty}</span>
-              <span className="px-1.5 text-center text-[20px] font-black tabular-nums">{recap.totalUnits}</span>
+            <div className="grid grid-cols-[40%_20%_20%_20%] items-center px-1.5 py-3 shadow-sm" style={{ borderRadius: 12, border: '1px solid #1E293B', backgroundColor: '#122B42' }}>
+              <span className="px-1.5 text-left text-[15px] font-black" style={{ color: '#60A5FA' }}>Total</span>
+              <span className="px-1.5 text-center text-[20px] font-black tabular-nums" style={{ color: '#34D399' }}>{recap.totalLoaded}</span>
+              <span className="px-1.5 text-center text-[20px] font-black tabular-nums" style={{ color: '#FBBF24' }}>{recap.totalEmpty}</span>
+              <span className="px-1.5 text-center text-[20px] font-black tabular-nums" style={{ color: '#F8FAFC' }}>{recap.totalUnits}</span>
             </div>
+            </div>
+            )}
           </div>
         )}
 

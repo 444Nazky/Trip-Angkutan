@@ -87,18 +87,25 @@ describe('Rekap Trip mobile', () => {
     await render()
 
     expect(container.textContent).toContain('Rekap per Tanggal')
-    expect(container.textContent).toContain('Per Trip')
+    // Tampilan normal: ringkasan + Total Trip, detail disembunyikan.
+    expect(container.textContent).toContain('Lihat Detail')
     expect(container.textContent).toContain('Total Trip: 2')
+    expect(container.textContent).not.toContain('TRP-001')
+
+    await clickText('Lihat Detail')
+    expect(container.textContent).toContain('Sembunyikan Detail')
+    expect(container.textContent).toContain('Per Trip')
+    expect(container.textContent).not.toContain('Total Trip: 2')
     expect(container.textContent).toContain('TRP-001')
     expect(container.textContent).toContain('SJRE-SBDZ')
     expect(container.textContent).toContain('SBDZ-SJRE')
     expect(container.textContent).not.toContain('Rute Petugas Lain')
     expect(container.textContent).not.toContain('Rute Dibatalkan')
 
-    // Tabel Per Trip harus muat di layar tanpa geser horizontal.
+    // Tabel Per Trip: table-layout fixed via inline style, tanpa geser horizontal.
     const tripTable = [...container.querySelectorAll('table')]
       .find(table => table.querySelector('thead')?.textContent?.includes('Rute'))
-    expect(tripTable?.className).toContain('table-fixed')
+    expect(tripTable?.style.tableLayout).toBe('fixed')
     expect(container.querySelector('.overflow-x-auto')).toBeNull()
 
     await clickText('Per Golongan')
@@ -126,7 +133,9 @@ describe('Rekap Trip mobile', () => {
     // Bar biru bawah memakai label "Total" (bukan "Subtotal") dan grid 4 kolom
     // yang sama dengan tabel golongan: 40% label, 20% Ada, 20% Tanpa, 20% Subtotal.
     const bottomBar = [...container.querySelectorAll('div')]
-      .find(el => el.className.includes('bg-[#0B4F7A]') && el.className.includes('grid-cols-[40%_20%_20%_20%]'))
+      .find(el => el.children.length === 4
+        && el.children[0].textContent === 'Total'
+        && (el as HTMLElement).style.backgroundColor === 'rgb(18, 43, 66)')
     expect(bottomBar).toBeTruthy()
     expect(bottomBar?.textContent).toContain('Total')
     expect(bottomBar?.textContent).not.toContain('Subtotal')
@@ -137,8 +146,25 @@ describe('Rekap Trip mobile', () => {
     for (const cell of bottomCells.slice(1)) expect(cell.className).toContain('text-center')
   })
 
+  it('toggle Lihat Detail menyembunyikan dan mengembalikan tampilan normal', async () => {
+    await render()
+    expect(container.textContent).toContain('Lihat Detail')
+    expect(container.textContent).toContain('Total Trip: 0')
+
+    await clickText('Lihat Detail')
+    expect(container.textContent).toContain('Sembunyikan Detail')
+    expect(container.textContent).not.toContain('Total Trip: 0')
+    expect(container.textContent).toContain('Belum ada trip pada periode ini')
+
+    await clickText('Sembunyikan Detail')
+    expect(container.textContent).toContain('Lihat Detail')
+    expect(container.textContent).toContain('Total Trip: 0')
+  })
+
   it('menampilkan keadaan kosong tanpa data', async () => {
     await render()
+    expect(container.textContent).toContain('Lihat Detail')
+    await clickText('Lihat Detail')
     expect(container.textContent).toContain('Belum ada trip pada periode ini')
   })
 

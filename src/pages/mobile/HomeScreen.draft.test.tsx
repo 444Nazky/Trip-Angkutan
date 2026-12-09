@@ -165,11 +165,26 @@ describe('penguncian tombol Mulai Trip saat masih ada draft', () => {
 
     await render()
 
+    // Tampilan normal: ringkasan + tombol Lihat Detail, tanpa tabel detail.
     expect(container.textContent).toContain('Periode')
-    expect(container.textContent).toContain('Per Trip')
-    expect(container.textContent).toContain('Per Golongan')
+    expect(container.textContent).toContain('Lihat Detail')
+    expect(container.textContent).toContain('Total Trip: 0')
+    expect(container.textContent).not.toContain('Per Golongan')
     expect(container.textContent).not.toContain('Rute Belum Terkirim')
     expect(container.textContent).not.toContain('Rute Sudah Terkirim')
+
+    // Buka detail: ringkasan disembunyikan, tampil tab + tabel per trip.
+    await click('Lihat Detail')
+    expect(container.textContent).toContain('Sembunyikan Detail')
+    expect(container.textContent).toContain('Per Trip')
+    expect(container.textContent).toContain('Per Golongan')
+    expect(container.textContent).not.toContain('Total Trip: 0')
+    expect(container.textContent).toContain('Belum ada trip pada periode ini')
+
+    // Tutup detail: kembali ke tampilan normal.
+    await click('Sembunyikan Detail')
+    expect(container.textContent).toContain('Lihat Detail')
+    expect(container.textContent).toContain('Total Trip: 0')
   })
 
   it('tidak menampilkan teks lama Siap bertugas', async () => {
