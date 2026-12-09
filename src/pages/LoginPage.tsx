@@ -196,30 +196,43 @@ export default function LoginPage({ onLogin, onGuest }: LoginPageProps) {
     return () => vv.removeEventListener('resize', onResize)
   }, [])
 
-  return (
-    <div className="flex flex-col bg-white overflow-y-auto" style={{ minHeight: '100dvh' }}>
+  // Ketuk area kosong di luar form: tutup keyboard virtual HP.
+  const dismissKeyboard = (e: React.PointerEvent<HTMLElement>) => {
+    const target = e.target as HTMLElement | null
+    if (target && target.closest('input,button,a,textarea,select')) return
+    try {
+      (document.activeElement as HTMLElement | null)?.blur?.()
+    } catch { /* abaikan */ }
+  }
 
-      {/* ── Header compact: lingkaran navy + aksen kuning ── */}
-      <div className="relative shrink-0" style={{ height: 155 }}>
-        {/* Lingkaran biru navy menempel ke sisi kiri & atas layar */}
+  return (
+    <div
+      className="flex flex-col bg-white overflow-y-auto"
+      style={{ minHeight: '100dvh' }}
+      onPointerDown={dismissKeyboard}
+    >
+
+      {/* ── Header besar: lingkaran navy + aksen kuning ── */}
+      <div className="relative shrink-0" style={{ height: 250 }}>
+        {/* Lingkaran biru tua menempel ke sisi kiri & atas layar */}
         <div
           className="absolute rounded-full"
-          style={{ width: 210, height: 210, left: -60, top: -70, backgroundColor: '#123166' }}
+          style={{ width: 300, height: 300, left: -85, top: -95, backgroundColor: '#122B56' }}
         />
-        {/* Aksen kuning kanan, menimpa tepi lingkaran navy */}
+        {/* Aksen kuning kanan atas, menimpa tepi lingkaran navy */}
         <div
           className="absolute rounded-full"
-          style={{ width: 88, height: 88, left: 132, top: 18, backgroundColor: '#FBC02D' }}
+          style={{ width: 128, height: 128, left: 200, top: 36, backgroundColor: '#FBC02D' }}
         />
-        {/* Aksen kuning bawah, menimpa tepi bawah lingkaran navy */}
+        {/* Aksen kuning kiri bawah, menimpa lengkungan navy */}
         <div
           className="absolute rounded-full"
-          style={{ width: 68, height: 68, left: -12, top: 116, backgroundColor: '#FBC02D' }}
+          style={{ width: 98, height: 98, left: -18, top: 180, backgroundColor: '#FBC02D' }}
         />
         {/* Teks sapaan di dalam area navy, rata kiri */}
-        <div className="absolute" style={{ left: 24, top: 34 }}>
-          <p style={{ color: '#FFFFFF', fontSize: 15, fontWeight: 400 }}>Welcome Back,</p>
-          <p className="font-bold" style={{ color: '#FFFFFF', fontSize: 27, lineHeight: 1.15 }}>Log In!</p>
+        <div className="absolute" style={{ left: 30, top: 60 }}>
+          <p style={{ color: '#FFFFFF', fontSize: 17, fontWeight: 400 }}>Welcome Back,</p>
+          <p className="font-bold" style={{ color: '#FFFFFF', fontSize: 33, lineHeight: 1.15 }}>Log In!</p>
         </div>
         {/* Pengaturan endpoint server */}
         <button
@@ -233,18 +246,18 @@ export default function LoginPage({ onLogin, onGuest }: LoginPageProps) {
         </button>
       </div>
 
-      {/* ── Logo perusahaan, tengah, rapat dari header ── */}
-      <div className="flex justify-center shrink-0" style={{ marginTop: 12 }}>
+      {/* ── Logo perusahaan: besar, tepat di bawah lengkungan navy ── */}
+      <div className="flex justify-center shrink-0" style={{ marginTop: -14 }}>
         <img
           src={karyamasLogo}
           alt="Karyamas Plantation"
-          style={{ width: 132, objectFit: 'contain' }}
+          style={{ width: 168, objectFit: 'contain' }}
         />
       </div>
 
-      {/* ── Status & Form ── */}
-      <div className="flex-1 px-6 pb-6" style={{ marginTop: 16 }}>
-        <div className="flex items-center gap-2" style={{ marginBottom: 14 }}>
+      {/* ── Status & Form: rapat di bawah logo ── */}
+      <div className="flex-1 px-6 pb-6" style={{ marginTop: 14 }}>
+        <div className="flex items-center gap-2" style={{ marginBottom: 12 }}>
           <div className={`w-2 h-2 rounded-full ${isOnline ? 'bg-emerald-400' : 'bg-amber-400'}`} />
           <span className="text-xs text-slate-400">{isOnline ? 'Online' : 'Offline Mode'}</span>
         </div>
@@ -305,12 +318,12 @@ export default function LoginPage({ onLogin, onGuest }: LoginPageProps) {
           )}
 
           {/* Tombol aksi berdampingan 50:50 */}
-          <div className="flex" style={{ gap: 14, marginTop: 18 }}>
+          <div className="flex" style={{ gap: 14, marginTop: 16 }}>
             <button
               onClick={() => void handleLogin()}
               disabled={loading}
               className="flex-1 font-bold text-sm transition-colors disabled:opacity-50"
-              style={{ height: 46, borderRadius: 9999, backgroundColor: '#122649', color: '#FFFFFF' }}
+              style={{ height: 46, borderRadius: 9999, backgroundColor: '#122B56', color: '#FFFFFF' }}
             >
               {loading ? 'Memproses…' : 'LOG IN'}
             </button>
