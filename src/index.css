@@ -963,3 +963,18 @@ html[data-mobile-theme="dark"] .text-\[\#B45309\] {
 html[data-mobile-theme="dark"] .text-\[\#0F172A\] {
   color: #eaf4fb !important;
 }
+
+/* Status Muatan: opsi terpilih di mode gelap memakai outline putih terang
+   supaya mencolok (tombol penting). Dikaitkan ke tema APLIKASI
+   (data-mobile-theme), bukan ke `dark:` Tailwind yang mengikuti OS — kalau
+   pakai `dark:`, HP yang OS-nya dark tapi aplikasinya light ikut kena outline
+   putih sehingga tidak kelihatan. Light mode tidak tersentuh (outline lama).
+   Dot indikator hanya border-nya yang diputihkan supaya titik putih di
+   dalamnya tetap kelihatan. */
+html[data-mobile-theme="dark"] button.condition-selected {
+  border-color: #ffffff !important;
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.55), 0 0 18px rgba(255, 255, 255, 0.18);
+}
+html[data-mobile-theme="dark"] .condition-selected .condition-dot {
+  border-color: #ffffff !important;
+}

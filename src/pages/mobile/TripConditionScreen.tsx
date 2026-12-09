@@ -39,11 +39,14 @@ export default function TripConditionScreen({ go, onBack }: TripConditionScreenP
   }
   const borderClass = (key: string) => {
     if (condition !== key) return 'border-slate-100 bg-white hover:border-slate-200'
-    return key === 'muatan' ? 'border-blue-500 bg-blue-50 dark:border-white dark:bg-white/10 dark:ring-2 dark:ring-white/70' : 'border-slate-400 bg-slate-50 dark:border-white dark:bg-white/10 dark:ring-2 dark:ring-white/70'
+    // Putih terang HANYA saat tema gelap aplikasi aktif — diatur di index.css
+    // via `html[data-mobile-theme="dark"] button.condition-selected`.
+    // Jangan pakai `dark:` Tailwind: itu mengikuti OS, bukan toggle aplikasi.
+    return key === 'muatan' ? 'border-blue-500 bg-blue-50 condition-selected' : 'border-slate-400 bg-slate-50 condition-selected'
   }
   const dotColor = (key: string) => {
     if (condition !== key) return 'border-slate-200'
-    return key === 'muatan' ? 'border-blue-500 bg-blue-500 dark:border-white dark:bg-white' : 'border-slate-500 bg-slate-500 dark:border-white dark:bg-white'
+    return key === 'muatan' ? 'border-blue-500 bg-blue-500 condition-dot' : 'border-slate-500 bg-slate-500 condition-dot'
   }
 
   return (
