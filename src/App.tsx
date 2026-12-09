@@ -13,7 +13,7 @@ import { appUpdate } from "./services/appUpdate"
 import StoragePermissionPrompt from "./components/StoragePermissionPrompt"
 
 function Shell() {
-  const { loggedIn, login, logout, userType } = useApp()
+  const { loggedIn, login, loginGuest, logout, userType } = useApp()
 
   // Admin mode: ?admin=true, atau halaman statistik server di /server.
   const isAdminMode = typeof window !== 'undefined' && (
@@ -78,7 +78,7 @@ function Shell() {
   return (
     <div className="app-root bg-slate-50">
       {!loggedIn ? (
-        <LoginPage onLogin={() => login('member')} />
+        <LoginPage onLogin={() => login('member')} onGuest={() => loginGuest()} />
       ) : (
         <MobileApp />
       )}

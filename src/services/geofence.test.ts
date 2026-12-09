@@ -30,6 +30,9 @@ import {
   validateTripEditForCurrentLocation,
   getCurrentPosition,
   resetGpsFixCache,
+  distanceMeters,
+  formatDistance,
+  getRouteDestinationPoint,
   GEOFENCE_UPDATED_EVENT,
   pointIsForOtherDermaga,
   type GeofencePoint,
@@ -913,5 +916,68 @@ describe('validasi end trip terhadap titik tujuan', () => {
       valid: true,
       activePoint: { id: 'geo-same-b' },
     })
+  })
+})
+
+describe('jarak dinamis kartu rute (tujuan + format jarak)', () => {
+  const DEST: GeofencePoint = {
+    id: 'geo-end',
+    name: 'TITIK SJRE',
+    latitude: 0.001,
+    longitude: 0,
+    radiusMeters: 100,
+    allowedRoutes: ['SBDZ-SJRE'],
+    enabled: true,
+  }
+  const ORIGIN: GeofencePoint = {
+    id: 'geo-start',
+    name: 'TITIK SBDZ',
+    latitude: 0,
+    longitude: 0,
+    radiusMeters: 100,
+    allowedRoutes: ['SBDZ-SJRE'],
+    enabled: true,
+  }
+
+  it('distanceMeters menghitung haversine dalam dua bentuk koordinat', () => {
+    // 0.001° lintang ≈ 111.2m.
+    expect(distanceMeters({ latitude: 0, longitude: 0 }, { latitude: 0.001, longitude: 0 }))
+      .toBeCloseTo(111.19, 0)
+    expect(distanceMeters({ lat: 0, lng: 0 }, { lat: 0.001, lng: 0 }))
+      .toBeCloseTo(111.19, 0)
+    expect(distanceMeters({ latitude: 0, longitude: 0 }, { latitude: 0, longitude: 0 })).toBe(0)
+  })
+
+  it('formatDistance: <1000 dibulatkan ke meter, >=1000 satu desimal km', () => {
+    expect(formatDistance(50.4)).toBe('50m')
+    expect(formatDistance(0)).toBe('0m')
+    expect(formatDistance(1200)).toBe('1.2km')
+    expect(formatDistance(1000)).toBe('1km')
+    expect(formatDistance(NaN)).toBe('')
+    expect(formatDistance(-5)).toBe('')
+  })
+
+  it('titik tujuan = titik yang namanya memuat kode ujung rute', () => {
+    h.routes = [{ code: 'SBDZ-SJRE' }]
+    saveGeofencePoints([ORIGIN, DEST])
+    expect(getRouteDestinationPoint('SBDZ-SJRE')?.id).toBe('geo-end')
+    expect(getRouteDestinationPoint('SBDZ-SJRE')?.name).toBe('TITIK SJRE')
+  })
+
+  it('titik arah pulang tetap dikenali sebagai ujung rute', () => {
+    // Titik SJRE yang hanya mengizinkan "SJRE-SBDZ" adalah ujung rute
+    // "SBDZ-SJRE" juga (aturan arah terbalik yang sama dengan validasi).
+    h.routes = [{ code: 'SBDZ-SJRE' }]
+    saveGeofencePoints([{ ...DEST, allowedRoutes: ['SJRE-SBDZ'] }])
+    expect(getRouteDestinationPoint('SBDZ-SJRE')?.id).toBe('geo-end')
+  })
+
+  it('null bila tak ada titik yang cocok (pemanggil pakai fallback/sembunyi)', () => {
+    h.routes = [{ code: 'SBDZ-SJRE' }]
+    saveGeofencePoints([])
+    expect(getRouteDestinationPoint('SBDZ-SJRE')).toBeNull()
+
+    saveGeofencePoints([ORIGIN])
+    expect(getRouteDestinationPoint('XXXX-YYYY')).toBeNull()
   })
 })

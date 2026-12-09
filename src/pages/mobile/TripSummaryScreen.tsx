@@ -30,7 +30,7 @@ interface TripSummaryScreenProps {
 export default function TripSummaryScreen({ go, onBack }: TripSummaryScreenProps) {
   const {
     draft, startTrip, patchDraft, editDraftVehicle, draftLocked, draftTtlMinutes,
-    finishEmptyTrip, finishMuatanTrip, removeDraftVehicle,
+    finishEmptyTrip, finishMuatanTrip, removeDraftVehicle, requireAuth,
   } = useApp()
 
   const hasSelfie = !!draft.selfieUrl
@@ -112,8 +112,10 @@ export default function TripSummaryScreen({ go, onBack }: TripSummaryScreenProps
   }
 
   // Sidik jari/passkey wajib sebelum data dikirim — tidak ada cadangan PIN.
+  // Tamu tidak boleh mengirim: kunci di sini (lapis UI) selain guard store.
   const handleSubmit = () => {
     if (!canSubmit) return
+    if (!requireAuth('mengirim trip')) return
     setAuthOpen(true)
   }
 

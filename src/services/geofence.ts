@@ -300,6 +300,35 @@ function haversineDistance(lat1: number, lon1: number, lat2: number, lon2: numbe
   return R * c
 }
 
+/** Koordinat dalam dua bentuk yang dipakai di aplikasi. */
+export type LatLngInput = { latitude: number; longitude: number } | { lat: number; lng: number }
+
+function toLatLng(p: LatLngInput): { latitude: number; longitude: number } {
+  return 'latitude' in p
+    ? { latitude: p.latitude, longitude: p.longitude }
+    : { latitude: p.lat, longitude: p.lng }
+}
+
+/**
+ * Jarak haversine (meter) antara dua koordinat. Dipakai kartu rute untuk
+ * menampilkan jarak posisi GPS petugas ke titik tujuan.
+ */
+export function distanceMeters(a: LatLngInput, b: LatLngInput): number {
+  const pa = toLatLng(a)
+  const pb = toLatLng(b)
+  return haversineDistance(pa.latitude, pa.longitude, pb.latitude, pb.longitude)
+}
+
+/**
+ * Format jarak: <1000 → "Xm" dibulatkan ("50m"); >=1000 → "x.xkm"
+ * satu desimal ("1.2km"). Nilai tak valid → string kosong.
+ */
+export function formatDistance(meters: number): string {
+  if (!Number.isFinite(meters) || meters < 0) return ''
+  if (meters < 1000) return `${Math.round(meters)}m`
+  return `${parseFloat((meters / 1000).toFixed(1))}km`
+}
+
 // ─── Sync from server ──────────────────────────────────────────────────────────
 
 export interface SyncResult {
@@ -966,6 +995,34 @@ function routeEndpointPoints(routeCode: string): {
     origin: all.filter(point => pointNameHasCode(point, from)),
     destination: all.filter(point => pointNameHasCode(point, to)),
   }
+}
+
+/**
+ * Titik geofence TUJUAN sebuah rute — ujung `to` pada kode "FROM-TO"
+ * (mis. "SBDZ-SJRE" → titik yang namanya memuat "SJRE", mis. "TITIK SJRE").
+ *
+ * Penentuan titik (prioritas berurutan):
+ *  1. titik yang namanya memuat kode tujuan (aturan yang sama dengan
+ *     validasi kirim/edit trip),
+ *  2. titik berperan `end` yang mengizinkan rute ini,
+ *  3. titik mana pun yang mengizinkan rute ini.
+ * Bila `dockId` diisi, hanya titik milik dermaga itu yang dipertimbangkan.
+ * Mengembalikan null kalau tidak ada titik yang cocok (GPS mati / data
+ * belum sinkron) — pemanggil memakai fallback jarak statis atau
+ * menyembunyikan teks, bukan menampilkan "0m".
+ */
+export function getRouteDestinationPoint(
+  routeCode: string,
+  dockId?: string | null,
+): GeofencePoint | null {
+  const { all, destination } = routeEndpointPoints(routeCode)
+  const inDock = (point: GeofencePoint): boolean => !dockId || belongsTo(point, dockId)
+  return (
+    destination.find(inDock) ??
+    all.find(point => inDock(point) && normalizeGeofenceRole(point.pointType) === 'end') ??
+    all.find(inDock) ??
+    null
+  )
 }
 
 /**

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { ChevronLeft, ChevronDown, ChevronUp, Map, MapPin, Ruler, Clock, Lock, RefreshCw, AlertTriangle, MapPinOff } from 'lucide-react'
+import { ChevronLeft, ChevronDown, ChevronUp, Map, MapPin, Ruler, Lock, RefreshCw, AlertTriangle, MapPinOff } from 'lucide-react'
 import { refreshStoredRoutes, getStoredRoutes, type UiRoute } from '../../services/auth'
 import {
   getActiveGeofenceSnapshot,
@@ -10,6 +10,9 @@ import {
   resetGpsFixCache,
   pointIsForOtherDermaga,
   normalizeRouteCode,
+  distanceMeters,
+  formatDistance,
+  getRouteDestinationPoint,
   GEOFENCE_UPDATED_EVENT,
   GPS_FIX_EVENT,
   type GeofencePoint,
@@ -89,6 +92,9 @@ export default function RouteSelectScreen({ go, onBack, selectedDockId }: RouteS
   // satu trip selesai, `routeSequenceFor` otomatis menyarankan kebalikannya.
   const sequence = routeSequenceFor(trips, String(officer.id), officer.name)
   const [activeGeofence, setActiveGeofence] = useState<GeofencePoint | null>(null)
+  // Posisi GPS terakhir yang diketahui — dipakai menghitung jarak dinamis
+  // tiap kartu rute ke titik tujuannya. Diperbarui tiap evaluasi lokasi.
+  const [gpsPos, setGpsPos] = useState<{ latitude: number; longitude: number } | null>(null)
   const [routeAccess, setRouteAccess] = useState<{ allowedRoutes: string[]; unrestricted: boolean }>({
     allowedRoutes: [],
     unrestricted: false,
@@ -113,6 +119,7 @@ export default function RouteSelectScreen({ go, onBack, selectedDockId }: RouteS
       const position = known ?? await getCurrentPosition({ force: forceGps })
       if (!alive) return null
       if (!position) {
+        setGpsPos(null)
         setActiveGeofence(null)
         setRouteAccess({ allowedRoutes: [], unrestricted: false })
         setDockMismatch(null)
@@ -127,6 +134,8 @@ export default function RouteSelectScreen({ go, onBack, selectedDockId }: RouteS
       const coords = 'lat' in position
         ? { latitude: position.lat, longitude: position.lng }
         : { latitude: position.latitude, longitude: position.longitude }
+      // GPS hidup (walau di luar area): jarak dinamis kartu tetap bisa dihitung.
+      setGpsPos(coords)
       // Fase 'start': input kendaraan hanya boleh di titik AWAL (atau 'both').
       // Titik yang ditandai admin sebagai titik tujuan tidak dipakai di sini.
       const result = await getActiveGeofenceSnapshot(coords, dockId ?? undefined, 'start')
@@ -256,6 +265,7 @@ export default function RouteSelectScreen({ go, onBack, selectedDockId }: RouteS
     setSyncNote(null)
     const sync = await forceSyncGeofencesFromBackend()
     const position = await getCurrentPosition({ force: true })
+    setGpsPos(position ? { latitude: position.lat, longitude: position.lng } : null)
     const snap = position
       ? await getActiveGeofenceSnapshot(
           { latitude: position.lat, longitude: position.lng },
@@ -425,6 +435,15 @@ export default function RouteSelectScreen({ go, onBack, selectedDockId }: RouteS
   const renderRouteCard = (r: UiRoute) => {
     const isLocked = isRouteLocked(r.code)
     const isSelected = validSelected === r.code
+    // Jarak DINAMIS: posisi GPS petugas saat ini ke titik geofence TUJUAN
+    // rute ini (ujung `to`, mis. "TITIK SJRE" untuk "SBDZ-SJRE").
+    // GPS mati / titik tujuan tak diketahui → fallback jarak statis master;
+    // kalau itu pun tak ada, teks disembunyikan (jangan tampilkan "0m").
+    const destPoint = getRouteDestinationPoint(r.code, dockId ?? undefined)
+    const liveLabel = gpsPos && destPoint
+      ? `${formatDistance(distanceMeters(gpsPos, { latitude: destPoint.latitude, longitude: destPoint.longitude }))} dari ${destPoint.name}`
+      : ''
+    const distanceLabel = liveLabel || r.distance || ''
     return (
       <button
         key={r.code}
@@ -463,10 +482,11 @@ export default function RouteSelectScreen({ go, onBack, selectedDockId }: RouteS
             {isSelected && <div className="w-2 h-2 rounded-full bg-white" />}
           </div>
         </div>
-        <div className="flex gap-4 pl-[52px] items-center">
-          <span className="text-[10px] text-slate-400 flex items-center gap-1"><Ruler size={10} /> {r.distance || ''}</span>
-          <span className="text-[10px] text-slate-400 flex items-center gap-1"><Clock size={10} /> {r.duration || ''}</span>
-        </div>
+        {distanceLabel ? (
+          <div className="flex gap-4 pl-[52px] items-center">
+            <span className="text-[11px] text-slate-400 flex items-center gap-1"><Ruler size={10} /> {distanceLabel}</span>
+          </div>
+        ) : null}
         {isLocked && (
           <p className="mt-2 ml-[52px] text-[10px] font-medium text-slate-500 flex items-center gap-1">
             <AlertTriangle size={10} className="text-slate-400 shrink-0" />

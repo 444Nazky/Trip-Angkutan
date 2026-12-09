@@ -9,7 +9,8 @@ const mocks = vi.hoisted(() => ({
   routes: [
     { code: 'SJRE-TJPN', from: 'SJRE', to: 'TJPN', label: 'Rute lain' },
     { code: 'SBDZ-SJRE', from: 'SBDZ', to: 'SJRE', label: 'Rute utama' },
-  ],
+  ] as Array<{ code: string; from: string; to: string; label: string; distance?: string }>,
+  destPoint: null as null | { id: string; name: string; latitude: number; longitude: number },
   state: {
     condition: 'muatan' as 'muatan' | 'kosong',
     routeCode: null as string | null,
@@ -48,6 +49,25 @@ vi.mock('../../services/geofence', () => ({
   GPS_FIX_EVENT: 'trip:gps-fix',
   resetGpsFixCache: () => {},
   pointIsForOtherDermaga: () => false,
+  distanceMeters: (
+    a: { lat?: number; lng?: number; latitude?: number; longitude?: number },
+    b: { lat?: number; lng?: number; latitude?: number; longitude?: number },
+  ) => {
+    // Haversine sederhana — cukup untuk memverifikasi teks dinamis kartu.
+    const alat = a.lat ?? a.latitude ?? 0
+    const alng = a.lng ?? a.longitude ?? 0
+    const blat = b.lat ?? b.latitude ?? 0
+    const blng = b.lng ?? b.longitude ?? 0
+    const R = 6371000
+    const dLat = ((blat - alat) * Math.PI) / 180
+    const dLon = ((blng - alng) * Math.PI) / 180
+    const h =
+      Math.sin(dLat / 2) ** 2 +
+      Math.cos((alat * Math.PI) / 180) * Math.cos((blat * Math.PI) / 180) * Math.sin(dLon / 2) ** 2
+    return 2 * R * Math.asin(Math.sqrt(h))
+  },
+  formatDistance: (m: number) => (m < 1000 ? `${Math.round(m)}m` : `${parseFloat((m / 1000).toFixed(1))}km`),
+  getRouteDestinationPoint: () => mocks.destPoint,
   getCurrentPosition: () =>
     mocks.state.gpsHangs ? new Promise(() => {}) : Promise.resolve({ lat: 0, lng: 0 }),
   getLastKnownPosition: () => mocks.state.lastFix,
@@ -92,6 +112,7 @@ beforeEach(() => {
   mocks.state.inside = true
   mocks.state.lastFix = null
   mocks.state.gpsHangs = false
+  mocks.destPoint = null
   container = document.createElement('div')
   document.body.appendChild(container)
   root = createRoot(container)
@@ -158,8 +179,7 @@ describe('layar pilih rute', () => {
     expect(dock!.compareDocumentPosition(region!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
-  it('trip kosong lanjut ke Ringkasan tanpa membuka kamera', async () => {
-    mocks.state.condition = 'kosong'
+  it('trip kosong lanjut ke Ringkasan tanpa membuka kamera', async () => {    mocks.state.condition = 'kosong'
     mocks.state.routeCode = 'SBDZ-SJRE'
     const go = vi.fn()
     await render(go)
@@ -175,5 +195,46 @@ describe('layar pilih rute', () => {
       cameraFrom: undefined,
       cameraMode: undefined,
     })
+  })
+
+  it('menampilkan jarak dinamis ke titik tujuan, tanpa baris jam/durasi', async () => {
+    // GPS di (0,0); titik tujuan ~50m di utara.
+    mocks.destPoint = { id: 'g2', name: 'TITIK SJRE', latitude: 0.00045, longitude: 0 }
+    await render()
+    expect(container.textContent).toContain('50m dari TITIK SJRE')
+  })
+
+  it('jarak dinamis tampil juga pada kartu terkunci', async () => {
+    mocks.destPoint = { id: 'g2', name: 'TITIK SJRE', latitude: 0.00045, longitude: 0 }
+    await render()
+    const toggle = [...container.querySelectorAll('button')]
+      .find(el => (el.textContent ?? '').includes('Rute lainnya'))
+    expect(toggle).toBeTruthy()
+    await act(async () => { toggle!.click() })
+    const hits = container.textContent!.match(/50m dari TITIK SJRE/g) ?? []
+    // Satu di kartu aktif, satu di kartu terkunci yang baru dibuka.
+    expect(hits.length).toBe(2)
+  })
+
+  it('memakai jarak statis sebagai fallback bila titik tujuan tak diketahui', async () => {
+    const original = mocks.routes[1]
+    mocks.routes[1] = { ...original, distance: '12 km' }
+    try {
+      await render()
+      expect(container.textContent).toContain('12 km')
+      expect(container.textContent).not.toContain('dari TITIK')
+    } finally {
+      mocks.routes[1] = original
+    }
+  })
+
+  it('menyembunyikan teks jarak bila GPS mati dan tak ada jarak statis', async () => {
+    // Titik tujuan ada, tetapi GPS menggantung dan tak ada fix terakhir.
+    mocks.destPoint = { id: 'g2', name: 'TITIK SJRE', latitude: 0.00045, longitude: 0 }
+    mocks.state.gpsHangs = true
+    await render()
+    expect(container.textContent).not.toContain('dari TITIK SJRE')
+    // Jangan tampilkan "0m" palsu saat posisi tak diketahui.
+    expect(container.textContent).not.toContain('0m')
   })
 })

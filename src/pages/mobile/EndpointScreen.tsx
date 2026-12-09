@@ -15,6 +15,36 @@ import { getStoredGeofencePoints } from '../../services/geofence'
 import { getStoredOfficers } from '../../services/officers'
 import { getStoredVehicleTypes } from '../../services/vehicleTypes'
 import { getOfflineMaster } from '../../services/offlineMaster'
+import { syncNow, syncOfficerCredentials } from '../../services/sync'
+import { useApp } from '../store'
+import type { MobileScreen } from '../types'
+
+/**
+ * Teks ringkas satu baris master: "5 petugas dari master petugas".
+ *
+ * Format: "<N> <unit> dari master <sumber>".
+ */
+export function masterLine(count: number, unit: string, master: string): string {
+  return `${count} ${unit} dari master ${master}`
+}
+
+/** Fraksi progres: "1/2". */
+export function fraction(done: number, total: number): string {
+  return `${done}/${total}`
+}
+
+/**
+ * Hasil akhir sinkronisasi:
+ * - sukses: "sukses 2/2"
+ * - terputus di tengah: "gagal 1/2, sambungan terputus, coba lagi"
+ * - gagal lain: "gagal 1/2, coba lagi"
+ */
+export function resultLine(done: number, total: number, ok: boolean, offline = false): string {
+  if (ok) return `sukses ${done}/${total}`
+  return offline
+    ? `gagal ${done}/${total}, sambungan terputus, coba lagi`
+    : `gagal ${done}/${total}, coba lagi`
+}
 
 type SyncPhase = 'idle' | 'running' | 'done' | 'up-to-date' | 'error'
 
@@ -30,6 +60,7 @@ interface SyncState {
   items: SyncItem[]
   finishedAt: string | null
   error: string | null
+  summary: string | null
 }
 
 const IDLE_SYNC: SyncState = {
@@ -38,6 +69,7 @@ const IDLE_SYNC: SyncState = {
   items: [],
   finishedAt: null,
   error: null,
+  summary: null,
 }
 
 const BLUE = '#2563EB'
@@ -134,10 +166,10 @@ function SyncResultCard({ state }: { state: SyncState }) {
 
   const title =
     state.phase === 'error'
-      ? 'Sinkronisasi Gagal'
+      ? 'gagal'
       : isDone
-        ? 'Sinkronisasi Selesai'
-        : 'Menyinkronkan Data...'
+        ? 'sukses'
+        : 'sinkron...'
 
   const badge =
     state.phase === 'error'
@@ -173,7 +205,7 @@ function SyncResultCard({ state }: { state: SyncState }) {
             <AlertTriangle size={22} className="text-red-500" />
           </div>
           <p className="mt-3 text-[12px] leading-relaxed text-slate-600">
-            {state.error ?? 'Sinkronisasi gagal. Periksa koneksi lalu coba lagi.'}
+            {state.error ?? 'gagal, sambungan terputus, coba lagi'}
           </p>
         </div>
       ) : state.phase === 'up-to-date' ? (
@@ -184,11 +216,16 @@ function SyncResultCard({ state }: { state: SyncState }) {
               <CheckCircle2 size={16} className="text-emerald-500" />
             </span>
           </div>
-          <p className="mt-3 text-sm font-bold text-slate-900">Data Sudah Terbaru</p>
+          <p className="mt-3 text-sm font-bold text-slate-900">terbaru</p>
           <p className="mt-1 max-w-[280px] text-[12px] leading-relaxed text-slate-500">
-            Semua data sudah sinkron.
+            tidak ada perubahan
           </p>
-          <p className="mt-2 text-[11px] text-slate-400">Terakhir dicek {state.finishedAt}</p>
+          <p className="mt-2 text-[11px] text-slate-400">cek {state.finishedAt}</p>
+          {state.summary && (
+            <p data-testid="sync-summary" className="mt-2 text-[12px] font-semibold text-emerald-700">
+              {state.summary}
+            </p>
+          )}
         </div>
       ) : (
         <div className="mt-3 space-y-3">
@@ -201,7 +238,7 @@ function SyncResultCard({ state }: { state: SyncState }) {
             <div className="min-w-0 flex-1">
               <div className="flex items-start justify-between gap-2">
                 <p className="text-[12px] leading-snug text-slate-700">
-                  Memeriksa pembaruan data dari server...
+                  cek server...
                 </p>
                 <Percent value={state.checkProgress} />
               </div>
@@ -225,13 +262,42 @@ function SyncResultCard({ state }: { state: SyncState }) {
               </div>
             </div>
           ))}
+          {state.summary && (
+            <p data-testid="sync-summary" className="text-[12px] font-semibold text-emerald-700">
+              {state.summary}
+            </p>
+          )}
         </div>
       )}
     </div>
   )
 }
 
-export default function EndpointScreen() {
+interface EndpointScreenProps {
+  /** Navigasi antar layar mobile. Diisi MobileApp; opsional supaya render mandiri tetap jalan. */
+  go?: (s: MobileScreen) => void
+}
+
+export default function EndpointScreen({ go }: EndpointScreenProps = {}) {
+  // Mode tamu dibaca dari store bila tersedia (agen lain yang menyediakan
+  // `isGuest`); fallback ke sesi tersimpan supaya render tanpa provider
+  // (mis. pengujian) tetap menentukan mode dengan benar.
+  let storeGuest: boolean | undefined
+  try {
+    const app = useApp() as unknown as { isGuest?: unknown }
+    storeGuest = typeof app?.isGuest === 'boolean' ? app.isGuest : undefined
+  } catch {
+    storeGuest = undefined
+  }
+  let isGuest = storeGuest
+  if (isGuest === undefined) {
+    try {
+      isGuest = !getStoredOfficer()
+    } catch {
+      isGuest = true
+    }
+  }
+
   const [busy, setBusy] = useState(false)
   const [syncing, setSyncing] = useState(false)
   const [status, setStatus] = useState<string | null>(null)
@@ -314,7 +380,7 @@ export default function EndpointScreen() {
       }
       if (!ok) {
         setFailed(true)
-        setStatus('Sesi tidak valid dan tidak dapat diperbarui otomatis. Silakan login ulang dengan PIN.')
+        setStatus('sesi habis, login PIN lagi')
         return
       }
       const res = await prefetchAllCriticalData({ force: true })
@@ -322,15 +388,15 @@ export default function EndpointScreen() {
       const pointCount = res.geofencePoints?.length ?? 0
       if (res.success) {
         setFailed(false)
-        setStatus(`Sesi diperbarui — ${routeCount} rute, ${pointCount} titik`)
+        setStatus(`sesi ok: ${routeCount} rute, ${pointCount} titik`)
       } else {
         setFailed(true)
-        const detail = res.errors.length > 0 ? res.errors[0] : 'Coba lagi atau login ulang.'
-        setStatus(`Sesi aktif, tetapi sinkron data gagal: ${detail}`)
+        const detail = res.errors.length > 0 ? res.errors[0] : 'coba lagi atau login ulang.'
+        setStatus(`sesi ok, sinkron gagal: ${detail}`)
       }
     } catch {
       setFailed(true)
-      setStatus('Gagal memuat ulang sesi. Coba login ulang.')
+      setStatus('gagal muat sesi, login lagi')
     } finally {
       busyRef.current = false
       setBusy(false)
@@ -349,7 +415,59 @@ export default function EndpointScreen() {
       items: [],
       finishedAt: null,
       error: null,
+      summary: null,
     })
+
+    // Mode tamu (belum login): HANYA tarik kredensial petugas. Jangan unduh
+    // data operasional lain dan jangan upload trip.
+    if (isGuest) {
+      try {
+        const pull = syncOfficerCredentials()
+        const checkAnimation = animateProgress(0, 100, 1100, setCheckProgress)
+        const minimumVisible = delay(900)
+        const [res] = await Promise.all([pull, minimumVisible, checkAnimation])
+
+        if (!res.ok) {
+          const reason = res.error ?? 'sambungan terputus, coba lagi'
+          setSyncState(prev => ({
+            ...prev,
+            phase: 'error',
+            error: reason,
+          }))
+          setFailed(true)
+          setStatus(`gagal, ${reason}`)
+          return
+        }
+
+        setSyncState(prev => ({
+          ...prev,
+          phase: 'done',
+          finishedAt: formatClock(new Date()),
+          items: [{
+            key: 'officers',
+            text: masterLine(res.count, 'petugas', 'petugas'),
+            progress: 100,
+          }],
+          summary: resultLine(res.count, res.count, true),
+        }))
+        setFailed(false)
+        setStatus(resultLine(res.count, res.count, true))
+        await delay(400)
+        go?.('profile')
+      } catch {
+        setSyncState(prev => ({
+          ...prev,
+          phase: 'error',
+          error: 'gagal, sambungan terputus, coba lagi',
+        }))
+        setFailed(true)
+        setStatus('gagal, sambungan terputus, coba lagi')
+      } finally {
+        syncingRef.current = false
+        setSyncing(false)
+      }
+      return
+    }
 
     let before = ''
     try { before = masterDataFingerprint() } catch { /* abaikan: bandingkan setelahnya */ }
@@ -366,12 +484,17 @@ export default function EndpointScreen() {
         setSyncState(prev => ({
           ...prev,
           phase: 'error',
-          error: res.errors[0] ?? 'Periksa koneksi lalu coba lagi.',
+          error: res.errors[0] ?? 'sambungan terputus, coba lagi',
         }))
         return
       }
 
       await animateProgress(88, 100, 420, setCheckProgress)
+
+      // Sudah login: unduh data operasional + upload trip pending.
+      const upload = await syncNow().catch(() => ({ synced: 0, failed: 0, reachable: false }))
+      const tripTotal = upload.synced + upload.failed
+      const tripText = resultLine(upload.synced, tripTotal, upload.failed === 0, upload.reachable === false)
 
       const routes = res.routes ?? getStoredRoutes()
       const geofences = res.geofencePoints ?? getStoredGeofencePoints()
@@ -398,47 +521,69 @@ export default function EndpointScreen() {
           ...prev,
           phase: 'up-to-date',
           finishedAt: formatClock(new Date()),
+          summary: tripText,
         }))
+        setStatus(tripText)
         return
       }
 
       const items: SyncItem[] = [
         {
           key: 'routes',
-          text: `${routeCount} rute & koordinat berhasil disinkronisasi`,
+          text: masterLine(routeCount, 'rute', 'rute'),
           progress: 0,
         },
         {
           key: 'dermaga',
-          text: `${dockCount} data dermaga baru/diperbarui berhasil disinkronisasi`,
+          text: masterLine(dockCount, 'dermaga', 'dermaga'),
           progress: 0,
         },
         {
           key: 'officers',
-          text: `${officerCount} data petugas berhasil disinkronisasi`,
+          text: masterLine(officerCount, 'petugas', 'petugas'),
           progress: 0,
         },
         {
           key: 'geofence',
-          text: `${geofenceCount} titik geofence & jadwal berhasil disinkronisasi`,
+          text: masterLine(geofenceCount, 'titik', 'geofence'),
           progress: 0,
         },
         {
           key: 'plates',
-          text: `${plateCount} nomor polisi & ${regionCount} wilayah berhasil disinkronisasi`,
+          text: masterLine(plateCount, 'plat', 'plat'),
+          progress: 0,
+        },
+        {
+          key: 'regions',
+          text: masterLine(regionCount, 'wilayah', 'wilayah'),
           progress: 0,
         },
         {
           key: 'vehicle-types',
-          text: `${vehicleTypeCount} jenis kendaraan & ${tariffCount} tarif berhasil disinkronisasi`,
+          text: masterLine(vehicleTypeCount, 'kendaraan', 'kendaraan'),
           progress: 0,
+        },
+        {
+          key: 'tariffs',
+          text: masterLine(tariffCount, 'tarif', 'tarif'),
+          progress: 0,
+        },
+        {
+          key: 'trips',
+          text: tripText,
+          progress: 100,
         },
       ]
 
       // Tampilkan satu per satu supaya terlihat bertahap, bukan sekaligus.
+      // Item trip sudah final (progress 100), sisanya dianimasikan.
       for (let i = 0; i < items.length; i++) {
         const item = items[i]
         setSyncState(prev => ({ ...prev, items: [...prev.items, item] }))
+        if (item.progress >= 100) {
+          await delay(100)
+          continue
+        }
         await animateProgress(0, 100, 520, value => {
           setSyncState(prev => ({
             ...prev,
@@ -454,12 +599,14 @@ export default function EndpointScreen() {
         ...prev,
         phase: 'done',
         finishedAt: formatClock(new Date()),
+        summary: tripText,
       }))
+      setStatus(tripText)
     } catch {
       setSyncState(prev => ({
         ...prev,
         phase: 'error',
-        error: 'Sinkronisasi gagal. Periksa koneksi lalu coba lagi.',
+        error: 'gagal, sambungan terputus, coba lagi',
       }))
     } finally {
       syncingRef.current = false
@@ -495,7 +642,7 @@ export default function EndpointScreen() {
           ) : (
             <CloudDownload size={16} />
           )}
-          {syncing ? 'Menyinkronkan...' : 'Sinkronisasi'}
+          {syncing ? 'sinkron...' : 'Sinkronisasi'}
         </button>
         {status && (
           <p className={`mt-2 text-[12px] ${failed ? 'text-red-600' : 'text-emerald-700'}`}>

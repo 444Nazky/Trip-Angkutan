@@ -132,10 +132,8 @@ describe('Rekap Trip mobile', () => {
 
     // Bar biru bawah memakai label "Total" (bukan "Subtotal") dan grid 4 kolom
     // yang sama dengan tabel golongan: 40% label, 20% Ada, 20% Tanpa, 20% Subtotal.
-    const bottomBar = [...container.querySelectorAll('div')]
-      .find(el => el.children.length === 4
-        && el.children[0].textContent === 'Total'
-        && (el as HTMLElement).style.backgroundColor === 'rgb(18, 43, 66)')
+    // Warna latar kini lewat kelas .recap-totalbar (adaptif light/dark).
+    const bottomBar = container.querySelector('.recap-totalbar')
     expect(bottomBar).toBeTruthy()
     expect(bottomBar?.textContent).toContain('Total')
     expect(bottomBar?.textContent).not.toContain('Subtotal')

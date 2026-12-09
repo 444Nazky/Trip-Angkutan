@@ -19,6 +19,7 @@ import EndpointScreen from './EndpointScreen'
 import DermagaSelectScreen from './DermagaSelectScreen'
 import GeofenceConfigScreen from './GeofenceConfigScreen'
 import SyncFailureToast from '../../components/SyncFailureToast'
+import GuestLoginPrompt from '../../components/GuestLoginPrompt'
 import DailySyncGate from '../../components/DailySyncGate'
 import type { MobileScreen } from '../types'
 import type { Dermaga } from '../../services/auth'
@@ -33,11 +34,20 @@ const ZOOM_SCREENS: MobileScreen[] = ['camera', 'trip-summary', 'trip-complete',
 const SHEET_SCREENS: MobileScreen[] = ['trip-condition', 'vehicle-form', 'pin-verify']
 const TAB_SCREENS: MobileScreen[] = ['home', 'history', 'location', 'endpoint', 'profile']
 
+/**
+ * Layar yang tertutup untuk tamu (mode lihat saja):
+ * - 'location' + 'geofence-config' = daftar lokasi aktif (kontrak: diblokir,
+ *   tampilkan notifikasi login).
+ * - 'sync-trips' = antrean kirim trip (kontrak: "mengirim trip" diblokir).
+ * Layar lain (termasuk Server/Endpoint & Profil) tetap boleh dibuka.
+ */
+const GUEST_BLOCKED_SCREENS: MobileScreen[] = ['location', 'geofence-config', 'sync-trips']
+
 
 
 
 export default function MobileApp() {
-  const { officer, setActiveDermaga } = useApp()
+  const { officer, setActiveDermaga, isGuest, requireAuth } = useApp()
   const [screen, setScreen] = useState<MobileScreen>('home')
   const [anim, setAnim] = useState<AnimKind>('tab')
   const [pendingDermagas, setPendingDermagas] = useState<Dermaga[] | null>(null)
@@ -87,6 +97,13 @@ export default function MobileApp() {
 
   function go(next: MobileScreen) {
     if (next === screen) return
+    // Tamu mode lihat saja: layar aksi kirim/lokasi diblokir di pintu
+    // navigasi (lapis kedua setelah guard store). Pratinjau layar lain
+    // tetap boleh.
+    if (isGuest && GUEST_BLOCKED_SCREENS.includes(next)) {
+      requireAuth(next === 'sync-trips' ? 'mengirim trip' : 'membuka daftar lokasi aktif')
+      return
+    }
     const path = stack.current
     const at = path.lastIndexOf(next)
     let kind: AnimKind
@@ -114,6 +131,8 @@ export default function MobileApp() {
   }
 
   function handleStartTrip() {
+    // Tamu tidak boleh memulai trip (notifikasi + batal).
+    if (!requireAuth('memulai trip')) return
     const accesses = officer.dermagaAccess || []
     if (accesses.length > 1) {
       setSelectedDockId(null)
@@ -131,6 +150,11 @@ export default function MobileApp() {
 
   function goTab(next: MobileScreen) {
     if (next === screen) return
+    // Penjagaan yang sama dengan go(): tab Lokasi Aktif tertutup untuk tamu.
+    if (isGuest && GUEST_BLOCKED_SCREENS.includes(next)) {
+      requireAuth(next === 'sync-trips' ? 'mengirim trip' : 'membuka daftar lokasi aktif')
+      return
+    }
     const path = stack.current
     const at = path.lastIndexOf(next)
     stack.current = at >= 0 ? path.slice(0, at + 1) : [...path, next]
@@ -168,6 +192,7 @@ export default function MobileApp() {
         )}
         <SyncFailureToast />
         <DailySyncGate />
+        <GuestLoginPrompt />
       </>
     )
   }
@@ -182,6 +207,7 @@ export default function MobileApp() {
         )}
         <SyncFailureToast />
         <DailySyncGate />
+        <GuestLoginPrompt />
       </>
     )
   }
@@ -191,6 +217,7 @@ export default function MobileApp() {
       <div key={screen} className={`scr-anim scr-anim-${anim} min-h-full`}>{screenMap[screen]}</div>
       <SyncFailureToast />
       <DailySyncGate />
+      <GuestLoginPrompt />
     </MobileShell>
   )
 }

@@ -1,7 +1,8 @@
 import { useState, useCallback, useEffect } from 'react'
-import { Home, List, MapPin, Server, User, X } from 'lucide-react'
+import { Home, List, MapPin, Server, User, X, Lock } from 'lucide-react'
 import type { ElementType } from 'react'
 import MobileModal from '../../components/MobileModal'
+import { useApp } from '../store'
 
 
 
@@ -42,6 +43,10 @@ interface NavConfirmDialog {
 
 
 export default function FloatingBottomNav({ activeScreen, onNavigate }: FloatingBottomNavProps) {
+  // isGuest dibaca di sini supaya tab Lokasi Aktif bisa digembok untuk tamu.
+  // useApp wajib tersedia: nav selalu dirender di dalam AppProvider
+  // (MobileApp -> MobileShell -> FloatingBottomNav).
+  const { isGuest, requireAuth } = useApp()
   const [confirmDialog, setConfirmDialog] = useState<NavConfirmDialog>({
     isOpen: false,
     message: '',
@@ -87,6 +92,12 @@ export default function FloatingBottomNav({ activeScreen, onNavigate }: Floating
   }, [confirmDialog.isOpen, confirmDialog.countdown])
 
   const handleNavClick = (id: string) => {
+    // Tamu mode lihat saja: tab Lokasi Aktif diblokir + notifikasi login.
+    // Tab lain (Beranda, Riwayat, Server, Profil) tetap boleh dibuka.
+    if (id === 'location' && isGuest) {
+      requireAuth('membuka daftar lokasi aktif')
+      return
+    }
     if (activeScreen === 'trip-summary') {
       const label = navItems.find(item => item.id === id)?.label ?? 'Menu'
       openConfirmDialog(`Yakin ke ${label}? Trip belum disimpan.`, () => onNavigate(id))
@@ -101,16 +112,24 @@ export default function FloatingBottomNav({ activeScreen, onNavigate }: Floating
         <nav className="bg-white rounded-2xl shadow-lg border border-slate-100 flex justify-around items-center py-3 px-2">
           {navItems.map(({ id, label, icon: Icon }) => {
             const isActive = activeScreen === id
+            const locked = id === 'location' && isGuest
             return (
               <button
                 key={id}
                 onClick={() => handleNavClick(id)}
-                className={`flex flex-col items-center gap-1 px-2 py-1.5 rounded-2xl transition-all active:scale-95 ${
+                className={`relative flex flex-col items-center gap-1 px-2 py-1.5 rounded-2xl transition-all active:scale-95 ${
                   isActive ? 'text-blue-600 font-semibold bg-blue-50' : 'text-slate-400 hover:text-slate-600'
                 }`}
               >
                 <Icon size={20} strokeWidth={isActive ? 2.5 : 1.8} />
                 <span className="text-[9px] font-medium leading-tight">{label}</span>
+                {locked && (
+                  <Lock
+                    size={10}
+                    className="absolute right-1 top-1 text-slate-400"
+                    aria-label="Perlu masuk untuk membuka"
+                  />
+                )}
               </button>
             )
           })}

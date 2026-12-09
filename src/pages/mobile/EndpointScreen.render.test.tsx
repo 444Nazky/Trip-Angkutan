@@ -19,6 +19,15 @@ import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import EndpointScreen from './EndpointScreen'
 
+vi.mock('../store', () => ({
+  useApp: () => ({ isGuest: false }),
+}))
+
+vi.mock('../../services/sync', () => ({
+  syncNow: async () => ({ synced: 0, failed: 0, reachable: true }),
+  syncOfficerCredentials: async () => ({ ok: true, count: 0 }),
+}))
+
 let container: HTMLDivElement
 let root: Root
 

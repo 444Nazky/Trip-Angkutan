@@ -30,6 +30,7 @@ import {
 } from '../services/tripDraft'
 import { getCachedSettings, pullAppSettings } from '../services/appSettings'
 import { buildCancelDocument, queueCancelDocument, readDeliveredCancels } from '../services/tripCancel'
+import { GUEST_ID, GUEST_NAME, isGuestOfficerId, notifyGuestBlocked } from '../services/guestGuard'
 import type { MobileScreen } from './types'
 import type { Officer } from './types'
 
@@ -193,9 +194,23 @@ export type VerifyIntent = 'switch' | 'security'
 
 interface StoreValue {
   loggedIn: boolean
-  login: (userType: 'admin' | 'member') => void
+  login: (userType: 'admin' | 'member' | 'guest') => void
+  /**
+   * Masuk sebagai tamu: sesi baca-saja (lihat/pratinjau halaman boleh,
+   * aksi tulis/kirim diblokir lewat `requireAuth` + guard di bawah).
+   * Tidak menyentuh sesi backend, tidak butuh region/rute/dermagaAccess.
+   */
+  loginGuest: () => void
+  /**
+   * Penjaga aksi untuk mode tamu. Bila tamu: tampilkan notifikasi
+   * "Masuk dulu untuk <action>." dan kembalikan false (aksi JANGAN jalan);
+   * bila petugas login: kembalikan true.
+   */
+  requireAuth: (action: string) => boolean
+  /** true bila sesi saat ini adalah tamu (mode lihat saja). */
+  isGuest: boolean
   logout: () => void
-  userType: 'admin' | 'member'
+  userType: 'admin' | 'member' | 'guest'
   officer: Officer
   setOfficerId: (id: string) => void
   refreshOfficers: (force?: boolean) => Promise<void>
@@ -794,6 +809,26 @@ const EMPTY_OFFICER: Officer = {
   dermagaAccess: [],
 }
 
+/**
+ * Identitas sesi tamu (mode lihat saja).
+ *
+ * Sengaja TANPA region/rute/dermagaAccess: tanpa akses dermaga, layar
+ * Beranda menampilkan "Hubungi Admin" dan alur mulai-trip tidak bisa jalan
+ * (lapis kedua setelah guard `requireAuth`).
+ */
+export const GUEST_OFFICER: Officer = {
+  id: GUEST_ID,
+  name: GUEST_NAME,
+  username: 'tamu',
+  initials: 'TM',
+  region: '',
+  regionName: '',
+  regions: [],
+  pin: '',
+  status: 'Aktif',
+  dermagaAccess: [],
+}
+
 export function healDermagaAccess(list: Officer[]): Officer[] {
   const byId = new Map(getStoredOfficers().map(s => [String(s.id), s.dermagaAccess ?? []]))
   return list.map(o => {
@@ -808,7 +843,7 @@ export function healDermagaAccess(list: Officer[]): Officer[] {
 
 export function AppProvider({ children }: { children: ReactNode }) {
   const [loggedIn, setLoggedIn] = useState<boolean>(() => load(LS.session, false))
-  const [userType, setUserType] = useState<'admin' | 'member'>(() => load('trip.userType', 'member'))
+  const [userType, setUserType] = useState<'admin' | 'member' | 'guest'>(() => load('trip.userType', 'member') as 'admin' | 'member' | 'guest')
   const [officerId, setOfficerIdState] = useState<string>(() => String(load(LS.officer, '')))
   // ponytail: JANGAN mengisi riwayat dengan data contoh. Riwayat & laporan
   // harus murni berasal dari trip yang benar-benar dicatat petugas di perangkat.
@@ -1109,6 +1144,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, [userType])
 
   const officer = useMemo(() => {
+    // Sesi tamu: identitas tetap "Tamu" walau roster kosong/belum sync.
+    if (isGuestOfficerId(officerId)) return GUEST_OFFICER
     const inRoster = officers.find(o => String(o.id) === String(officerId))
     if (inRoster) return inRoster
     try {
@@ -1135,7 +1172,22 @@ export function AppProvider({ children }: { children: ReactNode }) {
     return EMPTY_OFFICER as Officer
   }, [officers, officerId])
 
-  const login = useCallback((type: 'admin' | 'member') => {
+  // Mode tamu = sesi lihat-saja. Sumber kebenarannya ganda (userType dan
+  // officerId) supaya tetap terdeteksi walau satu sisi terisi lebih dulu
+  // (mis. restore localStorage setelah refresh).
+  const isGuest = userType === 'guest' || isGuestOfficerId(officerId)
+  const isGuestRef = useRef(isGuest)
+  useEffect(() => { isGuestRef.current = isGuest }, [isGuest])
+
+  const requireAuth = useCallback((action: string): boolean => {
+    if (isGuestRef.current) {
+      notifyGuestBlocked(action)
+      return false
+    }
+    return true
+  }, [])
+
+  const login = useCallback((type: 'admin' | 'member' | 'guest') => {
     setUserType(type)
     setLoggedIn(true)
     if (type === 'member') {
@@ -1147,12 +1199,29 @@ export function AppProvider({ children }: { children: ReactNode }) {
       void refreshOfficersRef.current?.(true)
     }
   }, [officerId])
+  /**
+   * Masuk sebagai tamu (mode lihat saja).
+   *
+   * - loggedIn = true supaya App mengarah ke MobileApp (bukan LoginPage).
+   * - officer = { id: 'guest', name: 'Tamu' } TANPA region/rute/dermagaAccess.
+   * - TIDAK menyentuh sesi backend / roster / prefetch.
+   */
+  const loginGuest = useCallback(() => {
+    setDetailTripId(null)
+    setPendingOfficerId(null)
+    setOfficerIdState(GUEST_ID)
+    setUserType('guest')
+    setLoggedIn(true)
+  }, [])
   const logout = useCallback(() => {
     setLoggedIn(false)
     setUserType('member')
 
     setDetailTripId(null)
     setPendingOfficerId(null)
+    // Sesi tamu dibersihkan juga: jangan sisakan officer 'guest' untuk
+    // login berikutnya.
+    if (isGuestRef.current) setOfficerIdState('')
     // Draft TIDAK dihapus saat logout: setiap petugas punya draft sendiri,
     // jadi isiannya tetap ada kalau petugas itu login lagi (atau dipakai
     // petugas lain di perangkat yang sama).
@@ -1179,6 +1248,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
    * ditindaklanjuti admin.
    */
   const cancelDraft = useCallback((reason: string): boolean => {
+    // Tamu tidak boleh membatalkan/membuat dokumen apa pun.
+    if (!requireAuth('membatalkan trip')) return false
     const reasonText = String(reason ?? '').trim()
     if (!reasonText) return false
     const current = draftRef.current
@@ -1240,31 +1311,46 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setActiveDermagaId(null)
     void writeDraftFor(draftOwnerRef.current, null)
     return true
-  }, [officer.id, officer.name])
+  }, [officer.id, officer.name, requireAuth])
+  // patchDraft SENGAJA tidak diguard: isinya dipakai juga untuk state
+  // navigasi/kamera (cameraFrom, ocrResult, ...). Jalur yang benar-benar
+  // menyimpan data (addVehicle, finish*, cancelDraft, ...) diguard
+  // satu per satu, jadi ketikan tamu tidak pernah tersimpan/terkirim.
   const patchDraft = useCallback((p: Partial<Draft>) => setDraft(d => ({ ...d, ...p })), [])
   const setActiveDermaga = useCallback((id: string | null) => setActiveDermagaId(id), [])
   const addVehicle = useCallback(
-    (v: VehicleEntry) => setDraft(d => ({ ...d, vehicles: [...d.vehicles, v] })),
-    [],
+    (v: VehicleEntry) => {
+      if (!requireAuth('menyimpan kendaraan')) return
+      setDraft(d => ({ ...d, vehicles: [...d.vehicles, v] }))
+    },
+    [requireAuth],
   )
   const patchDraftVehicle = useCallback(
-    (index: number, fields: Partial<VehicleEntry>) => setDraft(d => ({
-      ...d,
-      vehicles: d.vehicles.map((v, i) => (i === index ? { ...v, ...fields } : v)),
-    })),
-    [],
+    (index: number, fields: Partial<VehicleEntry>) => {
+      if (!requireAuth('mengubah kendaraan')) return
+      setDraft(d => ({
+        ...d,
+        vehicles: d.vehicles.map((v, i) => (i === index ? { ...v, ...fields } : v)),
+      }))
+    },
+    [requireAuth],
   )
-  const removeDraftVehicle = useCallback((index: number) => setDraft(d => {
-    const vehicles = d.vehicles.filter((_, i) => i !== index)
-    return {
-      ...d,
-      vehicles,
-      editVehicleIndex: d.editVehicleIndex != null && d.editVehicleIndex >= vehicles.length
-        ? null
-        : d.editVehicleIndex,
-    }
-  }), [])
-  const editDraftVehicle = useCallback((index: number) => setDraft(d => {
+  const removeDraftVehicle = useCallback((index: number) => {
+    if (!requireAuth('menghapus kendaraan')) return
+    setDraft(d => {
+      const vehicles = d.vehicles.filter((_, i) => i !== index)
+      return {
+        ...d,
+        vehicles,
+        editVehicleIndex: d.editVehicleIndex != null && d.editVehicleIndex >= vehicles.length
+          ? null
+          : d.editVehicleIndex,
+      }
+    })
+  }, [requireAuth])
+  const editDraftVehicle = useCallback((index: number) => {
+    if (!requireAuth('mengubah kendaraan')) return
+    setDraft(d => {
     const v = d.vehicles[index]
     if (!v) return d
     return {
@@ -1280,8 +1366,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
       cameraMode: 'photo',
       cameraReturn: 'vehicle-form',
     }
-  }), [])
-  const startTrip = useCallback(() => setDraft(d => ({ ...d, startedAt: d.startedAt ?? Date.now() })), [])
+    })
+  }, [requireAuth])
+  const startTrip = useCallback(() => {
+    // Tamu tidak boleh memulai trip.
+    if (!requireAuth('memulai trip')) return
+    setDraft(d => ({ ...d, startedAt: d.startedAt ?? Date.now() }))
+  }, [requireAuth])
   const commitTrip = useCallback((
     t: Trip,
     photos?: { dataUrl: string; mimeType: string }[],
@@ -1312,6 +1403,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
     void addToSyncQueue(tripWithSync, photoList, tripPhotoEntry, proofPhotoEntry)
   }, [])
   const finishEmptyTrip = useCallback(() => {
+    // Tamu tidak boleh mengirim trip.
+    if (!requireAuth('mengirim trip')) return
     if (!draft.selfieUrl) {
       console.warn('[trip] finishEmptyTrip dipanggil tanpa swafoto petugas — dibatalkan')
       return
@@ -1374,8 +1467,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
       proofLongitude: draft.proofLongitude ?? null,
     }
     commitTrip(trip)
-  }, [draft, officer.name, officer.id, commitTrip])
+  }, [draft, officer.name, officer.id, commitTrip, requireAuth])
   const finishMuatanTrip = useCallback(() => {
+    // Tamu tidak boleh mengirim trip.
+    if (!requireAuth('mengirim trip')) return
     if (draft.condition !== 'muatan') return
     if (!draft.selfieUrl) {
       console.warn('[trip] finishMuatanTrip ditolak: swafoto petugas belum diambil')
@@ -1442,7 +1537,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       proofLongitude: draft.proofLongitude ?? null,
     }
     commitTrip(trip)
-  }, [draft, officer.name, officer.id, commitTrip])
+  }, [draft, officer.name, officer.id, commitTrip, requireAuth])
   /**
    * Buka trip yang sudah ada ke draft untuk diedit.
    *
@@ -1451,6 +1546,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
    * sehingga server memperbarui trip berdasarkan clientTripId + completedAt.
    */
   const editTrip = useCallback((trip: Trip) => {
+    // Tamu tidak boleh mengedit trip (mode lihat saja).
+    if (!requireAuth('mengubah trip')) return
     const startedMs = Date.parse(trip.startedAt ?? '')
     setDraft({
       ...emptyDraft,
@@ -1474,27 +1571,31 @@ export function AppProvider({ children }: { children: ReactNode }) {
       cameraMode: 'photo',
       cameraReturn: 'trip-summary',
     })
-  }, [])
+  }, [requireAuth])
   const markTripSynced = useCallback((id: string, target?: string) => {
     setTrips(prev => prev.map(t => (
       t.id === id ? { ...t, synced: true, syncedTarget: target ?? t.syncedTarget } : t
     )))
   }, [])
   const patchTripPhoto = useCallback((tripId: string, fields: Partial<Trip>) => {
+    // Mengubah foto = mengubah data + antre kirim ulang: tamu dilarang.
+    if (!requireAuth('mengubah foto trip')) return
     const current = tripsRef.current.find(t => t.id === tripId)
     if (!current) return
     const updated: Trip = { ...current, ...fields, synced: false, updatedAt: Date.now() }
     setTrips(prev => prev.map(t => (t.id === tripId ? updated : t)))
     void retrySyncItem(updated)
-  }, [])
+  }, [requireAuth])
   const patchVehiclePhoto = useCallback((tripId: string, vehicleIndex: number, fields: Partial<VehicleEntry>) => {
+    // Mengubah foto = mengubah data + antre kirim ulang: tamu dilarang.
+    if (!requireAuth('mengubah foto kendaraan')) return
     const current = tripsRef.current.find(t => t.id === tripId)
     if (!current?.vehicles?.[vehicleIndex]) return
     const vehicles = current.vehicles.map((v, i) => (i === vehicleIndex ? { ...v, ...fields } : v))
     const updated: Trip = { ...current, vehicles, synced: false, updatedAt: Date.now() }
     setTrips(prev => prev.map(t => (t.id === tripId ? updated : t)))
     void retrySyncItem(updated)
-  }, [])
+  }, [requireAuth])
   const beginVerify = useCallback((opts: { pendingOfficerId: string | null; intent: VerifyIntent }) => {
     setPendingOfficerId(opts.pendingOfficerId)
     setVerifyIntent(opts.intent)
@@ -1503,15 +1604,19 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const saveOfficers = useCallback((rows: Officer[]) => setOfficers(rows), [])
 
   const clearAllTrips = useCallback(() => {
+    // Menghapus SELURUH riwayat lokal: tamu dilarang.
+    if (!requireAuth('menghapus data trip')) return
     setTrips([])
     setDetailTripId(null)
     try { localStorage.removeItem(LS.trips) } catch { /* ignore */ }
     void dbClear('trips')
     void dbClear('pending')
     notifyQueueListeners()
-  }, [])
+  }, [requireAuth])
 
   const deleteTrip = useCallback((id: string) => {
+    // Tamu mode lihat saja: tidak boleh menghapus apa pun.
+    if (!requireAuth('menghapus data trip')) return
     setTrips(prev => prev.filter(t => String(t.id) !== String(id)))
     setDetailTripId(prev => (prev && String(prev) === String(id) ? null : prev))
     setDraft(prev => (prev.editingTripId && String(prev.editingTripId) === String(id)
@@ -1519,9 +1624,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
       : prev))
     void dbDelete('trips', String(id))
     void removeSyncItemsForTrip(String(id))
-  }, [])
+  }, [requireAuth])
 
   const deleteTripVehicle = useCallback((id: string, vehicleIndex: number) => {
+    // Tamu mode lihat saja: tidak boleh menghapus apa pun.
+    if (!requireAuth('menghapus data kendaraan')) return
     const current = tripsRef.current.find(t => String(t.id) === String(id))
     if (!current?.vehicles?.[vehicleIndex]) return
     const updated: Trip = {
@@ -1531,9 +1638,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }
     setTrips(prev => prev.map(t => (String(t.id) === String(id) ? updated : t)))
     if (!current.synced) void retrySyncItem(updated)
-  }, [])
+  }, [requireAuth])
 
   const refreshOfficers = useCallback(async (force = false) => {
+    // Tamu tidak punya sesi backend: jangan sentuh roster/autentikasi.
+    if (isGuestRef.current) return
     let synced
     try {
       synced = await syncOfficersToLocal(force)
@@ -1603,7 +1712,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const value = useMemo<StoreValue>(() => ({
-    loggedIn, login, logout, userType,
+    loggedIn, login, loginGuest, requireAuth, isGuest, logout, userType,
     officer, setOfficerId, refreshOfficers,
     trips,
     tripsLoaded,
@@ -1617,7 +1726,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     pendingOfficerId, verifyIntent, beginVerify, clearVerify,
     setActiveDermaga,
     clearAllTrips, deleteTrip, deleteTripVehicle,
-  }), [loggedIn, login, logout, userType, officer, setOfficerId, refreshOfficers, trips, tripsLoaded, tariffs, vehicleTypes, officers, saveOfficers,
+  }), [loggedIn, login, loginGuest, requireAuth, isGuest, logout, userType, officer, setOfficerId, refreshOfficers, trips, tripsLoaded, tariffs, vehicleTypes, officers, saveOfficers,
     draft, draftInfo, draftLocked, draftTtlMinutes, resetDraft, cancelDraft, patchDraft, addVehicle, patchDraftVehicle, removeDraftVehicle, editDraftVehicle, editTrip,
     startTrip, finishEmptyTrip, finishMuatanTrip,
     patchTripPhoto, patchVehiclePhoto, detailTripId, pendingOfficerId, verifyIntent, beginVerify, clearVerify,

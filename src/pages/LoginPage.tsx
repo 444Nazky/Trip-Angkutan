@@ -3,14 +3,14 @@ import { Eye, EyeOff, Settings, User } from 'lucide-react'
 import { api } from '../services/api'
 import {
   loginOffline,
-  memberLogin,
   SESSION_READY_EVENT,
   verifyPinOffline,
 } from '../services/auth'
 import { initializeSync } from '../services/sync'
-import { getStoredOfficers, syncOfficersToLocal } from '../services/officers'
-import { prefetchAllCriticalData } from '../services/prefetch'
+import { getStoredOfficers } from '../services/officers'
 import ServerSettingsModal from '../components/ServerSettingsModal'
+import { useApp } from './store'
+import { applyMobileTheme, applyStoredMobileTheme } from '../services/mobileTheme'
 import appPkg from '../../package.json'
 
 // Logo dari aset yang disalin build ke www/assets (lihat angular.json).
@@ -18,20 +18,13 @@ const karyamasLogo = './assets/karyamas_clean.png'
 
 interface LoginPageProps {
   onLogin: () => void
+  onGuest?: () => void
 }
 
-// WiFi yang tersambung tapi server kantor mati membuat login online menunggu
-// timeout penuh. Beri jaringan jendela singkat ini; kalau lewat, PIN lokal yang
-// sudah valid dipakai supaya petugas tetap bisa masuk segera.
-const OFFLINE_GRACE_MS = 2500
-
-function settleWithin(p: Promise<unknown>, ms: number): Promise<void> {
-  return new Promise<void>(resolve => {
-    const timer = setTimeout(resolve, ms)
-    const done = () => { clearTimeout(timer); resolve() }
-    void p.then(done, done)
-  })
-}
+// Pesan sync-first: kredensial HANYA dari roster offline. Singkat saja,
+// detail alur ada di hint tombol Server.
+export const CREDENTIAL_SYNC_HINT =
+  'HOME → Server → Sinkronisasi, lalu login lagi.'
 
 export async function tryOfflineLogin(u: string, p: string): Promise<boolean> {
   if (!u || !p) return false
@@ -71,7 +64,7 @@ export async function tryOfflineLogin(u: string, p: string): Promise<boolean> {
   return false
 }
 
-export default function LoginPage({ onLogin }: LoginPageProps) {
+export default function LoginPage({ onLogin, onGuest }: LoginPageProps) {
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState<string | null>(null)
@@ -98,6 +91,13 @@ export default function LoginPage({ onLogin }: LoginPageProps) {
     return () => { alive = false }
   }, [])
 
+  // Halaman login SELALU terang agar logo & desain lingkaran tidak rusak
+  // oleh tema gelap. Dikembalikan ke tema tersimpan saat halaman ditutup.
+  useEffect(() => {
+    applyMobileTheme('light')
+    return () => { applyStoredMobileTheme() }
+  }, [])
+
   useEffect(() => {
     const on  = () => setIsOnline(true)
     const off  = () => setIsOnline(false)
@@ -106,6 +106,12 @@ export default function LoginPage({ onLogin }: LoginPageProps) {
     return () => { window.removeEventListener('online', on); window.removeEventListener('offline', off) }
   }, [])
 
+  // Mode tamu via store.loginGuest() (kontrak agen guest-mode).
+  const { loginGuest } = useApp()
+  const storeCtx = { loginGuest } as { loginGuest?: unknown }
+
+  // Login SYNC-FIRST: hanya lewat roster offline lokal. Walau perangkat
+  // online/intranet, TIDAK ada pemanggilan login online di sini.
   const handleLogin = async () => {
     if (!username.trim() || !password) {
       setError('ID petugas & PIN harus diisi.')
@@ -117,66 +123,21 @@ export default function LoginPage({ onLogin }: LoginPageProps) {
     const u = username.trim()
     const p = password
     try {
-      // ponytail: online-first — 401 server = kredensial salah, jangan ditutupi login offline.
-      // Offline hanya fallback saat jaringan mati, bukan saat kredensial ditolak.
-      if (navigator.onLine) {
-        // ponytail: cek PIN lokal berjalan BERBARENGAN dengan login online.
-        // Kalau server lambat/tidak menjawab, petugas tidak perlu menunggu
-        // timeout — lewat OFFLINE_GRACE_MS langsung masuk mode offline.
-        let onlineSettled = false
-        const online = memberLogin(u, p).finally(() => { onlineSettled = true })
-        const offlineOk = await verifyPinOffline(u, p).catch(() => false)
-        if (offlineOk && !onlineSettled) {
-          await settleWithin(online, OFFLINE_GRACE_MS)
-        }
-        if (offlineOk && !onlineSettled) {
-          // Request online dibiarkan selesai di latar belakang: kalau ternyata
-          // berhasil, token & sesinya tetap terpasang untuk sinkronisasi.
-          if (await tryOfflineLogin(u, p)) {
-            void initializeSync()
-            onLogin()
-            void syncOfficersToLocal(true).catch(() => undefined)
-            void prefetchAllCriticalData().catch(() => undefined)
-            return
-          }
-        }
-        const result = await online
-        if (result.success) {
-          void initializeSync()
-          void syncOfficersToLocal(true).catch(() => undefined)
-          // ponytail: setelah login pertama, TARIK SEMUA data sekaligus
-          // (rute, geofence, tarif, akses dermaga) supaya langkah berikutnya
-          // (pilih rute, form kendaraan) instan — tidak ada spinner jaringan.
-          void prefetchAllCriticalData({ force: true }).catch(() => undefined)
-          window.dispatchEvent(new Event(SESSION_READY_EVENT))
-          onLogin()
-          return
-        }
-        const msg = result.error || ''
-        if (/timeout|network|failed|fetch|terjangkau|merespon|unreachable/i.test(msg)) {
-          if (await tryOfflineLogin(u, p)) {
-            void initializeSync()
-            onLogin()
-            void syncOfficersToLocal(true).catch(() => undefined)
-            void prefetchAllCriticalData().catch(() => undefined)
-            return
-          }
-          setError('Server tidak terjangkau dan PIN lokal tidak cocok. Masuk online lalu sinkronkan data petugas.')
-        } else {
-          // ponytail: tampilkan pesan spesifik backend (tidak terdaftar/nonaktif/PIN salah)
-          // supaya admin tahu apa yang harus dicocokkan di dashboard.
-          setError(/tidak terdaftar|nonaktif|PIN salah/i.test(msg) ? msg : 'Username atau password salah.')
-        }
-      return
-      }
-
       if (await tryOfflineLogin(u, p)) {
         void initializeSync()
         onLogin()
         return
       }
 
-      setError('Akun/PIN belum ada di perangkat. Masuk online dulu.')
+      let rosterEmpty = false
+      try {
+        rosterEmpty = getStoredOfficers().length === 0
+      } catch { /* anggap PIN tak cocok bila roster tak terbaca */ }
+      setError(
+        rosterEmpty
+          ? `Belum ada kredensial di perangkat ini. ${CREDENTIAL_SYNC_HINT}`
+          : `ID petugas / PIN tidak cocok. ${CREDENTIAL_SYNC_HINT}`,
+      )
     } catch {
       setError('Verifikasi gagal. Coba lagi.')
     } finally {
@@ -184,51 +145,60 @@ export default function LoginPage({ onLogin }: LoginPageProps) {
     }
   }
 
-  // Tombol HOME: kembali ke halaman utama bila sesi petugas masih tersimpan
-  // di perangkat (tanpa login ulang). Tanpa sesi, tampilkan petunjuk masuk.
+  // Tombol HOME: masuk mode tamu via store.loginGuest() (bukan login member).
   const goHome = () => {
-    try {
-      const raw = localStorage.getItem('trip.auth.officer.v1') || localStorage.getItem('trip.officer')
-      if (raw) {
-        const sess = JSON.parse(raw) as { id?: unknown; name?: unknown; username?: unknown }
-        if (sess && (sess.id || sess.name || sess.username)) {
-          window.dispatchEvent(new Event(SESSION_READY_EVENT))
-          onLogin()
-          return
-        }
-      }
-    } catch { /* abaikan, tampilkan petunjuk di bawah */ }
-    setError('Belum ada sesi tersimpan. Silakan masuk dulu.')
+    setError(null)
+    if (onGuest) {
+      onGuest()
+      return
+    }
+    const fn = storeCtx?.loginGuest
+    if (typeof fn === 'function') {
+      (fn as () => void)()
+      return
+    }
+    // Fallback aman bila store.loginGuest belum tersedia (agen store belum
+    // merge): tandai tamu lokal lalu lanjut agar alur tidak buntu.
+    try { localStorage.setItem('trip.guest.v1', '1') } catch { /* quota */ }
+    onLogin()
   }
 
   const onKey = (e: React.KeyboardEvent) => {
     if (e.key === 'Enter') void handleLogin()
   }
 
-  return (
-    <div className="min-h-screen flex flex-col bg-white overflow-hidden">
+  // Keyboard avoidance: saat input difokuskan, gulir agar tidak tertutup
+  // keyboard virtual HP (container utama boleh scroll).
+  const scrollToInput = (e: React.FocusEvent<HTMLElement>) => {
+    try {
+      e.currentTarget.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    } catch { /* DOM lama: abaikan */ }
+  }
 
-      {/* ── Header dekorasi: lingkaran navy + aksen kuning ── */}
-      <div className="relative shrink-0" style={{ height: 248 }}>
+  return (
+    <div className="min-h-screen flex flex-col bg-white overflow-y-auto">
+
+      {/* ── Header compact: lingkaran navy + aksen kuning ── */}
+      <div className="relative shrink-0" style={{ height: 155 }}>
         {/* Lingkaran biru navy menempel ke sisi kiri & atas layar */}
         <div
           className="absolute rounded-full"
-          style={{ width: 302, height: 302, left: -84, top: -92, backgroundColor: '#123166' }}
+          style={{ width: 210, height: 210, left: -60, top: -70, backgroundColor: '#123166' }}
         />
         {/* Aksen kuning kanan, menimpa tepi lingkaran navy */}
         <div
           className="absolute rounded-full"
-          style={{ width: 132, height: 132, left: 196, top: 30, backgroundColor: '#FBC02D' }}
+          style={{ width: 88, height: 88, left: 132, top: 18, backgroundColor: '#FBC02D' }}
         />
         {/* Aksen kuning bawah, menimpa tepi bawah lingkaran navy */}
         <div
           className="absolute rounded-full"
-          style={{ width: 102, height: 102, left: -16, top: 178, backgroundColor: '#FBC02D' }}
+          style={{ width: 68, height: 68, left: -12, top: 116, backgroundColor: '#FBC02D' }}
         />
         {/* Teks sapaan di dalam area navy, rata kiri */}
-        <div className="absolute" style={{ left: 30, top: 56 }}>
-          <p style={{ color: '#FFFFFF', fontSize: 17, fontWeight: 400 }}>Welcome Back,</p>
-          <p className="font-bold" style={{ color: '#FFFFFF', fontSize: 32, lineHeight: 1.15 }}>Log In!</p>
+        <div className="absolute" style={{ left: 24, top: 34 }}>
+          <p style={{ color: '#FFFFFF', fontSize: 15, fontWeight: 400 }}>Welcome Back,</p>
+          <p className="font-bold" style={{ color: '#FFFFFF', fontSize: 27, lineHeight: 1.15 }}>Log In!</p>
         </div>
         {/* Pengaturan endpoint server */}
         <button
@@ -242,23 +212,23 @@ export default function LoginPage({ onLogin }: LoginPageProps) {
         </button>
       </div>
 
-      {/* ── Logo perusahaan, tengah ── */}
-      <div className="flex justify-center shrink-0" style={{ marginTop: 20 }}>
+      {/* ── Logo perusahaan, tengah, rapat dari header ── */}
+      <div className="flex justify-center shrink-0" style={{ marginTop: 12 }}>
         <img
           src={karyamasLogo}
           alt="Karyamas Plantation"
-          style={{ width: 160, objectFit: 'contain' }}
+          style={{ width: 132, objectFit: 'contain' }}
         />
       </div>
 
       {/* ── Status & Form ── */}
-      <div className="flex-1 px-6" style={{ marginTop: 26 }}>
-        <div className="flex items-center gap-2 mb-5">
+      <div className="flex-1 px-6 pb-6" style={{ marginTop: 16 }}>
+        <div className="flex items-center gap-2" style={{ marginBottom: 14 }}>
           <div className={`w-2 h-2 rounded-full ${isOnline ? 'bg-emerald-400' : 'bg-amber-400'}`} />
           <span className="text-xs text-slate-400">{isOnline ? 'Online' : 'Offline Mode'}</span>
         </div>
 
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
           {/* ID / Username */}
           <div className="relative">
             <input
@@ -266,11 +236,12 @@ export default function LoginPage({ onLogin }: LoginPageProps) {
               value={username}
               onChange={e => { setError(null); setUsername(e.target.value) }}
               onKeyDown={onKey}
+              onFocus={scrollToInput}
               placeholder="Enter Username"
               autoCapitalize="none"
               autoCorrect="off"
               className="w-full bg-white text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none transition-colors"
-              style={{ height: 52, borderRadius: 12, border: '1px solid #9E9E9E', paddingLeft: 16, paddingRight: 46 }}
+              style={{ height: 47, borderRadius: 12, border: '1px solid #9E9E9E', paddingLeft: 16, paddingRight: 46 }}
             />
             <User
               size={20}
@@ -289,9 +260,10 @@ export default function LoginPage({ onLogin }: LoginPageProps) {
               value={password}
               onChange={e => { setError(null); setPassword(e.target.value.replace(/\D/g, '')) }}
               onKeyDown={onKey}
+              onFocus={scrollToInput}
               placeholder="Enter Password"
               className="w-full bg-white text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none transition-colors"
-              style={{ height: 52, borderRadius: 12, border: '1px solid #9E9E9E', paddingLeft: 16, paddingRight: 46 }}
+              style={{ height: 47, borderRadius: 12, border: '1px solid #9E9E9E', paddingLeft: 16, paddingRight: 46 }}
             />
             <button
               type="button"
@@ -311,13 +283,13 @@ export default function LoginPage({ onLogin }: LoginPageProps) {
             </div>
           )}
 
-          {/* Tombol aksi berdampingan */}
-          <div className="flex" style={{ gap: 15, marginTop: 4 }}>
+          {/* Tombol aksi berdampingan 50:50 */}
+          <div className="flex" style={{ gap: 14, marginTop: 18 }}>
             <button
               onClick={() => void handleLogin()}
               disabled={loading}
               className="flex-1 font-bold text-sm transition-colors disabled:opacity-50"
-              style={{ height: 52, borderRadius: 9999, backgroundColor: '#122649', color: '#FFFFFF' }}
+              style={{ height: 46, borderRadius: 9999, backgroundColor: '#122649', color: '#FFFFFF' }}
             >
               {loading ? 'Memproses…' : 'LOG IN'}
             </button>
@@ -325,14 +297,14 @@ export default function LoginPage({ onLogin }: LoginPageProps) {
               type="button"
               onClick={goHome}
               className="flex-1 font-bold text-sm transition-colors"
-              style={{ height: 52, borderRadius: 9999, backgroundColor: '#FBC02D', color: '#111111' }}
+              style={{ height: 46, borderRadius: 9999, backgroundColor: '#FBC02D', color: '#111111' }}
             >
               HOME
             </button>
           </div>
 
-          {/* Versi aplikasi dinamis, rata kiri */}
-          <p className="text-left" style={{ color: '#555555', fontSize: 14 }}>
+          {/* Versi aplikasi dinamis, rata kiri di bawah tombol */}
+          <p className="text-left" style={{ color: '#555555', fontSize: 13, marginTop: 12 }}>
             G-TRIP Mobile - v{appVersion || '…'}
           </p>
         </div>

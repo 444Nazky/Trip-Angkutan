@@ -1376,3 +1376,127 @@ export async function syncNow(): Promise<{ synced: number; failed: number; busy?
 
 
 export function getApiBaseUrl(): string { return readApiBaseUrl() }
+
+// ─── Tarik kredensial petugas (dipakai mode tamu) ────────────────────────────
+
+import type { BackendOfficer } from './officers'
+
+/**
+ * Bentuk mobile roster dari satu baris backend.
+ *
+ * Salinan dari `toMobileOfficer` di services/officers.ts (fungsi itu tidak
+ * diekspor): bentuknya HARUS sama persis supaya roster hasil tarikan tamu
+ * bisa dibaca `getStoredOfficers()` dan login offline tanpa konversi ulang.
+ */
+function toGuestMobileOfficer(bo: BackendOfficer) {
+  const primaryRegion = bo.regions?.[0]?.code ?? bo.region_id
+  return {
+    id: String(bo.id),
+    name: bo.name,
+    username: bo.username || undefined,
+    initials: bo.name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2),
+    region: primaryRegion,
+    regionName: bo.regions?.[0]?.name || primaryRegion,
+    regions: bo.regions?.map(r => r.code) ?? [primaryRegion],
+    pin: '',
+    status: bo.is_active ? 'Aktif' : 'Nonaktif',
+    dermagaAccess: bo.dermagas || [],
+  }
+}
+
+/**
+ * Simpan roster hasil tarikan tamu ke penyimpanan lokal.
+ *
+ * Langkahnya sama dengan `syncOfficersToLocal` (simpan petugas + hash PIN +
+ * prune petugas terhapus + tulis cache + pancarkan event), hanya sumber
+ * datanya dari fetch mentah tanpa gerbang sesi.
+ */
+async function persistGuestRoster(backendOfficers: BackendOfficer[]): Promise<number> {
+  const db = await import('./offlineDb')
+  const { OFFICERS_UPDATED_EVENT } = await import('./officers')
+  const mobileOfficers = backendOfficers.map(toGuestMobileOfficer)
+
+  await db.saveOfficers(mobileOfficers.map((o, i) => ({
+    id: o.id,
+    username: o.username,
+    name: o.name,
+    regionId: backendOfficers[i].regions?.[0]?.id ?? backendOfficers[i].region_id,
+    regionName: backendOfficers[i].regions?.[0]?.name,
+    regionCode: o.region,
+    isActive: o.status === 'Aktif',
+    payload: { ...o, username: o.username, dermagaAccess: o.dermagaAccess },
+  })))
+
+  for (const bo of backendOfficers) {
+    if (!bo.pin_hash) {
+      try { await db.clearPinHash(String(bo.id)) } catch { /* lanjut */ }
+      continue
+    }
+    try {
+      await db.setPinHash(String(bo.id), bo.pin_hash)
+    } catch { /* satu hash gagal tidak boleh membatalkan roster */ }
+  }
+
+  try { await db.pruneOfficers(mobileOfficers.map(o => String(o.id))) } catch { /* lanjut */ }
+
+  const stored = await db.listOfficers<{ id: string }>()
+  if (mobileOfficers.some(o => !stored.some(row => String(row.id) === o.id))) {
+    throw new Error('Gagal menyimpan daftar petugas di perangkat')
+  }
+
+  const roster = [...mobileOfficers]
+  try { localStorage.setItem('trip.officers.v1', JSON.stringify(roster)) } catch { /* quota */ }
+  try {
+    localStorage.setItem('trip.officers.cache.v1', JSON.stringify({
+      officers: backendOfficers,
+      timestamp: Date.now(),
+    }))
+  } catch { /* quota */ }
+  try { window.dispatchEvent(new CustomEvent(OFFICERS_UPDATED_EVENT, { detail: { roster } })) } catch { /* non-DOM */ }
+  return roster.length
+}
+
+/**
+ * Tarik daftar username + PIN/kredensial petugas dari server ke penyimpanan
+ * lokal (dipakai tombol Sinkronisasi saat BELUM login / mode tamu).
+ *
+ * - Sudah login (ada token): pakai `syncOfficersToLocal` seperti biasa.
+ * - Tamu (tanpa sesi): tembak endpoint roster mentah. Di server intranet
+ *   (ADMIN_AUTH_DISABLED=1) request anonim dianggap admin sehingga daftar
+ *   petugas + pin_hash bisa turun tanpa login; di server yang dikunci
+ *   balasannya 401/403 dan pemanggil menampilkan error jujur.
+ */
+export async function syncOfficerCredentials(): Promise<{ ok: boolean; count: number; error?: string }> {
+  try {
+    const reachable = await probeServer(true)
+    if (!reachable) return { ok: false, count: 0, error: 'sambungan terputus, coba lagi' }
+
+    if (api.isAuthenticated) {
+      try {
+        const { syncOfficersToLocal } = await import('./officers')
+        const roster = await syncOfficersToLocal(true)
+        if (roster.length > 0) return { ok: true, count: roster.length }
+      } catch { /* jatuh ke jalur tamu di bawah */ }
+    }
+
+    const paths = ['/officers', '/officers/my-region']
+    for (const path of paths) {
+      let res: { ok: boolean; data?: unknown } | null = null
+      try {
+        res = await api.get<BackendOfficer[]>(path)
+      } catch { continue }
+      if (!res || !res.ok || !Array.isArray(res.data) || res.data.length === 0) continue
+      try {
+        const count = await persistGuestRoster(res.data)
+        if (count > 0) return { ok: true, count }
+      } catch { continue }
+    }
+
+    if (!api.isAuthenticated) {
+      return { ok: false, count: 0, error: 'masuk online dulu untuk tarik petugas' }
+    }
+    return { ok: false, count: 0, error: 'tidak ada data petugas' }
+  } catch {
+    return { ok: false, count: 0, error: 'gagal tarik petugas' }
+  }
+}

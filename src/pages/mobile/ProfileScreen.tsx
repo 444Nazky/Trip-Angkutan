@@ -1,5 +1,5 @@
  import { useEffect, useState } from 'react'
-import { AlertCircle, ArrowLeftRight, CheckCircle, Database, Download, Lock, Moon, RefreshCw, Sun, Wifi, WifiOff } from 'lucide-react'
+import { AlertCircle, ArrowLeftRight, CheckCircle, Database, Download, Lock, LogOut, Moon, RefreshCw, Sun, Wifi, WifiOff } from 'lucide-react'
 import { appUpdate } from '../../services/appUpdate'
 import { useAppUpdate } from '../../components/UpdateNotifier'
 import { exportLocalDatabase } from '../../services/exportDb'
@@ -23,7 +23,7 @@ interface ProfileScreenProps {
 
 
 export default function ProfileScreen({ go }: ProfileScreenProps) {
-  const { officer, trips } = useApp()
+  const { officer, trips, logout, isGuest, requireAuth } = useApp()
   const update = useAppUpdate()
   const [busy, setBusy] = useState(false)
   const [exporting, setExporting] = useState(false)
@@ -76,6 +76,7 @@ export default function ProfileScreen({ go }: ProfileScreenProps) {
   }
 
   const exportDatabase = async () => {
+    if (!requireAuth('mengekspor data trip')) return
     setExporting(true)
     setExportMessage('')
     setExportFailed(false)
@@ -328,10 +329,21 @@ export default function ProfileScreen({ go }: ProfileScreenProps) {
 
 
       <button
-        onClick={() => go('officer-switch')}
+        onClick={() => {
+          if (isGuest) {
+            // Mode tamu: keluar kembali ke halaman login.
+            logout()
+            return
+          }
+          go('officer-switch')
+        }}
         className="w-full flex items-center justify-center gap-2 py-3.5 text-red-500 font-bold text-[13px] rounded-2xl border border-red-200 hover:bg-red-50 active:bg-red-100 transition-colors"
       >
-        <ArrowLeftRight size={15} /> Ganti Petugas
+        {isGuest ? (
+          <><LogOut size={15} /> Logout</>
+        ) : (
+          <><ArrowLeftRight size={15} /> Ganti Petugas</>
+        )}
       </button>
 
     </div>

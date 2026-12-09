@@ -22,7 +22,7 @@ interface SyncTripsScreenProps {
  * antrean, membaca alasan gagal, dan mengirim ulang secara manual.
  */
 export default function SyncTripsScreen({ go, onBack }: SyncTripsScreenProps) {
-  const { trips, officer, setDetailTripId } = useApp()
+  const { trips, officer, setDetailTripId, requireAuth } = useApp()
   const [queue, setQueue] = useState<SyncItem[]>([])
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
@@ -52,6 +52,7 @@ export default function SyncTripsScreen({ go, onBack }: SyncTripsScreenProps) {
 
   const runSync = async () => {
     if (busy) return
+    if (!requireAuth('mengirim trip')) return
     setBusy(true)
     setMessage('')
     setFailed(false)

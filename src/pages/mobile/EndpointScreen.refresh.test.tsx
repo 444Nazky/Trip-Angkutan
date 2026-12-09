@@ -37,6 +37,15 @@ vi.mock('../../services/prefetch', () => ({
   getStoredTariffs: () => [],
 }))
 
+vi.mock('../store', () => ({
+  useApp: () => ({ isGuest: false }),
+}))
+
+vi.mock('../../services/sync', () => ({
+  syncNow: async () => ({ synced: 0, failed: 0, reachable: true }),
+  syncOfficerCredentials: async () => ({ ok: true, count: 0 }),
+}))
+
 let container: HTMLDivElement
 let root: Root
 
@@ -100,7 +109,7 @@ describe('Refresh sesi di halaman server (mobile)', () => {
     // Login ulang nyata berhasil → tidak perlu jalur renew lama.
     expect(renewMock).not.toHaveBeenCalled()
     expect(prefetchMock).toHaveBeenCalledWith({ force: true })
-    expect(container.textContent).toContain('Sesi diperbarui — 1 rute, 2 titik')
+    expect(container.textContent).toContain('sesi ok: 1 rute, 2 titik')
   })
 
   it('fallback ke renewSessionIfNeeded saat tidak ada PIN/kredensial tersimpan', async () => {
@@ -113,7 +122,7 @@ describe('Refresh sesi di halaman server (mobile)', () => {
     expect(refreshMock).toHaveBeenCalledTimes(1)
     expect(renewMock).toHaveBeenCalledTimes(1)
     expect(prefetchMock).toHaveBeenCalledWith({ force: true })
-    expect(container.textContent).toContain('Sesi diperbarui — 1 rute, 2 titik')
+    expect(container.textContent).toContain('sesi ok: 1 rute, 2 titik')
   })
 
   it('tidak mengklaim sukses bila sesi tetap tidak valid — prefetch tidak dijalankan', async () => {
@@ -124,8 +133,8 @@ describe('Refresh sesi di halaman server (mobile)', () => {
     await clickRefresh()
 
     expect(prefetchMock).not.toHaveBeenCalled()
-    expect(container.textContent).toContain('Silakan login ulang dengan PIN')
-    expect(container.textContent).not.toContain('Sesi diperbarui')
+    expect(container.textContent).toContain('sesi habis, login PIN lagi')
+    expect(container.textContent).not.toContain('sesi ok:')
   })
 
   it('menonaktifkan Refresh dan Sinkronisasi selama refresh berjalan', async () => {
