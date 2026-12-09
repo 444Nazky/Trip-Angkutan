@@ -82,4 +82,27 @@ describe('halaman server (mobile)', () => {
     expect(container.textContent).not.toContain('URL manual')
     expect(container.querySelector('[aria-label="Edit server"]')).not.toBeNull()
   })
+
+  it('tidak menampilkan indikator progres fraksi sebelum sinkronisasi', async () => {
+    await act(async () => {
+      root.render(<EndpointScreen />)
+    })
+    await act(async () => {
+      await new Promise(r => setTimeout(r, 0))
+    })
+
+    expect(container.querySelector('[data-testid="sync-result-card"]')).toBeNull()
+    expect(container.querySelectorAll('[data-testid="fraction"]').length).toBe(0)
+  })
+
+  it('tidak ada simbol % sebelum sinkronisasi', async () => {
+    await act(async () => {
+      root.render(<EndpointScreen />)
+    })
+    await act(async () => {
+      await new Promise(r => setTimeout(r, 0))
+    })
+
+    expect(container.textContent).not.toContain('%')
+  })
 })

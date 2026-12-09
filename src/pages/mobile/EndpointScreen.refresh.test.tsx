@@ -158,4 +158,14 @@ describe('Refresh sesi di halaman server (mobile)', () => {
     expect(button('refresh-button').disabled).toBe(false)
     expect(button('sync-button').disabled).toBe(false)
   })
+
+  it('refresh sukses tidak memunculkan kartu progres fraksi/%', async () => {
+    await renderScreen()
+    await clickRefresh()
+
+    expect(container.textContent).toContain('sesi ok: 1 rute, 2 titik')
+    expect(container.querySelector('[data-testid="sync-result-card"]')).toBeNull()
+    expect(container.querySelectorAll('[data-testid="fraction"]').length).toBe(0)
+    expect(container.textContent).not.toContain('%')
+  })
 })

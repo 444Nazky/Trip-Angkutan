@@ -14,6 +14,7 @@ import {
   type ServerStats,
   type SystemMetrics,
 } from '../../../services/serverStats'
+import { safeRatio } from '../../../utils/progress'
 
 
 const POLL_INTERVAL_MS = 5000
@@ -39,9 +40,9 @@ function statusIcon(status: ComponentStatus) {
   return <Activity size={13} />
 }
 
-/** Bar horizontal dengan rasio terisi (0..1). */
+/** Bar horizontal dengan rasio terisi (0..1). Guard NaN via safeRatio. */
 function Meter({ ratio, color }: { ratio: number; color: string }) {
-  const pct = Math.max(0, Math.min(1, ratio)) * 100
+  const pct = safeRatio(ratio, 1) * 100
   return (
     <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-700/60">
       <div className="h-full rounded-full transition-all duration-500" style={{ width: `${pct}%`, backgroundColor: color }} />
@@ -52,7 +53,7 @@ function Meter({ ratio, color }: { ratio: number; color: string }) {
 /** Grafik batang CSS: tinggi tetap, tidak ada SVG yang bisa keluar batas. */
 function TrafficBars({ buckets }: { buckets: MetricsBucket[] }) {
   const data = useMemo(() => buckets.slice(-60), [buckets])
-  const max = Math.max(1, ...data.map(b => b.total))
+  const max = Math.max(1, ...data.map(b => (Number.isFinite(b.total) ? b.total : 0)))
   const peak = data.reduce((acc, b) => (b.total > acc.total ? b : acc), { minute: 0, total: 0, ok: 0, err: 0 })
   const total = data.reduce((sum, b) => sum + b.total, 0)
   const label = (minute: number) => minute
@@ -71,8 +72,8 @@ function TrafficBars({ buckets }: { buckets: MetricsBucket[] }) {
             No request data yet.
           </div>
         ) : data.map(b => {
-          const height = b.total ? Math.max(2, (b.total / max) * 100) : 0
-          const errorHeight = b.total ? (b.err / b.total) * 100 : 0
+          const height = b.total ? Math.max(2, safeRatio(b.total, max) * 100) : 0
+          const errorHeight = b.total ? safeRatio(b.err, b.total) * 100 : 0
           return (
             <div
               key={b.minute}

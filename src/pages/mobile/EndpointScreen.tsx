@@ -52,6 +52,30 @@ interface SyncItem {
   key: string
   text: string
   progress: number
+  total: number
+}
+
+/** Akumulasi progres fraksi semua item: done = jumlah loaded, total = jumlah total. */
+export function accumulate(items: Array<{ progress: number; total: number }>): { done: number; total: number } {
+  let done = 0
+  let total = 0
+  for (const item of items) {
+    const t = Number.isFinite(item.total) && item.total > 0 ? Math.floor(item.total) : 0
+    total += t
+    if (t <= 0) continue
+    const p = Math.max(0, Math.min(100, item.progress))
+    done += Math.max(0, Math.min(t, Math.round((p / 100) * t)))
+  }
+  return { done, total }
+}
+
+/** Loaded dari progress 0-100 dan total. total=0 → 0. */
+function progressToLoaded(progress: number, total: number): number {
+  if (!Number.isFinite(total) || total <= 0) return 0
+  const t = Math.floor(total)
+  if (t <= 0) return 0
+  const p = Math.max(0, Math.min(100, progress))
+  return Math.max(0, Math.min(t, Math.round((p / 100) * t)))
 }
 
 interface SyncState {
@@ -146,23 +170,19 @@ function ProgressBar({ value }: { value: number }) {
   )
 }
 
-function Percent({ value }: { value: number }) {
+function Fraction({ loaded, total }: { loaded: number; total: number }) {
+  const t = Number.isFinite(total) && total > 0 ? Math.floor(total) : 0
+  const l = Number.isFinite(loaded) ? Math.max(0, Math.min(t, Math.round(loaded))) : 0
   return (
-    <span className="shrink-0 text-[11px] font-semibold tabular-nums text-slate-500">
-      {Math.round(Math.max(0, Math.min(100, value)))}%
+    <span data-testid="fraction" className="shrink-0 text-[11px] font-semibold tabular-nums text-slate-500">
+      {l}/{t}
     </span>
   )
 }
 
 function SyncResultCard({ state }: { state: SyncState }) {
   const isDone = state.phase === 'done' || state.phase === 'up-to-date'
-  const itemAvg =
-    state.items.length > 0
-      ? state.items.reduce((sum, item) => sum + item.progress, 0) / state.items.length
-      : 0
-  const overall = state.items.length > 0
-    ? state.checkProgress * 0.25 + itemAvg * 0.75
-    : state.checkProgress
+  const acc = accumulate(state.items)
 
   const title =
     state.phase === 'error'
@@ -176,7 +196,7 @@ function SyncResultCard({ state }: { state: SyncState }) {
       ? 'Gagal'
       : isDone
         ? state.finishedAt ?? ''
-        : `${Math.round(Math.max(0, Math.min(100, overall)))}%`
+        : `sukses ${acc.done}/${acc.total}`
 
   const badgeClass =
     state.phase === 'error'
@@ -240,7 +260,7 @@ function SyncResultCard({ state }: { state: SyncState }) {
                 <p className="text-[12px] leading-snug text-slate-700">
                   cek server...
                 </p>
-                <Percent value={state.checkProgress} />
+                <Fraction loaded={progressToLoaded(state.checkProgress, 1)} total={1} />
               </div>
               <ProgressBar value={state.checkProgress} />
             </div>
@@ -256,9 +276,9 @@ function SyncResultCard({ state }: { state: SyncState }) {
               <div className="min-w-0 flex-1">
                 <div className="flex items-start justify-between gap-2">
                   <p className="text-[12px] leading-snug text-slate-700">{item.text}</p>
-                  <Percent value={item.progress} />
+                  <Fraction loaded={progressToLoaded(item.progress, item.total)} total={item.total} />
                 </div>
-                <ProgressBar value={item.progress} />
+                <ProgressBar value={item.total > 0 ? item.progress : 0} />
               </div>
             </div>
           ))}
@@ -439,19 +459,24 @@ export default function EndpointScreen({ go }: EndpointScreenProps = {}) {
           return
         }
 
+        const officerTotal = res.count
+        const officerItems: SyncItem[] = [{
+          key: 'officers',
+          text: masterLine(officerTotal, 'petugas', 'petugas'),
+          progress: 100,
+          total: officerTotal,
+        }]
+        const guestAcc = accumulate(officerItems)
+        const guestLine = resultLine(guestAcc.done, guestAcc.total, true)
         setSyncState(prev => ({
           ...prev,
           phase: 'done',
           finishedAt: formatClock(new Date()),
-          items: [{
-            key: 'officers',
-            text: masterLine(res.count, 'petugas', 'petugas'),
-            progress: 100,
-          }],
-          summary: resultLine(res.count, res.count, true),
+          items: officerItems,
+          summary: guestLine,
         }))
         setFailed(false)
-        setStatus(resultLine(res.count, res.count, true))
+        setStatus(guestLine)
         await delay(400)
         go?.('profile')
       } catch {
@@ -532,46 +557,55 @@ export default function EndpointScreen({ go }: EndpointScreenProps = {}) {
           key: 'routes',
           text: masterLine(routeCount, 'rute', 'rute'),
           progress: 0,
+          total: routeCount,
         },
         {
           key: 'dermaga',
           text: masterLine(dockCount, 'dermaga', 'dermaga'),
           progress: 0,
+          total: dockCount,
         },
         {
           key: 'officers',
           text: masterLine(officerCount, 'petugas', 'petugas'),
           progress: 0,
+          total: officerCount,
         },
         {
           key: 'geofence',
           text: masterLine(geofenceCount, 'titik', 'geofence'),
           progress: 0,
+          total: geofenceCount,
         },
         {
           key: 'plates',
           text: masterLine(plateCount, 'plat', 'plat'),
           progress: 0,
+          total: plateCount,
         },
         {
           key: 'regions',
           text: masterLine(regionCount, 'wilayah', 'wilayah'),
           progress: 0,
+          total: regionCount,
         },
         {
           key: 'vehicle-types',
           text: masterLine(vehicleTypeCount, 'kendaraan', 'kendaraan'),
           progress: 0,
+          total: vehicleTypeCount,
         },
         {
           key: 'tariffs',
           text: masterLine(tariffCount, 'tarif', 'tarif'),
           progress: 0,
+          total: tariffCount,
         },
         {
           key: 'trips',
           text: tripText,
           progress: 100,
+          total: tripTotal,
         },
       ]
 
@@ -595,13 +629,18 @@ export default function EndpointScreen({ go }: EndpointScreenProps = {}) {
         await delay(100)
       }
 
+      const finalItems: SyncItem[] = items.map(row =>
+        row.progress >= 100 ? row : { ...row, progress: 100 },
+      )
+      const finalAcc = accumulate(finalItems)
+      const finalLine = resultLine(finalAcc.done, finalAcc.total, upload.failed === 0, upload.reachable === false)
       setSyncState(prev => ({
         ...prev,
         phase: 'done',
         finishedAt: formatClock(new Date()),
-        summary: tripText,
+        summary: finalLine,
       }))
-      setStatus(tripText)
+      setStatus(finalLine)
     } catch {
       setSyncState(prev => ({
         ...prev,

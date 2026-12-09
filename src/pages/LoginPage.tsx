@@ -168,15 +168,36 @@ export default function LoginPage({ onLogin, onGuest }: LoginPageProps) {
   }
 
   // Keyboard avoidance: saat input difokuskan, gulir agar tidak tertutup
-  // keyboard virtual HP (container utama boleh scroll).
+  // keyboard virtual HP (container utama boleh scroll). Scroll diulang
+  // setelah 350ms karena keyboard menganimasi masuk dan viewport berubah.
   const scrollToInput = (e: React.FocusEvent<HTMLElement>) => {
-    try {
-      e.currentTarget.scrollIntoView({ behavior: 'smooth', block: 'center' })
-    } catch { /* DOM lama: abaikan */ }
+    const el = e.currentTarget
+    const go = () => {
+      try {
+        el.scrollIntoView({ behavior: 'smooth', block: 'center' })
+      } catch { /* DOM lama: abaikan */ }
+    }
+    go()
+    window.setTimeout(go, 350)
   }
 
+  // Padding bawah dinamis mengikuti tinggi keyboard (visualViewport) agar
+  // form tetap bisa digulir leluasa selama keyboard terbuka.
+  const [kbPad, setKbPad] = useState(0)
+  useEffect(() => {
+    const vv = window.visualViewport
+    if (!vv) return
+    const onResize = () => {
+      const gap = window.innerHeight - vv.height - vv.offsetTop
+      setKbPad(gap > 120 ? Math.round(gap) : 0)
+    }
+    vv.addEventListener('resize', onResize)
+    onResize()
+    return () => vv.removeEventListener('resize', onResize)
+  }, [])
+
   return (
-    <div className="min-h-screen flex flex-col bg-white overflow-y-auto">
+    <div className="flex flex-col bg-white overflow-y-auto" style={{ minHeight: '100dvh' }}>
 
       {/* ── Header compact: lingkaran navy + aksen kuning ── */}
       <div className="relative shrink-0" style={{ height: 155 }}>
@@ -309,6 +330,9 @@ export default function LoginPage({ onLogin, onGuest }: LoginPageProps) {
           </p>
         </div>
       </div>
+
+      {/* Ruang gulir dinamis setinggi keyboard virtual */}
+      {kbPad > 0 && <div aria-hidden="true" style={{ height: kbPad, flexShrink: 0 }} />}
 
       {showServer && <ServerSettingsModal onClose={() => setShowServer(false)} />}
     </div>
