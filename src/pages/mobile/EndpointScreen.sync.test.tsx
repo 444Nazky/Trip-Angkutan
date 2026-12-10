@@ -90,22 +90,22 @@ async function renderScreen() {
   })
 }
 
-/** Kartu laporan berdasarkan nama ("Unduh" / "Upload"). */
-function cardEl(label: 'Unduh' | 'Upload'): Element | null {
+/** Kartu laporan berdasarkan nama ("Download" / "Upload"). */
+function cardEl(label: 'Download' | 'Upload'): Element | null {
   return container.querySelector(`[data-testid="sync-result-card"][data-card="${label}"]`)
 }
 
 /** Ringkasan di dalam kartu laporan. */
-function summaryText(label: 'Unduh' | 'Upload'): string | null {
+function summaryText(label: 'Download' | 'Upload'): string | null {
   return cardEl(label)?.querySelector('[data-testid="sync-summary"]')?.textContent ?? null
 }
 
 /** Kelas warna ringkasan di dalam kartu laporan. */
-function summaryClass(label: 'Unduh' | 'Upload'): string {
+function summaryClass(label: 'Download' | 'Upload'): string {
   return cardEl(label)?.querySelector('[data-testid="sync-summary"]')?.className ?? ''
 }
 
-function cardText(label: 'Unduh' | 'Upload'): string {
+function cardText(label: 'Download' | 'Upload'): string {
   return cardEl(label)?.textContent ?? ''
 }
 
@@ -164,7 +164,7 @@ describe('helper fraksi (unit)', () => {
   })
 })
 
-describe('tombol Sinkronisasi (Unduh lalu Upload)', () => {
+describe('tombol Sinkronisasi (Download lalu Upload)', () => {
   it('menonaktifkan tombol saat berjalan dan menampilkan status berjalan', async () => {
     await renderScreen()
 
@@ -174,7 +174,7 @@ describe('tombol Sinkronisasi (Unduh lalu Upload)', () => {
 
     expect(syncButton().disabled).toBe(true)
     expect(syncButton().textContent).toContain('Menyinkron...')
-    expect(container.textContent).toContain('Unduh: sinkron...')
+    expect(container.textContent).toContain('Download: sinkron...')
   })
 
   it('semua baris langsung tampil di awal dengan estimasi, progres jalan berurutan', async () => {
@@ -184,11 +184,14 @@ describe('tombol Sinkronisasi (Unduh lalu Upload)', () => {
       syncButton().click()
     })
 
-    // Langsung tampil tanpa menunggu antrean: estimasi per baris 0/N.
+    // Langsung tampil tanpa menunggu antrean: estimasi per baris 0/N,
+    // dan kartu Upload sudah muncul meski unduh belum selesai.
     await act(async () => {
       await new Promise(r => setTimeout(r, 300))
     })
     expect(container.textContent).toContain('0 rute dari master rute')
+    expect(cardEl('Upload')).not.toBeNull()
+    expect(cardEl('Download')).not.toBeNull()
     expect(container.querySelectorAll('[data-testid="fraction"]').length).toBeGreaterThan(0)
 
     await act(async () => {
@@ -201,13 +204,13 @@ describe('tombol Sinkronisasi (Unduh lalu Upload)', () => {
     expect(container.textContent).not.toContain('terbaru')
     expect(container.textContent).not.toContain('tidak ada perubahan')
     // Ringkasan + status konsisten, tanpa NaN dan persen.
-    expect(summaryText('Unduh')).toBe('sukses 0/0')
+    expect(summaryText('Download')).toBe('sukses 0/0')
     expect(summaryText('Upload')).toBe('sukses 0/0')
     expect(container.querySelector('[data-testid="download-status"]')?.textContent).toBe('sukses 0/0')
     expect(container.querySelector('[data-testid="upload-status"]')?.textContent).toBe('sukses 0/0')
-    expect(summaryClass('Unduh')).toContain('text-emerald-700')
+    expect(summaryClass('Download')).toContain('text-emerald-700')
     expect(summaryClass('Upload')).toContain('text-emerald-700')
-    expect(cardText('Unduh')).not.toContain('NaN')
+    expect(cardText('Download')).not.toContain('NaN')
     expect(cardText('Upload')).not.toContain('NaN')
     expect(syncButton().disabled).toBe(false)
     expect(syncButton().textContent).toContain('Sinkronisasi')
@@ -231,8 +234,8 @@ describe('tombol Sinkronisasi (Unduh lalu Upload)', () => {
       'gagal 0/0, sambungan terputus, coba lagi',
     )
     // Unduh tetap sukses hijau.
-    expect(summaryText('Unduh')).toBe('sukses 0/0')
-    expect(summaryClass('Unduh')).toContain('text-emerald-700')
+    expect(summaryText('Download')).toBe('sukses 0/0')
+    expect(summaryClass('Download')).toContain('text-emerald-700')
   }, 15000)
 
   it('mode tamu: hanya tarik kredensial lalu ke Profil, tanpa kartu Upload', async () => {
@@ -251,7 +254,7 @@ describe('tombol Sinkronisasi (Unduh lalu Upload)', () => {
     expect(s.creds).toHaveBeenCalledTimes(1)
     expect(prefetchMock).not.toHaveBeenCalled()
     expect(s.now).not.toHaveBeenCalled()
-    expect(summaryText('Unduh')).toBe('sukses 2/2')
+    expect(summaryText('Download')).toBe('sukses 2/2')
     expect(cardEl('Upload')).toBeNull()
     expect(goMock).toHaveBeenCalledWith('profile')
   })

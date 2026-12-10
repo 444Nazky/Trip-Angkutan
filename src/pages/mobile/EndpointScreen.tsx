@@ -247,8 +247,8 @@ export default function EndpointScreen({ go }: EndpointScreenProps = {}) {
   }
 
   const [busy, setBusy] = useState(false)
-  // Satu tombol "Sinkronisasi" menjalankan Unduh lalu Upload berurutan.
-  // Laporan output dipisah 2 kartu ringkas (tanpa rincian item): Unduh + Upload.
+  // Satu tombol "Sinkronisasi" menjalankan Download lalu Upload berurutan.
+  // Laporan output dipisah 2 kartu ringkas (tanpa rincian item): Download + Upload.
   const [syncing, setSyncing] = useState(false)
   const [downloadStatus, setDownloadStatus] = useState<string | null>(null)
   const [uploadStatus, setUploadStatus] = useState<string | null>(null)
@@ -698,7 +698,9 @@ export default function EndpointScreen({ go }: EndpointScreenProps = {}) {
     }
   }
 
-  /** Satu tombol Sinkronisasi: Unduh (admin → HP) lalu Upload (HP → admin). */
+  /** Satu tombol Sinkronisasi: Download (admin → HP) lalu Upload (HP → admin).
+      Kartu Upload langsung tampil sejak tombol diklik (tidak menunggu
+      unduh selesai); isinya antrean saat ini, progres menyusul. */
   async function handleSync() {
     if (syncingRef.current || busyRef.current) return
     syncingRef.current = true
@@ -706,6 +708,22 @@ export default function EndpointScreen({ go }: EndpointScreenProps = {}) {
     setDownloadState(IDLE_SYNC)
     setUploadState(IDLE_SYNC)
     try {
+      // Tampilkan kartu Upload sejak awal dengan snapshot antrean terkini.
+      // Mode tamu tidak punya antrean upload: kartunya tetap disembunyikan.
+      if (!isGuest) {
+        refreshSyncQueue()
+        const queue = getSyncQueue()
+        setUploadState({
+          phase: 'running',
+          checkProgress: 100,
+          items: queue.map((q, i) => ({ key: q.syncId, text: uploadRowLabel(q.trip, i), progress: 0, total: 1 })),
+          finishedAt: null,
+          error: null,
+          summary: null,
+        })
+        setUploadStatus(null)
+        setUploadFailed(false)
+      }
       const lanjutUpload = await runDownload()
       if (lanjutUpload) await runUpload()
     } finally {
@@ -736,7 +754,7 @@ export default function EndpointScreen({ go }: EndpointScreenProps = {}) {
           </p>
         )}
 
-        {/* Satu tombol Sinkronisasi: Unduh lalu Upload berurutan. */}
+        {/* Satu tombol Sinkronisasi: Download lalu Upload berurutan. */}
         <button
           type="button"
           data-testid="sync-button"
@@ -754,9 +772,9 @@ export default function EndpointScreen({ go }: EndpointScreenProps = {}) {
 
         {/* Laporan output: 2 kartu ringkas tanpa rincian item. */}
         {downloadState.phase !== 'idle' && (
-          <section aria-label="Laporan unduh" className="tcard space-y-2 p-4">
+          <section aria-label="Laporan download" className="tcard space-y-2 p-4">
             <div className="flex items-center justify-between gap-3">
-              <h3 className="text-sm font-bold text-slate-900">Unduh</h3>
+              <h3 className="text-sm font-bold text-slate-900">Download</h3>
               <span className="text-[11px] text-slate-500">admin → HP</span>
             </div>
             {downloadStatus && (
@@ -764,7 +782,7 @@ export default function EndpointScreen({ go }: EndpointScreenProps = {}) {
                 {downloadStatus}
               </p>
             )}
-            <SyncResultCard label="Unduh" state={downloadState} />
+            <SyncResultCard label="Download" state={downloadState} />
           </section>
         )}
 
