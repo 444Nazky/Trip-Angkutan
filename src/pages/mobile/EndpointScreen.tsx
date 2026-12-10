@@ -124,7 +124,7 @@ function Fraction({ loaded, total }: { loaded: number; total: number }) {
   )
 }
 
-function SyncResultCard({ state, label, checkLabel = 'cek server...' }: { state: SyncState; label: string; checkLabel?: string }) {
+function SyncResultCard({ state, label, checkLabel = 'cek server...', compact = false }: { state: SyncState; label: string; checkLabel?: string; compact?: boolean }) {
   const isDone = state.phase === 'done'
   const acc = accumulate(state.items)
   // Ringkasan "gagal ..." selalu tampil merah; "sukses ..." tetap hijau.
@@ -177,6 +177,7 @@ function SyncResultCard({ state, label, checkLabel = 'cek server...' }: { state:
         </div>
       ) : (
         <div className="mt-3 space-y-3">
+          {!compact && (
           <div className="flex items-start gap-2">
             {state.checkProgress >= 100 ? (
               <Check size={14} strokeWidth={3} className="mt-0.5 shrink-0" color={GREEN} />
@@ -193,8 +194,9 @@ function SyncResultCard({ state, label, checkLabel = 'cek server...' }: { state:
               <ProgressBar value={state.checkProgress} />
             </div>
           </div>
+          )}
 
-          {state.items.map(item => (
+          {!compact && state.items.map(item => (
             <div key={item.key} className="flex items-start gap-2">
               {item.progress >= 100 ? (
                 <Check size={14} strokeWidth={3} className="mt-0.5 shrink-0" color={GREEN} />
@@ -247,9 +249,9 @@ export default function EndpointScreen({ go }: EndpointScreenProps = {}) {
   }
 
   const [busy, setBusy] = useState(false)
-  // Kartu Unduh (admin → HP) dan kartu Upload (HP → admin) punya state sendiri.
-  const [downloading, setDownloading] = useState(false)
-  const [uploading, setUploading] = useState(false)
+  // Satu tombol "Sinkronisasi" menjalankan Unduh lalu Upload berurutan.
+  // Laporan output dipisah 2 kartu ringkas (tanpa rincian item): Unduh + Upload.
+  const [syncing, setSyncing] = useState(false)
   const [downloadStatus, setDownloadStatus] = useState<string | null>(null)
   const [uploadStatus, setUploadStatus] = useState<string | null>(null)
   const [downloadFailed, setDownloadFailed] = useState(false)
@@ -260,8 +262,7 @@ export default function EndpointScreen({ go }: EndpointScreenProps = {}) {
   const [sessionStatus, setSessionStatus] = useState<string | null>(null)
   const [sessionFailed, setSessionFailed] = useState(false)
 
-  const downloadingRef = useRef(false)
-  const uploadingRef = useRef(false)
+  const syncingRef = useRef(false)
   const busyRef = useRef(false)
   const timersRef = useRef<Array<ReturnType<typeof setTimeout>>>([])
   const intervalsRef = useRef<Array<ReturnType<typeof setInterval>>>([])
@@ -324,7 +325,7 @@ export default function EndpointScreen({ go }: EndpointScreenProps = {}) {
   }, [])
 
   async function handleReloadSession() {
-    if (busyRef.current || downloadingRef.current || uploadingRef.current) return
+    if (busyRef.current || syncingRef.current) return
     busyRef.current = true
     setDownloadState(IDLE_SYNC)
     setUploadState(IDLE_SYNC)
@@ -367,11 +368,9 @@ export default function EndpointScreen({ go }: EndpointScreenProps = {}) {
     }
   }
 
-  /** Kartu UNDUH: tarik data master admin → HP (prefetch force + animasi). */
-  async function handleDownload() {
-    if (downloadingRef.current || uploadingRef.current || busyRef.current) return
-    downloadingRef.current = true
-    setDownloading(true)
+  /** Fase UNDUH: tarik data master admin → HP (prefetch force).
+      Mengembalikan false untuk mode tamu (upload dilewati). */
+  async function runDownload(): Promise<boolean> {
     setDownloadStatus(null)
     setDownloadFailed(false)
     setDownloadState({
@@ -401,7 +400,7 @@ export default function EndpointScreen({ go }: EndpointScreenProps = {}) {
           }))
           setDownloadFailed(true)
           setDownloadStatus(`gagal, ${reason}`)
-          return
+          return false
         }
 
         const officerTotal = res.count
@@ -432,11 +431,10 @@ export default function EndpointScreen({ go }: EndpointScreenProps = {}) {
         }))
         setDownloadFailed(true)
         setDownloadStatus('gagal, sambungan terputus, coba lagi')
-      } finally {
-        downloadingRef.current = false
-        setDownloading(false)
+        return false
       }
-      return
+      // Mode tamu selesai di sini — upload dilewati.
+      return false
     }
 
     try {
@@ -457,7 +455,7 @@ export default function EndpointScreen({ go }: EndpointScreenProps = {}) {
         }))
         setDownloadFailed(true)
         setDownloadStatus(`gagal, ${reason}`)
-        return
+        return false
       }
 
       await animateProgress(88, 100, 420, setCheckProgress)
@@ -557,15 +555,16 @@ export default function EndpointScreen({ go }: EndpointScreenProps = {}) {
       }))
       setDownloadFailed(false)
       setDownloadStatus(finalLine)
+      return true
     } catch {
       setDownloadState(prev => ({
         ...prev,
         phase: 'error',
         error: 'gagal, sambungan terputus, coba lagi',
       }))
-    } finally {
-      downloadingRef.current = false
-      setDownloading(false)
+      setDownloadFailed(true)
+      setDownloadStatus('gagal, sambungan terputus, coba lagi')
+      return false
     }
   }
 
@@ -577,11 +576,8 @@ export default function EndpointScreen({ go }: EndpointScreenProps = {}) {
     return when ? `${head} · ${when}` : head
   }
 
-  /** Kartu UPLOAD: kirim trip yang belum sinkron ke admin, terpantau per baris. */
-  async function handleUpload() {
-    if (uploadingRef.current || downloadingRef.current || busyRef.current) return
-    uploadingRef.current = true
-    setUploading(true)
+  /** Fase UPLOAD: kirim trip yang belum sinkron ke admin, terpantau per baris. */
+  async function runUpload() {
     setUploadStatus(null)
     setUploadFailed(false)
     setUploadState({
@@ -668,9 +664,22 @@ export default function EndpointScreen({ go }: EndpointScreenProps = {}) {
       }))
       setUploadFailed(true)
       setUploadStatus('gagal, sambungan terputus, coba lagi')
+    }
+  }
+
+  /** Satu tombol Sinkronisasi: Unduh (admin → HP) lalu Upload (HP → admin). */
+  async function handleSync() {
+    if (syncingRef.current || busyRef.current) return
+    syncingRef.current = true
+    setSyncing(true)
+    setDownloadState(IDLE_SYNC)
+    setUploadState(IDLE_SYNC)
+    try {
+      const lanjutUpload = await runDownload()
+      if (lanjutUpload) await runUpload()
     } finally {
-      uploadingRef.current = false
-      setUploading(false)
+      syncingRef.current = false
+      setSyncing(false)
     }
   }
 
@@ -684,8 +693,8 @@ export default function EndpointScreen({ go }: EndpointScreenProps = {}) {
           type="button"
           data-testid="refresh-button"
           onClick={() => void handleReloadSession()}
-          disabled={busy || downloading || uploading}
-          className={`tbtn-primary flex w-full items-center justify-center gap-2 rounded-2xl px-4 py-3 text-sm font-bold transition-colors disabled:cursor-not-allowed${busy || downloading || uploading ? ' tbtn-disabled' : ''}`}
+          disabled={busy || syncing}
+          className={`tbtn-primary flex w-full items-center justify-center gap-2 rounded-2xl px-4 py-3 text-sm font-bold transition-colors disabled:cursor-not-allowed${busy || syncing ? ' tbtn-disabled' : ''}`}
         >
           <RefreshCw size={16} className={busy ? 'animate-spin' : ''} />
           {busy ? 'Memproses…' : 'Refresh'}
@@ -696,71 +705,54 @@ export default function EndpointScreen({ go }: EndpointScreenProps = {}) {
           </p>
         )}
 
-        {/* Kartu UNDUH: data admin → HP */}
-        <section aria-label="Unduh data" className="tcard space-y-3 p-4">
-          <div className="flex items-center justify-between gap-3">
-            <div>
-              <h3 className="text-sm font-bold text-slate-900">Unduh</h3>
-              <p className="text-[11px] text-slate-500">Sinkronisasi data admin dashboard ke HP.</p>
-            </div>
-            <CloudDownload size={18} className="shrink-0 text-blue-600" />
-          </div>
-          <button
-            type="button"
-            data-testid="download-button"
-            onClick={() => void handleDownload()}
-            disabled={busy || downloading || uploading}
-            className="flex w-full items-center justify-center gap-2 rounded-2xl bg-blue-600 px-4 py-3 text-sm font-bold text-white transition-colors hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            {downloading ? (
-              <Loader2 size={16} className="animate-spin" />
-            ) : (
-              <CloudDownload size={16} />
-            )}
-            {downloading ? 'Mengunduh...' : 'Unduh Data'}
-          </button>
-          {downloadStatus && (
-            <p data-testid="download-status" className={`text-[12px] ${downloadFailed ? 'text-red-600' : 'text-emerald-700'}`}>
-              {downloadStatus}
-            </p>
+        {/* Satu tombol Sinkronisasi: Unduh lalu Upload berurutan. */}
+        <button
+          type="button"
+          data-testid="sync-button"
+          onClick={() => void handleSync()}
+          disabled={busy || syncing}
+          className="tbtn-secondary flex w-full items-center justify-center gap-2 rounded-2xl px-4 py-3 text-sm font-bold transition-colors disabled:cursor-not-allowed"
+        >
+          {syncing ? (
+            <Loader2 size={16} className="animate-spin" />
+          ) : (
+            <CloudDownload size={16} />
           )}
-          {downloadState.phase !== 'idle' && <SyncResultCard label="Unduh" state={downloadState} />}
-        </section>
+          {syncing ? 'Menyinkron...' : 'Sinkronisasi'}
+        </button>
 
-        {/* Kartu UPLOAD: trip belum sinkron → admin */}
-        <section aria-label="Upload trip" className="tcard space-y-3 p-4">
-          <div className="flex items-center justify-between gap-3">
-            <div>
-              <h3 className="text-sm font-bold text-slate-900">Upload</h3>
-              <p className="text-[11px] text-slate-500">Kirim trip yang belum sinkron ke admin dashboard.</p>
+        {/* Laporan output: 2 kartu ringkas tanpa rincian item. */}
+        {downloadState.phase !== 'idle' && (
+          <section aria-label="Laporan unduh" className="tcard space-y-2 p-4">
+            <div className="flex items-center justify-between gap-3">
+              <h3 className="text-sm font-bold text-slate-900">Unduh</h3>
+              <span className="text-[11px] text-slate-500">admin → HP</span>
             </div>
-            <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${pendingCount > 0 ? 'bg-amber-50 text-amber-700' : 'bg-emerald-50 text-emerald-700'}`}>
-              {pendingCount > 0 ? `${pendingCount} menunggu` : 'Bersih'}
-            </span>
-          </div>
-          <button
-            type="button"
-            data-testid="upload-button"
-            onClick={() => void handleUpload()}
-            disabled={busy || downloading || uploading}
-            className="tbtn-secondary flex w-full items-center justify-center gap-2 rounded-2xl px-4 py-3 text-sm font-bold transition-colors disabled:cursor-not-allowed"
-          >
-            {uploading ? (
-              <Loader2 size={16} className="animate-spin" />
-            ) : (
-              <CloudDownload size={16} className="rotate-180" />
+            {downloadStatus && (
+              <p data-testid="download-status" className={`text-[12px] ${downloadFailed ? 'text-red-600' : 'text-emerald-700'}`}>
+                {downloadStatus}
+              </p>
             )}
-            {uploading ? 'Mengupload...' : 'Upload Trip'}
-          </button>
-          {uploadStatus && (
-            <p data-testid="upload-status" className={`text-[12px] ${uploadFailed ? 'text-red-600' : 'text-emerald-700'}`}>
-              {uploadStatus}
-            </p>
-          )}
-          {uploadState.phase !== 'idle' && (
-            <SyncResultCard label="Upload" state={uploadState} checkLabel="menyiapkan antrean..." />
-          )}
-        </section>
+            <SyncResultCard label="Unduh" state={downloadState} compact />
+          </section>
+        )}
+
+        {uploadState.phase !== 'idle' && (
+          <section aria-label="Laporan upload" className="tcard space-y-2 p-4">
+            <div className="flex items-center justify-between gap-3">
+              <h3 className="text-sm font-bold text-slate-900">Upload</h3>
+              <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${pendingCount > 0 ? 'bg-amber-50 text-amber-700' : 'bg-emerald-50 text-emerald-700'}`}>
+                {pendingCount > 0 ? `${pendingCount} menunggu` : 'Bersih'}
+              </span>
+            </div>
+            {uploadStatus && (
+              <p data-testid="upload-status" className={`text-[12px] ${uploadFailed ? 'text-red-600' : 'text-emerald-700'}`}>
+                {uploadStatus}
+              </p>
+            )}
+            <SyncResultCard label="Upload" state={uploadState} compact />
+          </section>
+        )}
       </div>
     </div>
   )

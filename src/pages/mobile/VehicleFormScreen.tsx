@@ -325,7 +325,7 @@ export default function VehicleFormScreen({ go, onBack }: VehicleFormScreenProps
   }, [draft.ocrResult, patchDraft])
 
   const openCamera = (mode: 'photo' | 'ocr') => {
-    cameraLeavingRef.current = true
+    leavingOkRef.current = true
     patchDraft({ cameraFrom: 'vehicle-form', cameraMode: mode })
     go('camera')
   }
@@ -333,13 +333,15 @@ export default function VehicleFormScreen({ go, onBack }: VehicleFormScreenProps
   // Keluar layar TANPA lewat tombol kembali (mis. pindah tab bawah,
   // yang meng-unmount form): bila belum ada 1 pun kendaraan tersimpan
   // dan bukan mode edit, draft belum dihitung — hapus seluruh isian.
-  // Pengecualian: berangkat ke kamera (akan kembali ke form).
+  // Pengecualian: navigasi yang dipicu dari dalam form (kamera, submit,
+  // pintasan) menandai leavingOkRef supaya cleanup tidak menghapus data
+  // yang baru saja disimpan (ref draft bisa basi saat unmount sinkron).
   const draftRef = useRef(draft)
   draftRef.current = draft
-  const cameraLeavingRef = useRef(false)
+  const leavingOkRef = useRef(false)
   useEffect(() => () => {
     const d = draftRef.current
-    if (!cameraLeavingRef.current && d.editVehicleIndex == null && d.vehicles.length === 0) {
+    if (!leavingOkRef.current && d.editVehicleIndex == null && d.vehicles.length === 0) {
       resetDraft()
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -673,6 +675,7 @@ export default function VehicleFormScreen({ go, onBack }: VehicleFormScreenProps
           if (isEditing) {
             if (!pushVehicle()) return
             notifyToast('Perubahan kendaraan berhasil disimpan')
+            leavingOkRef.current = true
             go('trip-summary')
             return
           }
@@ -700,7 +703,7 @@ export default function VehicleFormScreen({ go, onBack }: VehicleFormScreenProps
       {!isEditing && draft.vehicles.length > 0 && (
         <button
           type="button"
-          onClick={() => go('trip-summary')}
+          onClick={() => { leavingOkRef.current = true; go('trip-summary') }}
           disabled={draftLocked}
           className="tbtn-secondary w-full py-3 mt-2 rounded-xl font-semibold text-sm transition-colors disabled:opacity-50"
         >
@@ -744,7 +747,7 @@ export default function VehicleFormScreen({ go, onBack }: VehicleFormScreenProps
       </MobileModal>
       {isEditing && (
         <button
-          onClick={() => { cancelEdit(); go('trip-summary') }}
+          onClick={() => { cancelEdit(); leavingOkRef.current = true; go('trip-summary') }}
           className="tbtn-secondary w-full py-3 mt-2 rounded-xl font-semibold text-sm transition-colors disabled:opacity-50"
         >
           Batal & Kembali ke Ringkasan
@@ -871,6 +874,7 @@ export default function VehicleFormScreen({ go, onBack }: VehicleFormScreenProps
                   if (!pushVehicle()) return
                   setShowModal(false)
                   notifyToast('Kendaraan berhasil ditambahkan')
+                  leavingOkRef.current = true
                   if (isEditing) go('trip-summary')
                   else go('trip-summary')
                 }}
@@ -883,6 +887,7 @@ export default function VehicleFormScreen({ go, onBack }: VehicleFormScreenProps
                   if (!pushVehicle()) return
                   setShowModal(false)
                   notifyToast('Kendaraan berhasil ditambahkan')
+                  leavingOkRef.current = true
                   if (isEditing) go('trip-summary')
                 }}
                 className="tbtn-primary flex-1 py-3 rounded-xl font-medium text-sm"
