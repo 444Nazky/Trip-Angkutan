@@ -278,9 +278,9 @@ export default function TripSummaryScreen({ go, onBack }: TripSummaryScreenProps
             </div>
           )}
 
-          <section className={`tcard p-4 shadow-sm ${hasSelfie ? '' : 'treq-photo'}`}>
+          <section className={`rounded-2xl border bg-white p-4 shadow-sm ${hasSelfie ? 'border-slate-200 ring-1 ring-slate-100' : 'border-amber-300 ring-1 ring-amber-100'}`}>
             <div className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
+              <div className="flex items-center gap-2">
                 <div className={`flex h-10 w-10 items-center justify-center rounded-xl ${hasSelfie ? 'bg-slate-100 text-slate-600' : 'bg-amber-50 text-amber-600'}`}>
                   <User size={16} />
                 </div>
@@ -321,9 +321,9 @@ export default function TripSummaryScreen({ go, onBack }: TripSummaryScreenProps
             )}
           </section>
 
-          <section className={`tcard p-4 shadow-sm ${hasProof ? '' : 'treq-photo'}`}>
+          <section className={`rounded-2xl border bg-white p-4 shadow-sm ${hasProof ? 'border-slate-200 ring-1 ring-slate-100' : 'border-amber-300 ring-1 ring-amber-100'}`}>
             <div className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
+              <div className="flex items-center gap-2">
                 <div className={`flex h-10 w-10 items-center justify-center rounded-xl ${hasProof ? 'bg-slate-100 text-slate-600' : 'bg-amber-50 text-amber-600'}`}>
                   <Camera size={16} />
                 </div>

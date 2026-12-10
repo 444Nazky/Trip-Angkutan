@@ -320,6 +320,76 @@ async function storePhoto(file: File): Promise<string> {
   return await publicUrl("trip-photos", path);
 }
 
+// ── Plat "tambahan" dari mobile → master vehicle_plates ───────────────────────
+// Mobile mengirim tiap kendaraan dengan `plateStatus`/`status`: 'tambahan'
+// untuk plat baru yang belum ada di master, atau status normal bila dikenali.
+// Dulu handler ini hanya menulis tabel `vehicles` (per trip) dan TIDAK PERNAH
+// menyentuh `vehicle_plates`, sehingga kartu "Tambahan" dashboard admin selalu
+// kosong. Sekarang plat baru berstatus tambahan otomatis dibuatkan record
+// master {status:'tambahan'} — best-effort, tanpa menimpa yang sudah ada.
+
+/** Status plat kendaraan dari payload sync mobile (plateStatus/status). */
+export function vehiclePlateStatus(vehicle: any): string | null {
+  const raw = vehicle?.plateStatus ?? vehicle?.status;
+  const s = String(raw ?? "").trim().toLowerCase();
+  return s ? s : null;
+}
+
+function normalizePlateKey(raw: unknown): string {
+  return String(raw ?? "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+}
+
+/** "B1234ABC" -> "B 1234 ABC"; bentuk tak dikenal dikembalikan apa adanya. */
+function formatPlateForMaster(raw: unknown): string {
+  const key = normalizePlateKey(raw);
+  const m = key.match(/^([A-Z]{1,2})([0-9]{1,4})([A-Z]{1,3})$/);
+  if (m) return `${m[1]} ${m[2]} ${m[3]}`;
+  return String(raw ?? "").trim().toUpperCase().slice(0, MAX_SHORT_TEXT) || key;
+}
+
+function plateMatchPattern(norm: string): string {
+  const runs = norm.match(/[A-Z]+|[0-9]+/g);
+  if (!runs || runs.length === 0) return `%${norm}%`;
+  return `%${runs.join("%")}%`;
+}
+
+/**
+ * Buatkan record master `vehicle_plates` berstatus 'tambahan' bila belum ada.
+ * Tidak menimpa record yang sudah ada; galat (mis. tabel belum ada / balapan
+ * duplikat) diabaikan supaya trip tetap tersimpan.
+ */
+export async function ensureTambahanPlate(noPolisi: unknown): Promise<void> {
+  const key = normalizePlateKey(noPolisi);
+  if (!key) return;
+  try {
+    const { data: candidates } = await db
+      .from("vehicle_plates")
+      .select("id, plate")
+      .ilike("plate", plateMatchPattern(key))
+      .limit(10);
+    const exists = ((candidates ?? []) as any[]).some(
+      (p) => normalizePlateKey(p?.plate) === key,
+    );
+    if (exists) return;
+    const { error } = await db.from("vehicle_plates").insert({
+      plate: formatPlateForMaster(noPolisi),
+      status: "tambahan",
+      owner: null,
+      origin_region_id: null,
+    });
+    // Balapan insert ganda (409/23505) = sudah ada -> bukan galat.
+    if (error) {
+      const code = pgCode(error);
+      const msg = errorText(error);
+      if (code !== PG_UNIQUE_VIOLATION && !/duplicate|already|23505/i.test(msg)) {
+        console.warn("[trips] gagal membuat plat tambahan:", msg.slice(0, 160));
+      }
+    }
+  } catch (err) {
+    console.warn("[trips] gagal membuat plat tambahan:", errorText(err).slice(0, 160));
+  }
+}
+
 async function insertVehicleRow(
   tripId: string,
   vehicle: any,
@@ -375,6 +445,13 @@ async function insertVehicleRow(
 
   const { error } = await db.from("vehicles").insert(row).select("id").single();
   if (error) throw error;
+
+  // Plat baru dari mobile (plateStatus 'tambahan') -> daftarkan ke master
+  // supaya muncul di kartu "Tambahan" dashboard admin. Best-effort: tidak
+  // boleh menggagalkan trip bila gagal.
+  if (vehiclePlateStatus(vehicle) === "tambahan") {
+    await ensureTambahanPlate(vehicle.noPolisi);
+  }
 
   return vehicleId;
 }

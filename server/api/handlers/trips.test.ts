@@ -191,6 +191,13 @@ const TABLES: Record<string, FakeTable> = {
     ]),
     rows: [],
   },
+  // Master plat (kartu "Tambahan" admin). Ditulis best-effort oleh completeTrip.
+  vehicle_plates: {
+    columns: new Set([
+      "id", "plate", "owner", "origin_region_id", "status", "is_active", "created_at",
+    ]),
+    rows: [],
+  },
 };
 
 /** Kolom yang nilainya harus UUID (FK). */
@@ -293,7 +300,11 @@ function startFakePostgrest() {
     // ---- GET ----
     if (req.method === "GET") {
       const select = url.searchParams.get("select");
-      if (select) {
+      // Query dengan embed/alias relasi (mengandung "(" atau ":") tidak
+      // divalidasi per kolom — PostgREST menyelesaikan embed lewat relasi FK.
+      // Contoh: getPlates memakai "*, regions:origin_region_id(id, code, name)"
+      // yang pecah bila di-split per koma.
+      if (select && !select.includes("(") && !select.includes(":")) {
         // Hanya kolom sederhana yang dicek; embed (mis. `officers(name)`)
         // diabaikan — PostgREST menyelesaikan embed lewat relasi FK.
         for (const part of select.split(",")) {
@@ -916,4 +927,117 @@ Deno.test("mode=summary mengembalikan ringkasan, bukan daftar dokumen", async ()
   assertEquals(body.total, 1);
   assertEquals(body.byReason, [{ reason: "Lainnya", count: 1 }]);
   assertEquals(body.vehicleCount, 2);
+});
+
+// ── Plat "tambahan" dari sync mobile → master vehicle_plates ────────────────
+//
+// Akar masalah: completeTrip hanya menulis tabel `vehicles` (per trip) dan
+// tidak pernah menyentuh `vehicle_plates`, sehingga kartu "Tambahan"
+// dashboard admin selalu kosong walau mobile mengirim plateStatus 'tambahan'.
+// Tiga uji di bawah membuktikan perbaikannya end-to-end:
+//   1. plat baru + plateStatus 'tambahan' -> record master status 'tambahan',
+//      kategori/tarif tetap mengikuti aturan (Eksternal -> tarif region),
+//   2. plat yang sudah terdaftar TIDAK ditimpa,
+//   3. plat normal (tanpa status tambahan) TIDAK membuat record master,
+//   4. admin GET /plates memuat baris 'tambahan' hasil sync.
+
+Deno.test("sync plat baru 'tambahan' membuat record master + tarif ikut kategori", async () => {
+  resetTables();
+  const { completeTrip } = await loadHandler();
+  const { signToken } = await import("../_shared.ts");
+  const { invalidateTariffCache } = await import("./tariffRules.ts");
+  invalidateTariffCache();
+
+  TABLES.regions.rows.push({ id: REGION_ID, name: "BADAU", code: "BADAU" });
+  TABLES.region_tariff_rows.rows.push({
+    id: "bbbbbbbb-1111-4111-8111-111111111111",
+    region_id: REGION_ID,
+    vehicle_type: "Truk Besar",
+    lokal_tariff: 0,
+    muatan_tariff: 50_000,
+    kosong_tariff: 45_000,
+    is_active: 1,
+  });
+
+  const token = await signToken({ officerId: OFFICER_ID, regionId: REGION_ID, role: "officer" });
+  const payload = basePayload("TRP-2026-TAMBAHAN-1");
+  payload.vehicles[0].noPolisi = "B 9999 TAM";
+  payload.vehicles[0].kategori = "Eksternal";
+  payload.vehicles[0].vehicleType = "Truk Besar";
+  (payload.vehicles[0] as any).plateStatus = "tambahan";
+  (payload.vehicles[0] as any).status = "tambahan";
+
+  const res = await completeTrip(requestFor(payload, 3, DERMAGA_ID, token));
+  assertEquals(res.status, 201, `harus 201: ${await res.clone().text()}`);
+
+  // Record master muncul dengan status 'tambahan'.
+  const plates = TABLES.vehicle_plates.rows;
+  assertEquals(plates.length, 1, `harus 1 record master: ${JSON.stringify(plates)}`);
+  assertEquals(plates[0].status, "tambahan");
+  assertEquals(String(plates[0].plate).replace(/\s+/g, "").toUpperCase(), "B9999TAM");
+
+  // Tarif tidak rusak: kategori Eksternal bermuatan ikut tarif region.
+  assertEquals(TABLES.vehicles.rows[0].tariff_amount, 50_000);
+  assertEquals(TABLES.vehicles.rows[0].kategori, "Eksternal");
+
+  // Admin GET /plates memuat baris tambahan tersebut.
+  const { getPlates } = await import("./plates.ts");
+  const admin = await signToken({ role: "admin", username: "admin" });
+  const list = await getPlates(
+    new Request("http://x/plates", { headers: { Authorization: `Bearer ${admin}` } }),
+    new URL("http://x/plates"),
+  );
+  assertEquals(list.status, 200);
+  const rows = await list.json();
+  assert(
+    rows.some((r: { status: string }) => r.status === "tambahan"),
+    `GET /plates harus memuat tambahan: ${JSON.stringify(rows)}`,
+  );
+});
+
+Deno.test("plat terdaftar tidak ditimpa oleh sync 'tambahan'", async () => {
+  resetTables();
+  const { completeTrip } = await loadHandler();
+  const { signToken } = await import("../_shared.ts");
+  const { invalidateTariffCache } = await import("./tariffRules.ts");
+  invalidateTariffCache();
+
+  TABLES.vehicle_plates.rows.push({
+    id: "cccccccc-1111-4111-8111-111111111111",
+    plate: "B 1234 ABC",
+    status: "internal",
+    owner: "Dinas",
+    origin_region_id: null,
+    is_active: 1,
+  });
+
+  const token = await signToken({ officerId: OFFICER_ID, regionId: REGION_ID, role: "officer" });
+  const payload = basePayload("TRP-2026-TAMBAHAN-2");
+  payload.vehicles[0].noPolisi = "B 1234 ABC";
+  (payload.vehicles[0] as any).plateStatus = "tambahan";
+  (payload.vehicles[0] as any).status = "tambahan";
+
+  const res = await completeTrip(requestFor(payload, 3, DERMAGA_ID, token));
+  assertEquals(res.status, 201, `harus 201: ${await res.clone().text()}`);
+  assertEquals(TABLES.vehicle_plates.rows.length, 1, "tidak boleh ada duplikat master");
+  assertEquals(TABLES.vehicle_plates.rows[0].status, "internal", "status lama wajib dipertahankan");
+});
+
+Deno.test("plat normal tanpa status tambahan tidak membuat record master", async () => {
+  resetTables();
+  const { completeTrip } = await loadHandler();
+  const { signToken } = await import("../_shared.ts");
+  const { invalidateTariffCache } = await import("./tariffRules.ts");
+  invalidateTariffCache();
+
+  const token = await signToken({ officerId: OFFICER_ID, regionId: REGION_ID, role: "officer" });
+  const payload = basePayload("TRP-2026-NORMAL-1");
+  payload.vehicles[0].noPolisi = "B 7777 XYZ";
+  // Tanpa plateStatus/status tambahan.
+  delete (payload.vehicles[0] as any).plateStatus;
+  delete (payload.vehicles[0] as any).status;
+
+  const res = await completeTrip(requestFor(payload, 3, DERMAGA_ID, token));
+  assertEquals(res.status, 201, `harus 201: ${await res.clone().text()}`);
+  assertEquals(TABLES.vehicle_plates.rows.length, 0, "plat normal tidak boleh masuk master");
 });

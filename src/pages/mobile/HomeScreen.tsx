@@ -75,7 +75,7 @@ export default function HomeScreen({ go, onStartTrip }: HomeScreenProps) {
       {/* Trip CTA */}
       <div
         className="rounded-2xl border border-white/15 p-5 relative overflow-hidden min-h-[190px]"
-        style={{ background: 'linear-gradient(135deg, #1D4ED8 0%, #2563EB 100%)' }}
+        style={{ background: 'linear-gradient(135deg, #1D4ED8 0%, #2563EA 100%)' }}
       >
         <div className="absolute right-4 top-4 w-24 h-24 rounded-full bg-white/10" />
         <div className="absolute right-10 bottom-3 w-14 h-14 rounded-full bg-blue-800/40" />

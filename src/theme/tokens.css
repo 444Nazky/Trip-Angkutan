@@ -19,12 +19,12 @@ html[data-mobile-theme="dark"] .app-root {
 
 /* ── Tombol utama (sama di kedua tema) ──────────────────────────────────── */
 .tbtn-primary {
-  background-color: #2563eb;
+  background-color: #2563ea;
   color: #ffffff;
   font-weight: 600;
   border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 12px;
-  box-shadow: 0 4px 14px rgba(37, 99, 235, 0.35);
+  box-shadow: 0 4px 14px rgba(37, 99, 234, 0.35);
 }
 .tbtn-primary:hover {
   background-color: #1d4ed8;
@@ -57,11 +57,26 @@ html[data-mobile-theme="dark"] .tbtn-secondary {
 .tbtn-disabled {
   background-color: #e2e8f0;
   color: #94a3b8;
+  box-shadow: none;
 }
 html[data-mobile-theme="dark"] .tbtn-disabled {
   background-color: #162032;
   border: 1px solid rgba(255, 255, 255, 0.05);
   color: #475569;
+  box-shadow: none;
+}
+/* Bila .tbtn-primary + .tbtn-disabled dipakai bersamaan, gaya disabled menang
+   (spesifisitas ganda + urutan setelah .tbtn-primary): tombol flat tanpa glow. */
+.tbtn-primary.tbtn-disabled {
+  background-color: #e2e8f0;
+  color: #94a3b8;
+  box-shadow: none;
+}
+html[data-mobile-theme="dark"] .tbtn-primary.tbtn-disabled {
+  background-color: #162032;
+  border: 1px solid rgba(255, 255, 255, 0.05);
+  color: #475569;
+  box-shadow: none;
 }
 
 /* ── Tombol amber ───────────────────────────────────────────────────────── */
@@ -210,10 +225,10 @@ html[data-mobile-theme="dark"] .stat-num-tanpa {
 /* ── Kartu opsi terpilih ────────────────────────────────────────────────── */
 .sel-card-selected {
   background-color: #eff6ff;
-  border: 1.5px solid #2563eb;
+  border: 1.5px solid #2563ea;
 }
 html[data-mobile-theme="dark"] .sel-card-selected {
-  background-color: rgba(37, 99, 235, 0.14);
+  background-color: rgba(37, 99, 234, 0.14);
   border-color: #3b82f6;
 }
 
@@ -231,10 +246,10 @@ html[data-mobile-theme="dark"] .bnav {
 }
 .bnav-active {
   background-color: rgba(59, 130, 246, 0.18);
-  color: #2563eb;
+  color: #2563ea;
 }
 .bnav-active svg {
-  color: #2563eb;
+  color: #2563ea;
 }
 html[data-mobile-theme="dark"] .bnav-active {
   color: #60a5fa;

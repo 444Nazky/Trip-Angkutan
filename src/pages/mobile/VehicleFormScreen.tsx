@@ -441,28 +441,28 @@ export default function VehicleFormScreen({ go, onBack }: VehicleFormScreenProps
                   <div
                     className={`relative w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold border-2 transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
                       completed
-                        ? 'bg-[#2563EB] border-[#2563EB] text-white'
+                        ? 'bg-[#2563EA] border-[#2563EA] text-white'
                         : active
-                          ? 'bg-white border-[#2563EB] text-[#2563EB]'
+                          ? 'bg-white border-[#2563EA] text-[#2563EA]'
                           : 'bg-slate-100 border-slate-200 text-slate-400'
                     }`}
                     aria-current={active ? 'step' : undefined}
                   >
                     {active && (
-                      <span aria-hidden="true" className="step-halo absolute inset-0 rounded-full bg-[#2563EB]" />
+                      <span aria-hidden="true" className="step-halo absolute inset-0 rounded-full bg-[#2563EA]" />
                     )}
                     {completed
                       ? <span key={`check-${i}`} className="step-pop text-sm leading-none">✓</span>
                       : <span>{i + 1}</span>}
                   </div>
-                  <span className={`mt-1 text-[10px] font-medium transition-colors duration-300 ${completed || active ? 'text-[#2563EB]' : 'text-slate-400'}`}>
+                  <span className={`mt-1 text-[10px] font-medium transition-colors duration-300 ${completed || active ? 'text-[#2563EA]' : 'text-slate-400'}`}>
                     {stepLabels[i]}
                   </span>
                 </div>
                 {i < stepValid.length - 1 && (
                   <div className="flex-1 h-[2px] mt-[13px] mx-1 rounded bg-slate-200 overflow-hidden">
                     <div
-                      className={`h-full rounded bg-[#2563EB] transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${i < sequentialDone ? 'w-full' : 'w-0'}`}
+                      className={`h-full rounded bg-[#2563EA] transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${i < sequentialDone ? 'w-full' : 'w-0'}`}
                     />
                   </div>
                 )}
@@ -513,7 +513,7 @@ export default function VehicleFormScreen({ go, onBack }: VehicleFormScreenProps
                 title="Foto ulang"
                 onClick={(e) => { e.stopPropagation(); openCamera('photo') }}
                 disabled={draftLocked}
-                className="ml-auto flex w-9 h-9 items-center justify-center rounded-lg text-[#2563EB] hover:bg-blue-50 disabled:text-slate-300"
+                className="ml-auto flex w-9 h-9 items-center justify-center rounded-lg text-[#2563EA] hover:bg-blue-50 disabled:text-slate-300"
               >
                 <RefreshCw size={16} />
               </button>
@@ -522,7 +522,7 @@ export default function VehicleFormScreen({ go, onBack }: VehicleFormScreenProps
             <button
               onClick={() => openCamera('photo')}
               disabled={draftLocked}
-              className="w-full flex items-center gap-3 rounded-xl border border-dashed border-slate-300 bg-slate-50 px-3 py-2.5 transition-colors disabled:opacity-50 hover:border-slate-400"
+              className="w-full flex items-center gap-3 rounded-xl border border-dashed border-amber-300 bg-amber-50 px-3 py-2.5 transition-colors disabled:opacity-50 hover:border-amber-400"
             >
               <span className="w-11 h-11 rounded-lg bg-slate-100 flex items-center justify-center">
                 <Camera size={18} className="text-slate-500" />
@@ -718,7 +718,7 @@ export default function VehicleFormScreen({ go, onBack }: VehicleFormScreenProps
             onClick={() => { setPhotoPreviewOpen(false); openCamera('photo') }}
             disabled={draftLocked}
             className="flex-1 py-2.5 rounded-xl font-semibold text-sm text-white disabled:opacity-50"
-            style={{ backgroundColor: '#2563EB' }}
+            style={{ backgroundColor: '#2563EA' }}
           >
             Foto Ulang
           </button>

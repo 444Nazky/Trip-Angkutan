@@ -428,9 +428,9 @@ export default function OfflineMapPreview({
     if (accuracy && accuracy > 0) {
       context.beginPath()
       context.arc(officerX, officerY, Math.max(accuracy / metersPerPixel, 4), 0, Math.PI * 2)
-      context.fillStyle = 'rgba(37, 99, 235, 0.14)'
+      context.fillStyle = 'rgba(37, 99, 234, 0.14)'
       context.fill()
-      context.strokeStyle = 'rgba(37, 99, 235, 0.45)'
+      context.strokeStyle = 'rgba(37, 99, 234, 0.45)'
       context.lineWidth = 1
       context.stroke()
     }
@@ -445,7 +445,7 @@ export default function OfflineMapPreview({
     context.restore()
     context.beginPath()
     context.arc(officerX, officerY, 5, 0, Math.PI * 2)
-    context.fillStyle = '#2563eb'
+    context.fillStyle = '#2563ea'
     context.fill()
 
     // Radar ping: dua cincin mengembang bergantian (siklus 2,4 dtk) supaya
@@ -456,7 +456,7 @@ export default function OfflineMapPreview({
         const phase = (cycle + k / 2) % 1
         context.beginPath()
         context.arc(officerX, officerY, 9 + phase * 26, 0, Math.PI * 2)
-        context.strokeStyle = `rgba(37, 99, 235, ${(0.5 * (1 - phase)).toFixed(3)})`
+        context.strokeStyle = `rgba(37, 99, 234, ${(0.5 * (1 - phase)).toFixed(3)})`
         context.lineWidth = 2
         context.stroke()
       }

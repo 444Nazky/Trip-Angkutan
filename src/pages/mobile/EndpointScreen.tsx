@@ -94,7 +94,7 @@ const IDLE_SYNC: SyncState = {
   summary: null,
 }
 
-const BLUE = '#2563EB'
+const BLUE = '#2563EA'
 const GREEN = '#10B981'
 
 function formatClock(date: Date): string {
@@ -580,7 +580,7 @@ export default function EndpointScreen({ go }: EndpointScreenProps = {}) {
           data-testid="refresh-button"
           onClick={() => void handleReloadSession()}
           disabled={busy || syncing}
-          className={`tbtn-secondary flex w-full items-center justify-center gap-2 rounded-2xl px-4 py-3 text-sm font-bold transition-colors disabled:opacity-50${busy || syncing ? ' tbtn-disabled' : ''}`}
+          className={`tbtn-primary flex w-full items-center justify-center gap-2 rounded-2xl px-4 py-3 text-sm font-bold transition-colors disabled:cursor-not-allowed${busy || syncing ? ' tbtn-disabled' : ''}`}
         >
           <RefreshCw size={16} className={busy ? 'animate-spin' : ''} />
           {busy ? 'Memproses…' : 'Refresh'}
