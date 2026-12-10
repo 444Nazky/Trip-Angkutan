@@ -460,7 +460,7 @@ export function CancellationsTab({ showToast, onClose }: CancellationsTabProps) 
       </div>
 
       {/* Daftar rincian trip dibatalkan */}
-      <div className="overflow-hidden rounded-2xl border border-[var(--admin-border)] bg-[var(--admin-surface)] shadow-[var(--admin-shadow-card)]">
+      <div className="overflow-hidden rounded-none border border-[var(--admin-border)] bg-[var(--admin-surface)] shadow-[var(--admin-shadow-card)]">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--admin-border)] px-4 py-3">
           <div>
             <h4 className="text-[13px] font-black text-[var(--admin-text)]">

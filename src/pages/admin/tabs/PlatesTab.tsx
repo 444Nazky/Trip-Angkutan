@@ -348,7 +348,7 @@ export function PlatesTab({ plates, onPlatesChange, showToast }: PlatesTabProps)
           <section
             key={group}
             aria-label={`Kartu ${GROUP_LABEL[group]}`}
-            className={`bg-white rounded-2xl border shadow-sm overflow-hidden ${group === 'tambahan' ? 'border-purple-200' : 'border-slate-200'}`}
+            className={`bg-white rounded-none border shadow-sm overflow-hidden ${group === 'tambahan' ? 'border-purple-200' : 'border-slate-200'}`}
           >
             <header className="flex flex-wrap items-center justify-between gap-2 bg-slate-800 px-5 py-3">
               <h4 className="font-bold text-white">

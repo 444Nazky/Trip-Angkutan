@@ -641,7 +641,7 @@ export function ReportsTab({ showToast, revealed, onToggleReveal, baseUrl = '' }
         </div>
       ), document.body)}
 
-      <div className="bg-[var(--admin-surface)] rounded-2xl border border-[var(--admin-border)] shadow-[var(--admin-shadow-card)] overflow-hidden">
+      <div className="bg-[var(--admin-surface)] rounded-none border border-[var(--admin-border)] shadow-[var(--admin-shadow-card)] overflow-hidden">
         <div className="overflow-x-auto">
         <table className="w-full min-w-[900px] border-collapse text-[13px]">
           <thead>

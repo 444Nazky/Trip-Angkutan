@@ -478,7 +478,7 @@ export default function ReportSheet() {
       </header>
 
       <main className="p-5 pb-24">
-        <div className="bg-white border border-slate-200 shadow-sm rounded-2xl overflow-hidden">
+        <div className="bg-white border border-slate-200 shadow-sm rounded-none overflow-hidden">
           {/* Vertikal memakai scroll halaman (lebih andal di Chrome/Firefox),
               horizontal tetap di container ini. */}
           <div ref={tableScrollRef} className="overflow-x-auto">
