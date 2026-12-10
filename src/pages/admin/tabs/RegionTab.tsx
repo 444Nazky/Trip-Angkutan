@@ -13,14 +13,13 @@
  *   - Dermaga yang wilayahnya sudah tidak ada di database tetap ditampilkan
  *     di bagian "tanpa wilayah" supaya tidak ada data yang tersembunyi.
  *
- * Tampilan tab ini memakai bahasa visual yang sama dengan tab master lain
- * (Master Tarif / Master Rute / Master Plat): kartu putih `rounded-2xl`,
- * input `rounded-xl`, tombol utama biru, pill status hijau/amber, dan tabel
- * dengan header uppercase kecil.
+ * Tampilan tab ini memakai utility slim global (.table-slim, .tsub-head,
+ * .tact, .tbadge, .tpanel, .tinput, .tstatbar): tabel kiri (flex-1) + form
+ * di panel kanan .tpanel.
  */
 
 import { Fragment, useCallback, useEffect, useMemo, useState } from 'react'
-import { Landmark, MapPin, Pencil, Plus, RefreshCw, Search, Trash2, TriangleAlert, Users, Download } from 'lucide-react'
+import { Landmark, MapPin, Pencil, Plus, RefreshCw, Trash2, TriangleAlert, Users, Download } from 'lucide-react'
 import {
   fetchAdminRegions,
   type AdminRegionRow,
@@ -51,23 +50,8 @@ const ORPHAN_KEY = '__orphan__'
 const labelOf = (row: { name?: string | null; code?: string | null }) =>
   String(row.name ?? '').trim() || String(row.code ?? '').trim() || '(tanpa nama)'
 
-/* ------------------------------------------------------------------ */
-/* Class bersama dengan tab master lain                                */
-/* ------------------------------------------------------------------ */
-
-const INPUT_CLS =
-  'w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 outline-none transition focus:border-blue-400 focus:ring-2 focus:ring-blue-100 disabled:bg-slate-50 disabled:text-slate-400'
-const BTN_PRIMARY =
-  'inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-[12.5px] font-semibold text-white shadow-sm transition hover:bg-blue-700 disabled:opacity-40'
-const BTN_GHOST =
-  'inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-[11px] font-bold text-slate-600 transition hover:bg-slate-50 disabled:opacity-40'
-const LABEL_CLS = 'text-[11px] text-slate-500 block mb-1'
-
-/** Badge kecil untuk kode / jumlah pemakaian. */
-const BADGE_NEUTRAL = 'inline-flex items-center gap-1 rounded-lg bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600'
-const BADGE_INFO = 'inline-flex items-center gap-1 rounded-lg bg-blue-50 px-2 py-0.5 text-[11px] font-semibold text-blue-600'
-const BADGE_OK = 'inline-flex items-center gap-1 rounded-lg bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-600'
-const BADGE_WARN = 'inline-flex items-center gap-1 rounded-lg bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-700'
+/* Slim: tabel & form memakai utility global (.table-slim, .tsub-head, .tact,
+   .tact-edit, .tact-del, .tbadge, .tpanel, .tinput, .tstatbar). */
 
 export function RegionTab({ showToast }: RegionTabProps) {
   const [regions, setRegions] = useState<AdminRegionRow[]>([])
@@ -87,6 +71,16 @@ export function RegionTab({ showToast }: RegionTabProps) {
   const [editingDermagaId, setEditingDermagaId] = useState<string | null>(null)
   /** Nama baru yang diketik untuk dermaga yang sedang diedit. */
   const [editingName, setEditingName] = useState('')
+  /** Grup wilayah yang dilipat di tabel — berisi region id (atau '__orphan__'). */
+  const [collapsed, setCollapsed] = useState<Set<string>>(new Set())
+  const toggleGroup = (key: string) => {
+    setCollapsed(prev => {
+      const next = new Set(prev)
+      if (next.has(key)) next.delete(key)
+      else next.add(key)
+      return next
+    })
+  }
 
   /**
    * Muat ulang seluruh data dari server. Dipanggil saat tab dibuka dan setiap
@@ -402,9 +396,9 @@ export function RegionTab({ showToast }: RegionTabProps) {
     return (
       <tr
         key={d.id}
-        className={`admin-table-row ${alt ? 'bg-slate-50/40' : ''} hover:bg-slate-50/60 transition-colors duration-150`}
+        className={alt ? 'bg-slate-50/40' : ''}
       >
-        <td className="border border-slate-200 px-3 py-2.5">
+        <td>
           {isEditing ? (
             <input
               value={editingName}
@@ -415,35 +409,35 @@ export function RegionTab({ showToast }: RegionTabProps) {
               }}
               aria-label={`Nama baru untuk ${labelOf(d)}`}
               autoFocus
-              className="w-full rounded-lg border border-blue-300 bg-white px-2 py-1 text-[13px] font-semibold text-slate-800 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+              className="tinput w-full"
             />
           ) : (
-            <span className="font-semibold text-slate-800">{labelOf(d)}</span>
+            <span className="font-mono font-semibold">{labelOf(d)}</span>
           )}
         </td>
-        <td className="border border-slate-200 px-3 py-2.5">
+        <td>
           {routeCount === null ? (
-            <span className={BADGE_WARN}>rute: tidak termuat</span>
+            <span className="tbadge">rute: tidak termuat</span>
           ) : routeCount > 0 ? (
-            <span className={BADGE_INFO}>
+            <span className="tbadge">
               <MapPin size={11} /> {routeCount} rute
             </span>
           ) : (
-            <span className={BADGE_NEUTRAL}>0 rute</span>
+            <span className="tbadge">0 rute</span>
           )}
         </td>
-        <td className="border border-slate-200 px-3 py-2.5">
+        <td>
           {officers === null ? (
-            <span className={BADGE_WARN}>petugas: tidak termuat</span>
+            <span className="tbadge">petugas: tidak termuat</span>
           ) : users.length > 0 ? (
-            <span className={BADGE_OK} title={users.map((o) => o.name).join(', ')}>
+            <span className="tbadge" title={users.map((o) => o.name).join(', ')}>
               <Users size={11} /> {users.length} petugas
             </span>
           ) : (
-            <span className={BADGE_NEUTRAL}>0 petugas</span>
+            <span className="tbadge">0 petugas</span>
           )}
         </td>
-        <td className="border border-slate-200 px-3 py-2.5 text-right whitespace-nowrap">
+        <td className="text-right whitespace-nowrap">
           {isEditing ? (
             <div className="inline-flex items-center gap-2">
               <button
@@ -464,22 +458,26 @@ export function RegionTab({ showToast }: RegionTabProps) {
               </button>
             </div>
           ) : (
-            <div className="inline-flex items-center gap-3">
+            <div className="inline-flex items-center gap-1">
               <button
                 type="button"
                 disabled={saving}
                 onClick={() => startEditDermaga(d)}
-                className="inline-flex items-center gap-1 text-xs font-semibold text-blue-600 transition hover:text-blue-700 hover:underline disabled:opacity-40"
+                title={`Ubah Nama ${labelOf(d)}`}
+                aria-label={`Ubah Nama ${labelOf(d)}`}
+                className="tact tact-edit"
               >
-                <Pencil size={12} /> Ubah Nama
+                <Pencil size={13} /><span className="sr-only">Ubah Nama</span>
               </button>
               <button
                 type="button"
                 disabled={saving}
                 onClick={() => void handleDeleteDermaga(d)}
-                className="inline-flex items-center gap-1 text-xs font-semibold text-red-500 transition hover:text-red-600 hover:underline disabled:opacity-40"
+                title={`Hapus Dermaga ${labelOf(d)}`}
+                aria-label={`Hapus Dermaga ${labelOf(d)}`}
+                className="tact tact-del"
               >
-                <Trash2 size={12} /> Hapus Dermaga
+                <Trash2 size={13} /><span className="sr-only">Hapus Dermaga</span>
               </button>
             </div>
           )}
@@ -488,12 +486,6 @@ export function RegionTab({ showToast }: RegionTabProps) {
     )
   }
 
-  const serverPill =
-    state === 'ready'
-      ? 'bg-emerald-50 text-emerald-600'
-      : state === 'offline'
-        ? 'bg-amber-50 text-amber-600'
-        : 'bg-slate-100 text-slate-500'
   const serverDot =
     state === 'ready'
       ? 'bg-emerald-500'
@@ -504,40 +496,23 @@ export function RegionTab({ showToast }: RegionTabProps) {
   const formDirty = !!(dermagaForm.regionId || dermagaForm.name)
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       {/* Header halaman */}
-      <div className="flex flex-wrap items-start justify-between gap-4">
+      <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h3 className="text-lg font-black text-slate-900">Master Dermaga</h3>
           <p className="mt-0.5 max-w-2xl text-[12px] text-slate-500">
             Tambah, ubah, atau hapus dermaga per wilayah.
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1.5 text-[11px] font-bold text-slate-600">
+        <div className="tstatbar">
+          <span className="tbadge">
             {regions.length} wilayah · {dermagas.length} dermaga
           </span>
-          <span className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-bold ${serverPill}`}>
+          <span className="tbadge">
             <span className={`h-1.5 w-1.5 rounded-full ${serverDot}`} />
             {state === 'ready' ? 'Server: Tersambung' : state === 'offline' ? 'Server tidak merespons' : 'Memuat...'}
           </span>
-          <button
-            type="button"
-            onClick={() => void load()}
-            disabled={state === 'loading' || saving}
-            className={BTN_GHOST}
-          >
-            <RefreshCw size={12} /> Muat ulang
-          </button>
-          <button
-            type="button"
-            onClick={exportDermagas}
-            disabled={state !== 'ready' || visibleCount === 0}
-            className={BTN_GHOST}
-            title="Unduh daftar dermaga sebagai file Excel"
-          >
-            <Download size={12} /> .xlsx
-          </button>
         </div>
       </div>
 
@@ -547,191 +522,221 @@ export function RegionTab({ showToast }: RegionTabProps) {
         </div>
       )}
 
-      {/* Form tambah dermaga */}
-      <div className="max-w-4xl rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-        <div className="mb-4 flex items-center gap-2">
-          <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-blue-50 text-blue-600">
-            <Plus size={15} />
-          </span>
-          <div>
-            <h3 className="font-bold text-slate-800">Tambah Dermaga</h3>
-            <p className="text-[11px] text-slate-500">
-              Langsung tersimpan ke database.
-            </p>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <div>
-            <label className={LABEL_CLS}>Wilayah *</label>
-            <select
-              value={dermagaForm.regionId}
-              onChange={(e) => {
-                setDermagaForm({ ...dermagaForm, regionId: e.target.value })
-                setFormError('')
-              }}
-              className={INPUT_CLS}
-            >
-              <option value="">— Pilih Wilayah —</option>
-              {orderedRegions.map((r) => (
-                <option key={r.id} value={r.id}>{labelOf(r)}</option>
-              ))}
-            </select>
-          </div>
-          <div>
-            <label className={LABEL_CLS}>Nama Dermaga *</label>
-            <input
-              value={dermagaForm.name}
-              onChange={(e) => {
-                setDermagaForm({ ...dermagaForm, name: e.target.value })
-                setFormError('')
-              }}
-              placeholder="cth: Dermaga Badau"
-              className={INPUT_CLS}
-            />
-          </div>
-        </div>
-
-        {formError && (
-          <div className="mt-3 flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-[12px] font-semibold text-red-600">
-            <TriangleAlert size={13} /> {formError}
-          </div>
-        )}
-
-        <div className="mt-4 flex flex-wrap gap-3">
-          <button
-            type="button"
-            disabled={saving}
-            onClick={() => void handleCreateDermaga()}
-            className={`${BTN_PRIMARY} flex-1 sm:flex-none sm:min-w-[200px]`}
-          >
-            <Plus size={15} /> Tambah Dermaga
-          </button>
-          {formDirty && (
-            <button type="button" onClick={resetForm} className="inline-flex items-center justify-center rounded-xl border border-slate-200 px-4 py-2.5 text-[12.5px] font-semibold text-slate-600 transition hover:bg-slate-50">
-              Bersihkan
-            </button>
-          )}
-        </div>
-      </div>
-
-      {/* Tabel dermaga */}
-      <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-4 py-3">
-          <div>
-            <h3 className="text-[13px] font-bold text-slate-800">Daftar Dermaga</h3>
-            <p className="text-[11px] text-slate-500">
-              {visibleCount} dari {dermagas.length} dermaga
-            </p>
-          </div>
-          <div className="relative w-full sm:w-64">
-            <Search size={13} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+      <div className="flex items-start gap-3">
+        {/* Tabel kiri */}
+        <div className="min-w-0 flex-1 space-y-2">
+          {/* Search + aksi sebaris tipis */}
+          <div className="flex items-center gap-2">
             <input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Cari nama dermaga / wilayah…"
               aria-label="Cari dermaga"
-              className={`${INPUT_CLS} pl-8 text-[12.5px]`}
+              className="tinput min-w-0 flex-1"
             />
+            <button
+              type="button"
+              onClick={() => void load()}
+              disabled={state === 'loading' || saving}
+              title="Muat ulang dari server"
+              className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-600 transition hover:bg-slate-50 disabled:opacity-40"
+            >
+              <RefreshCw size={12} /> Muat ulang
+            </button>
+            <button
+              type="button"
+              onClick={exportDermagas}
+              disabled={state !== 'ready' || visibleCount === 0}
+              title="Unduh daftar dermaga sebagai file Excel"
+              className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-600 transition hover:bg-slate-50 disabled:opacity-40"
+            >
+              <Download size={12} /> .xlsx
+            </button>
+          </div>
+
+          <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+            <div className="overflow-x-auto">
+              <table className="table-slim w-full min-w-[700px] border-collapse">
+                <thead>
+                  <tr>
+                    <th className="text-left">Dermaga</th>
+                    <th className="text-left w-[150px]">Rute</th>
+                    <th className="text-left w-[150px]">Petugas</th>
+                    <th className="text-right w-[120px]">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {state === 'offline' && (
+                    <tr>
+                      <td colSpan={4} className="text-center">
+                        Server tidak bisa dihubungi. Tekan
+                        <span className="font-bold"> Muat ulang</span> setelah server hidup.
+                      </td>
+                    </tr>
+                  )}
+
+                  {state === 'loading' && (
+                    <tr>
+                      <td colSpan={4} className="text-center">
+                        <span className="inline-block animate-pulse">Memuat data wilayah…</span>
+                      </td>
+                    </tr>
+                  )}
+
+                  {state === 'ready' && regionsWithDermaga.length === 0 && orphans.length === 0 && (
+                    <tr>
+                      <td colSpan={4} className="text-center">
+                        {orderedRegions.length === 0
+                          ? 'Belum ada wilayah di database.'
+                          : 'Belum ada dermaga di database. Tambahkan lewat form di samping.'}
+                      </td>
+                    </tr>
+                  )}
+
+                  {state === 'ready' &&
+                    regionsWithDermaga.map((region) => {
+                      const own = byRegion.get(String(region.id)) ?? []
+                      const shown = visibleByRegion.get(String(region.id)) ?? []
+                      const users = officersOfRegion(String(region.id))
+                      const key = String(region.id)
+                      const isCollapsed = collapsed.has(key)
+                      return (
+                        <Fragment key={region.id}>
+                          <tr className="tsub-head">
+                            <td colSpan={4}>
+                              <span className="inline-flex items-center gap-2">
+                                <Landmark size={13} /> {labelOf(region)}
+                              </span>
+                              <span className="tbadge">
+                                {own.length} dermaga
+                                {officers === null ? '' : ` · ${users.length} petugas di wilayah ini`}
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => toggleGroup(key)}
+                                aria-expanded={!isCollapsed}
+                                className="underline"
+                              >
+                                {isCollapsed ? 'Tampilkan' : 'Sembunyikan'}
+                              </button>
+                            </td>
+                          </tr>
+
+                          {isCollapsed ? null : shown.length === 0 ? (
+                            <tr>
+                              <td colSpan={4}>
+                                Tidak ada dermaga yang cocok dengan pencarian
+                              </td>
+                            </tr>
+                          ) : (
+                            shown.map((d, dIdx) => dermagaRow(d, dIdx % 2 === 1))
+                          )}
+                        </Fragment>
+                      )
+                    })}
+
+                  {state === 'ready' && orphans.length > 0 && (
+                    <Fragment>
+                      <tr className="tsub-head">
+                        <td colSpan={4}>
+                          <span className="inline-flex items-center gap-2">
+                            <TriangleAlert size={13} /> Dermaga tanpa wilayah ({orphans.length}) — wilayahnya sudah tidak
+                            ada di database
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => toggleGroup(ORPHAN_KEY)}
+                            aria-expanded={!collapsed.has(ORPHAN_KEY)}
+                            className="underline"
+                          >
+                            {collapsed.has(ORPHAN_KEY) ? 'Tampilkan' : 'Sembunyikan'}
+                          </button>
+                        </td>
+                      </tr>
+                      {collapsed.has(ORPHAN_KEY) ? null : visibleOrphans.length === 0 ? (
+                        <tr>
+                          <td colSpan={4}>
+                            Tidak ada dermaga yatim yang cocok dengan pencarian
+                          </td>
+                        </tr>
+                      ) : (
+                        visibleOrphans.map((d, dIdx) => dermagaRow(d, dIdx % 2 === 1))
+                      )}
+                    </Fragment>
+                  )}
+                </tbody>
+              </table>
+            </div>
           </div>
         </div>
 
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[700px] border-collapse text-[13px]">
-            <thead className="bg-slate-100 text-[10px] uppercase tracking-wide text-slate-500">
-              <tr>
-                <th className="border border-slate-200 px-3 py-2.5 text-left">Dermaga</th>
-                <th className="border border-slate-200 px-3 py-2.5 text-left w-[150px]">Rute</th>
-                <th className="border border-slate-200 px-3 py-2.5 text-left w-[150px]">Petugas</th>
-                <th className="border border-slate-200 px-3 py-2.5 text-right w-[240px]">Aksi</th>
-              </tr>
-            </thead>
-            <tbody>
-              {state === 'offline' && (
-                <tr>
-                  <td colSpan={4} className="border border-slate-200 px-3 py-10 text-center text-[12px] text-slate-500">
-                    Server tidak bisa dihubungi. Tekan
-                    <span className="font-bold"> Muat ulang</span> setelah server hidup.
-                  </td>
-                </tr>
-              )}
+        {/* Form kanan */}
+        <aside className="tpanel sticky top-0 w-80 shrink-0">
+          <div className="mb-3 flex items-center gap-2">
+            <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-blue-50 text-blue-600">
+              <Plus size={15} />
+            </span>
+            <div>
+              <h3 className="font-bold text-slate-800">Tambah Dermaga</h3>
+              <p className="text-[11px] text-slate-500">
+                Langsung tersimpan ke database.
+              </p>
+            </div>
+          </div>
 
-              {state === 'loading' && (
-                <tr>
-                  <td colSpan={4} className="border border-slate-200 px-3 py-10 text-center text-[12px] text-slate-400">
-                    <span className="inline-block animate-pulse">Memuat data wilayah…</span>
-                  </td>
-                </tr>
-              )}
+          <div className="space-y-2">
+            <div>
+              <label className="mb-1 block text-[11px] text-slate-500">Wilayah *</label>
+              <select
+                value={dermagaForm.regionId}
+                onChange={(e) => {
+                  setDermagaForm({ ...dermagaForm, regionId: e.target.value })
+                  setFormError('')
+                }}
+                className="tinput w-full"
+              >
+                <option value="">— Pilih Wilayah —</option>
+                {orderedRegions.map((r) => (
+                  <option key={r.id} value={r.id}>{labelOf(r)}</option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="mb-1 block text-[11px] text-slate-500">Nama Dermaga *</label>
+              <input
+                value={dermagaForm.name}
+                onChange={(e) => {
+                  setDermagaForm({ ...dermagaForm, name: e.target.value })
+                  setFormError('')
+                }}
+                placeholder="cth: Dermaga Badau"
+                className="tinput w-full"
+              />
+            </div>
+          </div>
 
-              {state === 'ready' && regionsWithDermaga.length === 0 && orphans.length === 0 && (
-                <tr>
-                  <td colSpan={4} className="border border-slate-200 px-3 py-10 text-center text-[12px] text-slate-400">
-                    {orderedRegions.length === 0
-                      ? 'Belum ada wilayah di database.'
-                      : 'Belum ada dermaga di database. Tambahkan lewat form di atas.'}
-                  </td>
-                </tr>
-              )}
+          {formError && (
+            <div className="mt-3 flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-[12px] font-semibold text-red-600">
+              <TriangleAlert size={13} /> {formError}
+            </div>
+          )}
 
-              {state === 'ready' &&
-                regionsWithDermaga.map((region) => {
-                  const own = byRegion.get(String(region.id)) ?? []
-                  const shown = visibleByRegion.get(String(region.id)) ?? []
-                  const users = officersOfRegion(String(region.id))
-                  return (
-                    <Fragment key={region.id}>
-                      <tr className="bg-slate-800">
-                        <td colSpan={4} className="border border-slate-700 px-3 py-2">
-                          <span className="flex flex-wrap items-center gap-2 text-[12px] font-bold text-white">
-                            <span className="inline-flex items-center gap-2">
-                              <Landmark size={13} /> {labelOf(region)}
-                            </span>
-                            <span className="font-normal text-slate-300">
-                              {own.length} dermaga
-                              {officers === null ? '' : ` · ${users.length} petugas di wilayah ini`}
-                            </span>
-                          </span>
-                        </td>
-                      </tr>
-
-                      {shown.length === 0 && (
-                        <tr>
-                          <td colSpan={4} className="border border-slate-200 px-3 py-3 pl-10 text-[12px] text-slate-400">
-                            Tidak ada dermaga yang cocok dengan pencarian
-                          </td>
-                        </tr>
-                      )}
-
-                      {shown.map((d, dIdx) => dermagaRow(d, dIdx % 2 === 1))}
-                    </Fragment>
-                  )
-                })}
-
-              {state === 'ready' && orphans.length > 0 && (
-                <Fragment>
-                  <tr className="bg-amber-500">
-                    <td colSpan={4} className="border border-amber-600 px-3 py-2">
-                      <span className="inline-flex items-center gap-2 text-[12px] font-bold text-white">
-                        <TriangleAlert size={13} /> Dermaga tanpa wilayah ({orphans.length}) — wilayahnya sudah tidak
-                        ada di database
-                      </span>
-                    </td>
-                  </tr>
-                  {visibleOrphans.length === 0 ? (
-                    <tr>
-                      <td colSpan={4} className="border border-slate-200 px-3 py-3 pl-10 text-[12px] text-slate-400">
-                        Tidak ada dermaga yatim yang cocok dengan pencarian
-                      </td>
-                    </tr>
-                  ) : (
-                    visibleOrphans.map((d, dIdx) => dermagaRow(d, dIdx % 2 === 1))
-                  )}
-                </Fragment>
-              )}
-            </tbody>
-          </table>
-        </div>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <button
+              type="button"
+              disabled={saving}
+              onClick={() => void handleCreateDermaga()}
+              className="inline-flex min-w-[160px] flex-1 items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700 disabled:opacity-40"
+            >
+              <Plus size={15} /> Tambah Dermaga
+            </button>
+            {formDirty && (
+              <button type="button" onClick={resetForm} className="inline-flex items-center justify-center rounded-xl border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-600 transition hover:bg-slate-50">
+                Bersihkan
+              </button>
+            )}
+          </div>
+        </aside>
       </div>
     </div>
   )

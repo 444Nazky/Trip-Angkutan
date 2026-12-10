@@ -20,6 +20,7 @@ import * as rprt from "./handlers/reports.ts";
 import * as ofc from "./handlers/officers.ts";
 import * as plt from "./handlers/plates.ts";
 import * as dpu from "./handlers/dermagaUnits.ts";
+import * as rpu from "./handlers/regionUnits.ts";
 import * as upd from "./handlers/appVersion.ts";
 import * as srvst from "./handlers/serverStats.ts";
 import * as imp from "./handlers/import.ts";
@@ -316,6 +317,12 @@ async function route(req: Request, url: URL, parts: string[]): Promise<Response>
   if (a === "dermaga-units") {
     if (req.method === "GET" && !b) return await dpu.getDermagaUnits(req);
     if ((req.method === "PUT" || req.method === "PATCH") && !b) return await dpu.putDermagaUnits(req);
+    return notFound();
+  }
+  // ---------------- unit no. polisi per region (pengaturan admin) ----------------
+  if (a === "region-units") {
+    if (req.method === "GET" && !b) return await rpu.getRegionUnits(req);
+    if ((req.method === "PUT" || req.method === "PATCH") && !b) return await rpu.putRegionUnits(req);
     return notFound();
   }
   if (a === "plate-units") {

@@ -1,6 +1,6 @@
 import EndpointPicker from '../../../components/EndpointPicker'
 import { AppSettingsPanel } from '../components/AppSettingsPanel'
-import { DermagaUnitsPanel } from '../components/DermagaUnitsPanel'
+import { RegionUnitsPanel } from '../components/RegionUnitsPanel'
 
 interface EndpointTabProps {
   showToast: (msg: string, type?: 'success' | 'error') => void
@@ -16,7 +16,7 @@ export function EndpointTab({ showToast }: EndpointTabProps) {
         </p>
       </div>
       <AppSettingsPanel showToast={showToast} />
-      <DermagaUnitsPanel showToast={showToast} />
+      <RegionUnitsPanel showToast={showToast} />
       <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm">
         <EndpointPicker onApplied={() => showToast('Endpoint diterapkan')} />
       </div>

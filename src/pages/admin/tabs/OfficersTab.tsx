@@ -1,6 +1,5 @@
 import { useState, useEffect, useRef } from 'react'
-import { createPortal } from 'react-dom'
-import { Lock, Plus, MoreVertical, Pencil, UserX, Trash2, Search, Download } from 'lucide-react'
+import { Lock, Plus, Pencil, Trash2, Search, Download } from 'lucide-react'
 import { fetchRegions, type Region } from '../../../services/regions'
 import { fetchRoutes, fetchDermagas } from '../../../services/dermagas'
 import { api, failureReason } from '../../../services/api'
@@ -17,102 +16,6 @@ interface OfficersTabProps {
   showToast: (msg: string, type?: 'success' | 'error') => void
 }
 
-
-
-
-/**
- * Menu aksi petugas.
- *
- * Menu dirender lewat portal ke `document.body` dengan posisi fixed: kalau
- * dirender di dalam sel tabel, container grup wilayah memakai
- * `overflow-hidden` sehingga menu ikut terpotong.
- */
-const MENU_WIDTH = 160
-const MENU_HEIGHT = 132
-
-/**
- * Ukuran viewport dalam ruang koordinat layout.
- *
- * `html[data-admin]` memakai `zoom` dari tema ukuran tampilan. Dengan zoom itu
- * `getBoundingClientRect()` dan `window.innerWidth` mengembalikan piksel visual,
- * sedangkan `left`/`top` elemen fixed dikalikan zoom sekali lagi saat digambar.
- * Karena itu posisi tombol dibagi zoom dan viewport dihitung dengan pembagi yang
- * sama, supaya menu tidak terpotong di tepi kanan saat tampilan diperbesar.
- */
-function layoutViewport() {
-  const root = document.documentElement
-  const zoom = Number.parseFloat(getComputedStyle(root).zoom) || 1
-  return { width: window.innerWidth / zoom, height: window.innerHeight / zoom, zoom }
-}
-
-function ActionMenu({ onEdit, onToggle, onDelete, isActive }: { onEdit: () => void; onToggle: () => void; onDelete: () => void; isActive: boolean }) {
-  const [open, setOpen] = useState(false)
-  const [pos, setPos] = useState({ top: 0, left: 0 })
-  const btnRef = useRef<HTMLButtonElement>(null)
-  const menuRef = useRef<HTMLDivElement>(null)
-
-  useEffect(() => {
-    if (!open) return
-    const handleClick = (e: MouseEvent) => {
-      const t = e.target as Node
-      if (menuRef.current?.contains(t) || btnRef.current?.contains(t)) return
-      setOpen(false)
-    }
-    const close = () => setOpen(false)
-    document.addEventListener('mousedown', handleClick)
-    window.addEventListener('resize', close)
-    window.addEventListener('scroll', close, true)
-    return () => {
-      document.removeEventListener('mousedown', handleClick)
-      window.removeEventListener('resize', close)
-      window.removeEventListener('scroll', close, true)
-    }
-  }, [open])
-
-  const toggle = (e: React.MouseEvent) => {
-    e.stopPropagation()
-    if (open) return setOpen(false)
-    const r = btnRef.current?.getBoundingClientRect()
-    if (!r) return
-    const viewport = layoutViewport()
-    const right = r.right / viewport.zoom
-    const bottom = r.bottom / viewport.zoom
-    const topEdge = r.top / viewport.zoom
-    const left = Math.min(Math.max(8, right - MENU_WIDTH), viewport.width - MENU_WIDTH - 8)
-    const top = bottom + MENU_HEIGHT + 8 > viewport.height
-      ? Math.max(8, topEdge - MENU_HEIGHT - 4)
-      : Math.min(bottom + 4, viewport.height - MENU_HEIGHT - 8)
-    setPos({ top, left })
-    setOpen(true)
-  }
-
-  return (
-    <>
-      <button ref={btnRef} onClick={toggle}
-        className="p-1.5 rounded-lg hover:bg-slate-200 text-slate-500">
-        <MoreVertical size={16} />
-      </button>
-      {open && createPortal(
-        <div ref={menuRef} style={{ top: pos.top, left: pos.left, width: MENU_WIDTH }}
-          className="fixed z-[1000] bg-white rounded-xl shadow-lg border border-slate-200 py-1 min-w-[140px]">
-          <button onClick={() => { onEdit(); setOpen(false) }}
-            className="w-full px-4 py-2 text-left text-sm flex items-center gap-2 hover:bg-slate-50 text-slate-700">
-            <Pencil size={14} /> Edit
-          </button>
-          <button onClick={() => { onToggle(); setOpen(false) }}
-            className="w-full px-4 py-2 text-left text-sm flex items-center gap-2 hover:bg-slate-50 text-amber-600">
-            <UserX size={14} /> {isActive ? 'Nonaktifkan' : 'Aktifkan'}
-          </button>
-          <button onClick={() => { onDelete(); setOpen(false) }}
-            className="w-full px-4 py-2 text-left text-sm flex items-center gap-2 hover:bg-red-50 text-red-500">
-            <Trash2 size={14} /> Hapus
-          </button>
-        </div>,
-        document.body,
-      )}
-    </>
-  )
-}
 
 
 
@@ -409,138 +312,38 @@ export function OfficersTab({ officers, onSaveOfficers, showToast }: OfficersTab
   }
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-start justify-between gap-4">
+    <div className="flex items-start gap-4">
+      <div className="min-w-0 flex-1 space-y-3">
         <div>
-          <h3 className="text-lg font-black text-slate-900">Master Petugas</h3>
-          <p className="text-slate-500 text-[12px]">Kelola petugas, wilayah, dermaga, dan status akses.</p>
+          <h3 className="text-sm font-black text-slate-900">Master Petugas</h3>
+          <p className="text-[11px] text-slate-500">Kelola petugas, wilayah, dermaga, dan status akses.</p>
         </div>
-        <button onClick={() => setAddOff(true)}
-          className="bg-blue-600 text-white px-4 py-2 rounded-lg font-semibold text-sm flex items-center gap-2 hover:bg-blue-700">
-          <Plus size={14} />Tambah Petugas
-        </button>
-      </div>
 
-      {addOff && (
-        <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm max-w-lg">
-          <h3 className="font-bold mb-4">Tambah Petugas</h3>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
-            <div><label className="text-[11px] text-slate-500 block mb-1">Nama</label>
-              <input value={offForm.name} onChange={e => setOffForm({...offForm, name: e.target.value})}
-                className="w-full border rounded-xl px-3 py-2 text-sm" /></div>
-            <div><label className="text-[11px] text-slate-500 block mb-1">Username</label>
-              <input value={offForm.username} onChange={e => setOffForm({...offForm, username: e.target.value})}
-                placeholder="otomatis dari nama" autoCapitalize="none" spellCheck={false}
-                className="w-full border rounded-xl px-3 py-2 text-sm font-mono" /></div>
-            <div><label className="text-[11px] text-slate-500 block mb-1">Wilayah</label>
-              <select value={offForm.region} onChange={e => setOffForm({...offForm, region: e.target.value, dermagaIds: []})}
-                className="w-full border rounded-xl px-3 py-2 text-sm">
-                {regionNames.map(n => <option key={n} value={n}>{n}</option>)}
-              </select></div>
+        <div className="flex items-center gap-2">
+          <div className="relative w-full max-w-sm">
+            <Search size={14} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+            <input
+              value={search}
+              onChange={e => setSearch(e.target.value)}
+              placeholder="Cari nama, username, wilayah, dermaga…"
+              className="tinput w-full rounded-lg border border-slate-200 bg-white py-1.5 pl-9 pr-3 text-[12px] focus:outline-none focus:ring-2 focus:ring-blue-500"
+            />
           </div>
-
-          <div className="mb-4">
-            <label className="text-[11px] text-slate-500 block mb-1.5">Dermaga</label>
-            {dermagaOptionsFor([offForm.region]).length === 0 ? (
-              <p className="text-[11px] text-slate-400">Belum ada dermaga</p>
-            ) : (
-              <div className="flex flex-wrap gap-x-4 gap-y-2">
-                {dermagaOptionsFor([offForm.region]).map(d => (
-                  <label key={d.id} className="flex items-center gap-1.5 text-[12px] font-semibold text-slate-600">
-                    <input type="checkbox" checked={offForm.dermagaIds.includes(d.id)}
-                      onChange={() => setOffForm({ ...offForm, dermagaIds: toggleId(offForm.dermagaIds, d.id) })} />
-                    {d.name}
-                  </label>
-                ))}
-              </div>
-            )}
-
-          </div>
-          <div className="mb-4"><label className="text-[11px] text-slate-500 block mb-1">PIN</label>
-            <input type="password" maxLength={6} value={offForm.pin} onChange={e => setOffForm({...offForm, pin: e.target.value})}
-              className="w-full border rounded-xl px-3 py-2 text-sm" /></div>
-          <div className="flex gap-3">
-            <button onClick={() => setAddOff(false)} className="flex-1 py-3 rounded-xl border text-slate-700 font-semibold">Batal</button>
-            <button onClick={handleAddOff} className="flex-1 py-3 bg-blue-600 text-white rounded-xl font-semibold hover:bg-blue-700">Simpan</button>
-          </div>
+          <button
+            type="button"
+            onClick={exportOfficers}
+            disabled={visibleOfficers.length === 0}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[12px] font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-50"
+            title="Unduh daftar petugas sebagai file Excel"
+          >
+            <Download size={14} /> .xlsx
+          </button>
         </div>
-      )}
-
-      {editOffIdx !== null && editOff && (
-        <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm max-w-lg">
-          <h3 className="font-bold mb-4">Edit Petugas</h3>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
-            <div><label className="text-[11px] text-slate-500 block mb-1">Nama</label>
-              <input value={editOff.name} onChange={e => setEditOff({...editOff, name: e.target.value})}
-                className="w-full border rounded-xl px-3 py-2 text-sm" /></div>
-            <div><label className="text-[11px] text-slate-500 block mb-1">Username</label>
-              <input value={editOff.username ?? ''} onChange={e => setEditOff({...editOff, username: e.target.value})}
-                autoCapitalize="none" spellCheck={false}
-                className="w-full border rounded-xl px-3 py-2 text-sm font-mono" /></div>
-            <div><label className="text-[11px] text-slate-500 block mb-1">Wilayah</label>
-              <div className="flex flex-wrap gap-x-4 gap-y-2 pt-1.5">
-                {regionNames.map(n => (
-                  <label key={n} className="flex items-center gap-1.5 text-[12px] font-semibold text-slate-600">
-                    <input type="checkbox" checked={editRegions.includes(n)}
-                      onChange={e => setEditRegions(prev => e.target.checked ? [...prev, n] : prev.filter(x => x !== n))} />
-                    {n}
-                  </label>
-                ))}
-
-              </div></div>
-          </div>
-          <div className="mb-4">
-            <label className="text-[11px] text-slate-500 block mb-1.5">Dermaga</label>
-            {dermagaOptionsFor(editRegions).length === 0 ? (
-              <p className="text-[11px] text-slate-400">Centang wilayah dulu</p>
-            ) : (
-              <div className="flex flex-wrap gap-x-4 gap-y-2">
-                {dermagaOptionsFor(editRegions).map(d => (
-                  <label key={d.id} className="flex items-center gap-1.5 text-[12px] font-semibold text-slate-600">
-                    <input type="checkbox" checked={editDermagaIds.includes(d.id)}
-                      onChange={() => setEditDermagaIds(prev => toggleId(prev, d.id))} />
-                    {regionNameOfDermaga(d)} · {d.name}
-                  </label>
-                ))}
-              </div>
-            )}
-          </div>
-          <div className="mb-4"><label className="text-[11px] text-slate-500 block mb-1">PIN Baru</label>
-            <input type="password" maxLength={6} value={editOff.pin ?? ''} onChange={e => setEditOff({...editOff, pin: e.target.value})}
-              className="w-full border rounded-xl px-3 py-2 text-sm" /></div>
-          <div className="flex gap-3">
-            <button onClick={() => { setEditOffIdx(null); setEditOff(null); setEditDermagaIds([]) }}
-              className="flex-1 py-3 rounded-xl border text-slate-700 font-semibold">Batal</button>
-            <button onClick={handleUpdOff} className="flex-1 py-3 bg-blue-600 text-white rounded-xl font-semibold hover:bg-blue-700">Update</button>
-          </div>
-        </div>
-      )}
-
-      <div className="flex flex-wrap items-center gap-3">
-        <div className="relative w-full max-w-sm">
-          <Search size={14} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-          <input
-            value={search}
-            onChange={e => setSearch(e.target.value)}
-            placeholder="Cari nama, username, wilayah, dermaga…"
-            className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-9 pr-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-          />
-        </div>
-        <button
-          type="button"
-          onClick={exportOfficers}
-          disabled={visibleOfficers.length === 0}
-          className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-50"
-          title="Unduh daftar petugas sebagai file Excel"
-        >
-          <Download size={15} /> .xlsx
-        </button>
-      </div>
 
       {visibleOfficers.length === 0 && !loading && (
-        <div className="bg-white rounded-2xl p-8 text-center border border-slate-200 shadow-sm">
-          <p className="text-slate-500 font-semibold mb-1">Belum ada petugas</p>
-          <p className="text-slate-400 text-sm">Klik "Tambah Petugas" untuk menambahkan petugas pertama</p>
+        <div className="rounded-xl border border-slate-200 bg-white p-4 text-center shadow-sm">
+          <p className="mb-0.5 text-[12px] font-semibold text-slate-500">Belum ada petugas</p>
+          <p className="text-[11px] text-slate-400">Klik "Tambah Petugas" untuk menambahkan petugas pertama</p>
         </div>
       )}
 
@@ -548,49 +351,69 @@ export function OfficersTab({ officers, onSaveOfficers, showToast }: OfficersTab
         const groupOfficers = visibleOfficers.filter(o => inRegionGroup(o, region))
         if (groupOfficers.length === 0) return null
         return (
-          <div key={region} className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-            <div className="px-6 py-3 bg-slate-800 text-white font-bold flex items-center gap-2">
-              <Lock size={14} className="text-slate-400" />
-              {region === 'LAINNYA' ? 'Lainnya' : region} ({groupOfficers.length} petugas)
+          <div key={region} className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+            <div className="tsub-head flex items-center gap-2 bg-slate-800 px-2 py-1.5 font-bold text-white">
+              <Lock size={12} className="text-slate-400" />
+              <span className="text-[12px]">{region === 'LAINNYA' ? 'Lainnya' : region}</span>
+              <span className="text-[11px] font-semibold text-slate-300">({groupOfficers.length} petugas)</span>
             </div>
             <div className="overflow-x-auto">
-            <table className="w-full min-w-[820px] border-collapse text-sm">
-              <thead className="bg-slate-100 text-slate-500 text-[10px] uppercase tracking-wide">
-                <tr><th className="text-left p-4 border border-slate-200">Nama</th><th className="text-left p-4 border border-slate-200">Username</th><th className="text-left p-4 border border-slate-200">Dermaga</th><th className="text-left p-4 border border-slate-200">Rute</th><th className="text-left p-4 border border-slate-200">Status</th><th className="text-left p-4 border border-slate-200">Aksi</th></tr>
+            <table className="table-slim w-full min-w-[720px] border-collapse text-[12px]">
+              <thead className="bg-slate-100 text-[10px] uppercase tracking-wide text-slate-500">
+                <tr><th className="border border-slate-200 px-2 py-1.5 text-left">Nama</th><th className="border border-slate-200 px-2 py-1.5 text-left">Username</th><th className="border border-slate-200 px-2 py-1.5 text-left">Dermaga</th><th className="border border-slate-200 px-2 py-1.5 text-left">Rute</th><th className="border border-slate-200 px-2 py-1.5 text-left">Status</th><th className="border border-slate-200 px-2 py-1.5 text-left">Aksi</th></tr>
               </thead>
               <tbody>
                 {groupOfficers.map((o, oIdx) => {
                   const localIdx = localOfficers.indexOf(o)
                   return (
                     <tr key={o.id} className={`${oIdx % 2 === 1 ? 'bg-slate-50/40' : ''} hover:bg-slate-50`}>
-                      <td className="p-4 border border-slate-200"><p className="font-bold text-sm">{o.name}</p></td>
-                      <td className="p-4 border border-slate-200"><span className="font-mono text-[12px] text-slate-500">{o.username ? `@${o.username}` : '—'}</span></td>
-                      <td className="p-4 border border-slate-200">
+                      <td className="border border-slate-200 px-2 py-1"><p className="text-[12px] font-bold">{o.name}</p></td>
+                      <td className="border border-slate-200 px-2 py-1"><span className="font-mono text-[12px] text-slate-500">{o.username ? `@${o.username}` : '—'}</span></td>
+                      <td className="border border-slate-200 px-2 py-1">
                         {(o.dermagaAccess ?? []).length === 0 || !o.dermagaAccess?.[0]?.id
-                          ? <span className="text-slate-300 text-xs">—</span>
+                          ? <span className="text-[12px] text-slate-300">—</span>
                           : <span className="flex flex-wrap gap-1">
                             {o.dermagaAccess!.map(d => (
-                              <span key={d.id} className="px-2 py-0.5 rounded-md border border-slate-200 text-slate-500 text-[10px] font-semibold">{d.name}</span>
+                              <span key={d.id} className="rounded-md border border-slate-200 px-1.5 py-px text-[10px] font-semibold text-slate-500">{d.name}</span>
                             ))}
                           </span>
                         }
 
                       </td>
-                      <td className="p-4 border border-slate-200 text-[11px] text-slate-600 max-w-xs">
+                      <td className="max-w-xs border border-slate-200 px-2 py-1 text-[11px] text-slate-600">
                         <span className="line-clamp-2" title={formatOfficerRoutes(o)}>
                           {formatOfficerRoutes(o)}
                         </span>
                       </td>
-                      <td className="p-4 border border-slate-200">
-                        <span className={`px-2 py-1 rounded-full text-[10px] font-bold ${o.status === 'Aktif' ? 'bg-blue-100 text-blue-700' : 'bg-slate-100 text-slate-500'}`}>{o.status}</span>
+                      <td className="border border-slate-200 px-2 py-1">
+                        <button
+                          type="button"
+                          onClick={() => toggleOffStatus(localIdx)}
+                          title={o.status === 'Aktif' ? 'Nonaktifkan petugas' : 'Aktifkan petugas'}
+                          className={`tbadge rounded-full px-2 py-0.5 text-[10px] font-bold ${o.status === 'Aktif' ? 'bg-blue-100 text-blue-700' : 'bg-slate-100 text-slate-500'}`}
+                        >
+                          {o.status}
+                        </button>
                       </td>
-                      <td className="p-4 border border-slate-200">
-                        <ActionMenu
-                          onEdit={() => { setEditOffIdx(localIdx); setEditOff(o); setEditRegions(o.regions ?? []); setEditDermagaIds((o.dermagaAccess ?? []).filter(d => d.id).map(d => d.id)) }}
-                          onToggle={() => toggleOffStatus(localIdx)}
-                          isActive={o.status === 'Aktif'}
-                          onDelete={() => handleDelOff(localIdx)}
-                        />
+                      <td className="border border-slate-200 px-2 py-1">
+                        <div className="flex items-center gap-1">
+                          <button
+                            type="button"
+                            onClick={() => { setEditOffIdx(localIdx); setEditOff(o); setEditRegions(o.regions ?? []); setEditDermagaIds((o.dermagaAccess ?? []).filter(d => d.id).map(d => d.id)) }}
+                            title="Edit petugas"
+                            className="tact tact-edit rounded p-1 text-slate-500 transition hover:bg-slate-100 hover:text-slate-700"
+                          >
+                            <Pencil size={13} />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleDelOff(localIdx)}
+                            title="Hapus petugas"
+                            className="tact tact-del rounded p-1 text-slate-500 transition hover:bg-red-50 hover:text-red-600"
+                          >
+                            <Trash2 size={13} />
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   )
@@ -601,6 +424,103 @@ export function OfficersTab({ officers, onSaveOfficers, showToast }: OfficersTab
           </div>
         )
       })}
+      </div>
+      <aside className="tpanel sticky top-4 w-80 shrink-0 rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
+        {editOffIdx !== null && editOff ? (
+          <div>
+            <h3 className="mb-2 text-[12px] font-bold">Edit Petugas</h3>
+            <div className="space-y-2">
+              <div><label className="mb-0.5 block text-[10px] text-slate-500">Nama</label>
+                <input value={editOff.name} onChange={e => setEditOff({...editOff, name: e.target.value})}
+                  className="tinput w-full rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-[12px] focus:outline-none focus:ring-2 focus:ring-blue-500" /></div>
+              <div><label className="mb-0.5 block text-[10px] text-slate-500">Username</label>
+                <input value={editOff.username ?? ''} onChange={e => setEditOff({...editOff, username: e.target.value})}
+                  autoCapitalize="none" spellCheck={false}
+                  className="tinput w-full rounded-lg border border-slate-200 bg-white px-2 py-1.5 font-mono text-[12px] focus:outline-none focus:ring-2 focus:ring-blue-500" /></div>
+              <div><label className="mb-0.5 block text-[10px] text-slate-500">Wilayah</label>
+                <div className="flex flex-wrap gap-x-3 gap-y-1.5">
+                  {regionNames.map(n => (
+                    <label key={n} className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-600">
+                      <input type="checkbox" checked={editRegions.includes(n)}
+                        onChange={e => setEditRegions(prev => e.target.checked ? [...prev, n] : prev.filter(x => x !== n))} />
+                      {n}
+                    </label>
+                  ))}
+                </div></div>
+              <div><label className="mb-0.5 block text-[10px] text-slate-500">Dermaga</label>
+                {dermagaOptionsFor(editRegions).length === 0 ? (
+                  <p className="text-[11px] text-slate-400">Centang wilayah dulu</p>
+                ) : (
+                  <div className="flex flex-wrap gap-x-3 gap-y-1.5">
+                    {dermagaOptionsFor(editRegions).map(d => (
+                      <label key={d.id} className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-600">
+                        <input type="checkbox" checked={editDermagaIds.includes(d.id)}
+                          onChange={() => setEditDermagaIds(prev => toggleId(prev, d.id))} />
+                        {regionNameOfDermaga(d)} · {d.name}
+                      </label>
+                    ))}
+                  </div>
+                )}</div>
+              <div><label className="mb-0.5 block text-[10px] text-slate-500">PIN Baru</label>
+                <input type="password" maxLength={6} value={editOff.pin ?? ''} onChange={e => setEditOff({...editOff, pin: e.target.value})}
+                  className="tinput w-full rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-[12px] focus:outline-none focus:ring-2 focus:ring-blue-500" /></div>
+            </div>
+            <div className="mt-3 flex gap-2">
+              <button onClick={() => { setEditOffIdx(null); setEditOff(null); setEditDermagaIds([]) }}
+                className="flex-1 rounded-lg border py-1.5 text-[12px] font-semibold text-slate-700">Batal</button>
+              <button onClick={handleUpdOff} className="flex-1 rounded-lg bg-blue-600 py-1.5 text-[12px] font-semibold text-white hover:bg-blue-700">Update</button>
+            </div>
+          </div>
+        ) : addOff ? (
+          <div>
+            <h3 className="mb-2 text-[12px] font-bold">Tambah Petugas</h3>
+            <div className="space-y-2">
+              <div><label className="mb-0.5 block text-[10px] text-slate-500">Nama</label>
+                <input value={offForm.name} onChange={e => setOffForm({...offForm, name: e.target.value})}
+                  className="tinput w-full rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-[12px] focus:outline-none focus:ring-2 focus:ring-blue-500" /></div>
+              <div><label className="mb-0.5 block text-[10px] text-slate-500">Username</label>
+                <input value={offForm.username} onChange={e => setOffForm({...offForm, username: e.target.value})}
+                  placeholder="otomatis dari nama" autoCapitalize="none" spellCheck={false}
+                  className="tinput w-full rounded-lg border border-slate-200 bg-white px-2 py-1.5 font-mono text-[12px] focus:outline-none focus:ring-2 focus:ring-blue-500" /></div>
+              <div><label className="mb-0.5 block text-[10px] text-slate-500">Wilayah</label>
+                <select value={offForm.region} onChange={e => setOffForm({...offForm, region: e.target.value, dermagaIds: []})}
+                  className="tinput w-full rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-[12px] focus:outline-none focus:ring-2 focus:ring-blue-500">
+                  {regionNames.map(n => <option key={n} value={n}>{n}</option>)}
+                </select></div>
+              <div><label className="mb-0.5 block text-[10px] text-slate-500">Dermaga</label>
+                {dermagaOptionsFor([offForm.region]).length === 0 ? (
+                  <p className="text-[11px] text-slate-400">Belum ada dermaga</p>
+                ) : (
+                  <div className="flex flex-wrap gap-x-3 gap-y-1.5">
+                    {dermagaOptionsFor([offForm.region]).map(d => (
+                      <label key={d.id} className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-600">
+                        <input type="checkbox" checked={offForm.dermagaIds.includes(d.id)}
+                          onChange={() => setOffForm({ ...offForm, dermagaIds: toggleId(offForm.dermagaIds, d.id) })} />
+                        {d.name}
+                      </label>
+                    ))}
+                  </div>
+                )}</div>
+              <div><label className="mb-0.5 block text-[10px] text-slate-500">PIN</label>
+                <input type="password" maxLength={6} value={offForm.pin} onChange={e => setOffForm({...offForm, pin: e.target.value})}
+                  className="tinput w-full rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-[12px] focus:outline-none focus:ring-2 focus:ring-blue-500" /></div>
+            </div>
+            <div className="mt-3 flex gap-2">
+              <button onClick={() => setAddOff(false)} className="flex-1 rounded-lg border py-1.5 text-[12px] font-semibold text-slate-700">Batal</button>
+              <button onClick={handleAddOff} className="flex-1 rounded-lg bg-blue-600 py-1.5 text-[12px] font-semibold text-white hover:bg-blue-700">Simpan</button>
+            </div>
+          </div>
+        ) : (
+          <div>
+            <h3 className="mb-1 text-[12px] font-bold">Tambah Petugas</h3>
+            <p className="mb-2 text-[11px] text-slate-500">Tambah akun petugas baru beserta wilayah dan dermaganya.</p>
+            <button onClick={() => setAddOff(true)}
+              className="flex w-full items-center justify-center gap-1.5 rounded-lg bg-blue-600 py-1.5 text-[12px] font-semibold text-white hover:bg-blue-700">
+              <Plus size={14} />Tambah Petugas
+            </button>
+          </div>
+        )}
+      </aside>
     </div>
   )
 }

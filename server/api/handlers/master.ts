@@ -1,5 +1,5 @@
 // Master data handlers: regions, dermagas, tariffs.
-import { db, json, auth, requireAdmin, dbDetail, getOfficerDermagas } from "../_shared.ts";
+import { db, json, auth, requireAdmin, dbDetail } from "../_shared.ts";
 import { invalidateTariffCache, getMasterTariffs as getRegionMasterTariffs } from "./tariffRules.ts";
 
 /** Id region/dermaga bertipe uuid di database. */
@@ -392,16 +392,25 @@ export async function getOfflineMasterPack(req: Request): Promise<Response> {
     const codeById = new Map<string, string>();
     for (const r of regions) codeById.set(String(r.id), String(r.code ?? ""));
 
-    // Batasi plat ke unit yang diset admin untuk dermaga-dermaga officer.
+    // Batasi plat ke unit yang diset admin untuk region-region officer.
     // Tanpa mapping: semua plat ikut (kompatibel mundur). Plat tanpa unit
     // (termasuk plat default) selalu ikut supaya form tidak kehilangan opsi.
     let allowedUnits: Set<string> | null = null;
     if (ctx.role === "officer" && ctx.officerId) {
       try {
-        const dermagas = await getOfficerDermagas(String(ctx.officerId));
-        const ids = (dermagas ?? []).map((d: any) => String(d.id ?? "")).filter(Boolean);
-        if (ids.length > 0) {
-          const { data: unitRows } = await db.from("dermaga_plate_units").select("unit").in("dermaga_id", ids);
+        const meId = String(ctx.officerId);
+        const [relRes, rowRes] = await Promise.all([
+          db.from("officer_regions").select("region_id").eq("officer_id", meId),
+          db.from("officers").select("region_id").eq("id", meId).limit(1),
+        ]);
+        const ids = new Set<string>();
+        for (const r of ((relRes.data ?? []) as any[])) {
+          if (r.region_id) ids.add(String(r.region_id));
+        }
+        const primary = (rowRes.data as any[] | null)?.[0]?.region_id;
+        if (primary) ids.add(String(primary));
+        if (ids.size > 0) {
+          const { data: unitRows } = await db.from("region_plate_units").select("unit").in("region_id", [...ids]);
           const units = [...new Set(((unitRows ?? []) as any[])
             .map((r: any) => String(r.unit ?? "").trim().toUpperCase())
             .filter(Boolean))];

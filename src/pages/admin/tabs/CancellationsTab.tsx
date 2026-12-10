@@ -21,7 +21,7 @@ interface CancellationsTabProps {
 type RangeKey = 'today' | '7d' | '30d' | 'all'
 
 const BTN_GHOST =
-  'inline-flex items-center justify-center gap-1.5 rounded-xl border border-[var(--admin-border)] bg-[var(--admin-surface)] px-3 py-1.5 text-[11px] font-bold text-[var(--admin-text-muted)] transition hover:bg-[var(--admin-surface-hover)] disabled:opacity-40'
+  'inline-flex items-center justify-center gap-1.5 rounded-lg border border-[var(--admin-border)] bg-[var(--admin-surface)] px-2 py-1 text-[11px] font-bold text-[var(--admin-text-muted)] transition hover:bg-[var(--admin-surface-hover)] disabled:opacity-40'
 
 /**
  * Server menyimpan URL foto sebagai path relatif ("/files/...").
@@ -346,20 +346,20 @@ export function CancellationsTab({ showToast, onClose }: CancellationsTabProps) 
   }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       {/* Panel: judul + status + aksi */}
-      <div className="rounded-2xl border border-[var(--admin-border)] bg-[var(--admin-surface)] p-5 shadow-[var(--admin-shadow-card)]">
-        <div className="flex flex-wrap items-start justify-between gap-4">
+      <div className="rounded-xl border border-[var(--admin-border)] bg-[var(--admin-surface)] p-3 shadow-[var(--admin-shadow-card)]">
+        <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h3 className="text-lg font-black text-[var(--admin-text)]">
+            <h3 className="text-sm font-black text-[var(--admin-text)]">
               Detail &amp; Klasifikasi Pembatalan Trip
             </h3>
-            <p className="mt-0.5 max-w-2xl text-[12px] text-[var(--admin-text-muted)]">
+            <p className="mt-0.5 max-w-2xl text-[11px] text-[var(--admin-text-muted)]">
               Trip yang dibatalkan petugas beserta alasannya.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <span className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-bold ${
+            <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-bold ${
               state === 'ready'
                 ? 'bg-[var(--admin-success-soft)] text-[var(--admin-success-text)]'
                 : state === 'offline'
@@ -375,45 +375,44 @@ export function CancellationsTab({ showToast, onClose }: CancellationsTabProps) 
               }`} />
               {state === 'ready' ? 'Server: Tersambung' : state === 'offline' ? 'Server tidak merespons' : 'Memuat...'}
             </span>
-            <button onClick={() => void load()} disabled={state === 'loading'} className={BTN_GHOST}>
-              <RefreshCw size={12} /> Muat ulang
-            </button>
-            <button onClick={exportXlsx} disabled={!rows.length} className={BTN_GHOST}>
-              <Download size={12} /> Ekspor .xlsx
-            </button>
             {onClose && (
               <button
                 onClick={onClose}
                 aria-label="Tutup detail pembatalan"
-                className="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-[var(--admin-border)] bg-[var(--admin-surface)] text-[var(--admin-text-muted)] transition hover:bg-[var(--admin-surface-hover)] hover:text-[var(--admin-text)]"
+                className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-[var(--admin-border)] bg-[var(--admin-surface)] text-[var(--admin-text-muted)] transition hover:bg-[var(--admin-surface-hover)] hover:text-[var(--admin-text)]"
               >
-                <X size={15} />
+                <X size={14} />
               </button>
             )}
           </div>
         </div>
       </div>
 
-      {/* SATU baris filter di atas semua — mengatur kartu dan tabel sekaligus,
-          jadi semua menunjuk potongan data yang sama. */}
-      <div className="flex flex-wrap items-end gap-3 rounded-2xl border border-[var(--admin-border)] bg-[var(--admin-surface)] p-4 shadow-[var(--admin-shadow-card)]">
-        <div>
-          <label className="mb-1 block text-[11px] font-bold text-[var(--admin-text-muted)]">Rentang</label>
-          <div className="flex gap-1.5">
-            {RANGE_PRESETS.map(p => (
-              <button
-                key={p.key}
-                onClick={() => setRange(p.key)}
-                className={`rounded-lg border px-3 py-1.5 text-[11px] font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--admin-accent-soft)] ${
-                  range === p.key
-                    ? 'border-[var(--admin-accent)] bg-[var(--admin-accent)] text-[var(--admin-accent-contrast)]'
-                    : 'border-[var(--admin-border)] text-[var(--admin-text-muted)] hover:bg-[var(--admin-surface-hover)]'
-                }`}
-              >
-                {p.label}
-              </button>
-            ))}
-          </div>
+      {/* SATU baris tipis: filter rentang + muat ulang + ekspor .xlsx. */}
+      <div className="tstatbar flex flex-wrap items-center gap-2 rounded-xl border border-[var(--admin-border)] bg-[var(--admin-surface)] px-2 py-1.5 shadow-[var(--admin-shadow-card)]">
+        <span className="text-[10px] font-bold uppercase tracking-wide text-[var(--admin-text-muted)]">Rentang</span>
+        <div className="flex gap-1">
+          {RANGE_PRESETS.map(p => (
+            <button
+              key={p.key}
+              onClick={() => setRange(p.key)}
+              className={`rounded-md border px-2 py-1 text-[11px] font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--admin-accent-soft)] ${
+                range === p.key
+                  ? 'border-[var(--admin-accent)] bg-[var(--admin-accent)] text-[var(--admin-accent-contrast)]'
+                  : 'border-[var(--admin-border)] text-[var(--admin-text-muted)] hover:bg-[var(--admin-surface-hover)]'
+              }`}
+            >
+              {p.label}
+            </button>
+          ))}
+        </div>
+        <div className="ml-auto flex items-center gap-1.5">
+          <button onClick={() => void load()} disabled={state === 'loading'} className={BTN_GHOST}>
+            <RefreshCw size={12} /> Muat ulang
+          </button>
+          <button onClick={exportXlsx} disabled={!rows.length} className={BTN_GHOST}>
+            <Download size={12} /> .xlsx
+          </button>
         </div>
       </div>
 
@@ -460,13 +459,13 @@ export function CancellationsTab({ showToast, onClose }: CancellationsTabProps) 
       </div>
 
       {/* Daftar rincian trip dibatalkan */}
-      <div className="overflow-hidden rounded-none border border-[var(--admin-border)] bg-[var(--admin-surface)] shadow-[var(--admin-shadow-card)]">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--admin-border)] px-4 py-3">
+      <div className="overflow-hidden rounded-xl border border-[var(--admin-border)] bg-[var(--admin-surface)] shadow-[var(--admin-shadow-card)]">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--admin-border)] px-2 py-1.5">
           <div>
-            <h4 className="text-[13px] font-black text-[var(--admin-text)]">
+            <h4 className="text-[12px] font-black text-[var(--admin-text)]">
               Daftar Rincian Trip Dibatalkan (Petugas → Tanggal)
             </h4>
-            <p className="text-[11px] text-[var(--admin-text-muted)]">
+            <p className="text-[10px] text-[var(--admin-text-muted)]">
               Satu baris = satu kendaraan. Klik untuk melihat alasan.
             </p>
           </div>
@@ -480,7 +479,7 @@ export function CancellationsTab({ showToast, onClose }: CancellationsTabProps) 
                 key={mode}
                 onClick={() => setAllGroups(mode)}
                 aria-pressed={expandMode === mode}
-                className={`rounded-lg border px-2.5 py-1.5 text-[11px] font-bold transition-colors ${
+                className={`rounded-lg border px-2 py-1 text-[11px] font-bold transition-colors ${
                   expandMode === mode
                     ? 'border-[var(--admin-accent)] bg-[var(--admin-accent)] text-[var(--admin-accent-contrast)]'
                     : 'border-[var(--admin-border)] text-[var(--admin-text-muted)] hover:bg-[var(--admin-surface-hover)]'
@@ -500,16 +499,16 @@ export function CancellationsTab({ showToast, onClose }: CancellationsTabProps) 
           </p>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-[13px]">
+            <table className="table-slim w-full text-[12px]">
               <thead className="bg-[var(--admin-surface-sunken)] text-[10px] uppercase tracking-wide text-[var(--admin-text-muted)]">
                 <tr>
-                  <th className="border-b-2 border-[var(--admin-border)] px-4 py-2.5 text-left">No Trip / Info Group</th>
-                  <th className="border-b-2 border-[var(--admin-border)] px-3 py-2.5 text-left">Waktu Batal</th>
-                  <th className="border-b-2 border-[var(--admin-border)] px-3 py-2.5 text-left">Golongan</th>
-                  <th className="border-b-2 border-[var(--admin-border)] px-3 py-2.5 text-left">Jenis Kendaraan</th>
-                  <th className="border-b-2 border-[var(--admin-border)] px-3 py-2.5 text-left">No. Polisi</th>
-                  <th className="border-b-2 border-[var(--admin-border)] px-3 py-2.5 text-left">Petugas Autorisasi</th>
-                  <th className="border-b-2 border-[var(--admin-border)] px-3 py-2.5 text-left">Foto</th>
+                  <th className="border-b-2 border-[var(--admin-border)] px-2 py-1.5 text-left">No Trip / Info Group</th>
+                  <th className="border-b-2 border-[var(--admin-border)] px-2 py-1.5 text-left">Waktu Batal</th>
+                  <th className="border-b-2 border-[var(--admin-border)] px-2 py-1.5 text-left">Golongan</th>
+                  <th className="border-b-2 border-[var(--admin-border)] px-2 py-1.5 text-left">Jenis Kendaraan</th>
+                  <th className="border-b-2 border-[var(--admin-border)] px-2 py-1.5 text-left">No. Polisi</th>
+                  <th className="border-b-2 border-[var(--admin-border)] px-2 py-1.5 text-left">Petugas Autorisasi</th>
+                  <th className="border-b-2 border-[var(--admin-border)] px-2 py-1.5 text-left">Foto</th>
                 </tr>
               </thead>
               <tbody>
@@ -521,16 +520,16 @@ export function CancellationsTab({ showToast, onClose }: CancellationsTabProps) 
                       <tr
                         onClick={() => toggleOfficer(group.key)}
                         data-testid="cancel-group-header"
-                        className="cursor-pointer bg-[var(--admin-surface-inverse)] text-[var(--admin-text-inverse)] transition-colors hover:bg-[var(--admin-surface-inverse-hover)]"
+                        className="tsub-head cursor-pointer bg-[var(--admin-surface-inverse)] text-[var(--admin-text-inverse)] transition-colors hover:bg-[var(--admin-surface-inverse-hover)]"
                       >
-                        <td colSpan={7} className="px-4 py-2.5">
+                        <td colSpan={7} className="px-2 py-1.5">
                           <span className="flex flex-wrap items-center gap-2">
                             <span className="flex items-center gap-1.5">
-                              <ChevronRight size={13}
+                              <ChevronRight size={12}
                                 className={`text-[var(--admin-text-inverse-faint)] transition-transform ${officerOpen ? 'rotate-90' : ''}`} />
-                              <span className="text-[13px] font-black">{group.officer}</span>
+                              <span className="text-[12px] font-black">{group.officer}</span>
                             </span>
-                            <span className="text-[11px] font-semibold text-[var(--admin-text-inverse-muted)]">
+                            <span className="text-[10px] font-semibold text-[var(--admin-text-inverse-muted)]">
                               {group.dates.reduce((s, d) => s + d.tripCount, 0)} trip · {group.unitCount} unit
                             </span>
                           </span>
@@ -545,14 +544,14 @@ export function CancellationsTab({ showToast, onClose }: CancellationsTabProps) 
                             <tr
                               onClick={() => toggleDate(day.key)}
                               data-testid="cancel-date-header"
-                              className="cursor-pointer bg-[var(--admin-surface-sunken)] transition-colors hover:bg-[var(--admin-surface-hover)]"
+                              className="tsub-head cursor-pointer bg-[var(--admin-surface-sunken)] transition-colors hover:bg-[var(--admin-surface-hover)]"
                             >
-                              <td colSpan={7} className="pl-10 pr-3 py-2">
+                              <td colSpan={7} className="py-1 pl-6 pr-2">
                                 <span className="flex flex-wrap items-center gap-2">
                                   <span className="flex items-center gap-1.5">
                                     <ChevronRight size={12}
                                       className={`text-[var(--admin-text-faint)] transition-transform ${dateOpen ? 'rotate-90' : ''}`} />
-                                    <span className="text-[12px] font-black text-[var(--admin-text)]">{toDmy(day.key)}</span>
+                                    <span className="text-[11px] font-black text-[var(--admin-text)]">{toDmy(day.key)}</span>
                                   </span>
                                   <span className="text-[10px] font-semibold text-[var(--admin-text-muted)]">
                                     {day.tripCount} trip · {day.rows.length} unit
@@ -580,26 +579,26 @@ export function CancellationsTab({ showToast, onClose }: CancellationsTabProps) 
                                     data-testid="cancel-vehicle-row"
                                     className="cursor-pointer border-b border-[var(--admin-border-subtle)] transition-colors hover:bg-[var(--admin-surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--admin-accent)]"
                                   >
-                                    <td className="pl-14 pr-3 py-2.5 font-mono text-[11px] font-bold text-[var(--admin-text-soft)]">{c.no_cancel}</td>
-                                    <td className="whitespace-nowrap px-3 py-2.5 text-[11px] text-[var(--admin-text-muted)]">
+                                    <td className="py-1 pl-8 pr-2 font-mono text-[11px] font-bold text-[var(--admin-text-soft)]">{c.no_cancel}</td>
+                                    <td className="whitespace-nowrap px-2 py-1 text-[11px] text-[var(--admin-text-muted)]">
                                       {cancelTimeLabel(c.cancelled_at)}
                                     </td>
-                                    <td className="px-3 py-2.5">
-                                      <span className={`rounded px-2 py-0.5 text-[10px] font-semibold border ${golBadgeClass(v?.category)}`}>
+                                    <td className="px-2 py-1">
+                                      <span className={`tbadge rounded px-2 py-0.5 text-[10px] font-semibold border ${golBadgeClass(v?.category)}`}>
                                         {v?.category?.trim() || '-'}
                                       </span>
                                     </td>
-                                    <td className="px-3 py-2.5 text-[var(--admin-text-muted)]">{v?.type?.trim() || '-'}</td>
-                                    <td className="px-3 py-2.5 font-mono text-[var(--admin-text-soft)]">{v?.plate?.trim() || '-'}</td>
-                                    <td className="px-3 py-2.5 text-[var(--admin-text-soft)]">{c.officer_name || '-'}</td>
-                                    <td className="px-3 py-2.5">
+                                    <td className="px-2 py-1 text-[var(--admin-text-muted)]">{v?.type?.trim() || '-'}</td>
+                                    <td className="px-2 py-1 font-mono text-[var(--admin-text-soft)]">{v?.plate?.trim() || '-'}</td>
+                                    <td className="px-2 py-1 text-[var(--admin-text-soft)]">{c.officer_name || '-'}</td>
+                                    <td className="px-2 py-1">
                                       <CancelPhotoThumbs photos={c.photos} count={c.photo_count} />
                                     </td>
                                   </tr>
 
                                   {isOpen && (
                                     <tr>
-                                      <td colSpan={7} className="bg-[var(--admin-surface-muted)] px-10 py-2 text-[11px] text-[var(--admin-text-muted)]">
+                                      <td colSpan={7} className="bg-[var(--admin-surface-muted)] px-8 py-1 text-[11px] text-[var(--admin-text-muted)]">
                                         <span className="font-bold text-[var(--admin-text-soft)]">alasan =</span>{' '}
                                         {typedCancelReason(c.reason, c.note) || '-'}
                                       </td>

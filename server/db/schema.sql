@@ -36,6 +36,15 @@ CREATE TABLE IF NOT EXISTS dermaga_plate_units (
   PRIMARY KEY (dermaga_id, unit)
 );
 
+-- Unit no. polisi yang boleh ditarik per region (diatur admin di Pengaturan).
+-- Menggantikan dermaga_plate_units: mobile memfilter plat per region officer.
+CREATE TABLE IF NOT EXISTS region_plate_units (
+  region_id uuid NOT NULL CONSTRAINT region_plate_units_region_id_fkey REFERENCES regions(id) ON DELETE CASCADE,
+  unit text NOT NULL,
+  created_at timestamptz DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (region_id, unit)
+);
+
 CREATE TABLE IF NOT EXISTS routes (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   dermaga_id uuid CONSTRAINT routes_dermaga_id_fkey REFERENCES dermagas(id) ON DELETE CASCADE,
