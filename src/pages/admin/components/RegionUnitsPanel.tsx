@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { fetchRegions, type Region } from '../../../services/regions'
 import { getRegionUnits, saveRegionUnits, getPlateUnits } from '../../../services/regionUnits'
 
@@ -19,7 +19,6 @@ export function RegionUnitsPanel({ showToast }: RegionUnitsPanelProps) {
   const [mapping, setMapping] = useState<Record<string, string[]>>({})
   const [selectedId, setSelectedId] = useState('')
   const [checked, setChecked] = useState<string[]>([])
-  const [query, setQuery] = useState('')
   const [state, setState] = useState<'idle' | 'loading' | 'ready' | 'offline'>('idle')
   const [saving, setSaving] = useState(false)
 
@@ -51,14 +50,8 @@ export function RegionUnitsPanel({ showToast }: RegionUnitsPanelProps) {
     setChecked(prev => (prev.includes(unit) ? prev.filter(u => u !== unit) : [...prev, unit]))
   }
 
-  const filteredUnits = useMemo(() => {
-    const q = query.trim().toLowerCase()
-    if (!q) return allUnits
-    return allUnits.filter(u => u.toLowerCase().includes(q))
-  }, [allUnits, query])
-
   const selectAll = () => {
-    setChecked(prev => Array.from(new Set([...prev, ...filteredUnits])))
+    setChecked(prev => Array.from(new Set([...prev, ...allUnits])))
   }
 
   const clearAll = () => {
@@ -112,13 +105,6 @@ export function RegionUnitsPanel({ showToast }: RegionUnitsPanelProps) {
 
           <div>
             <div className="flex flex-wrap items-center gap-2 mb-2">
-              <input
-                value={query}
-                onChange={e => setQuery(e.target.value)}
-                placeholder="Cari kode unit..."
-                aria-label="Cari kode unit"
-                className="min-w-0 flex-1 border rounded-xl px-3 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500"
-              />
               <span className="text-[11px] font-semibold text-slate-500 tabular-nums">
                 {checked.length} / {allUnits.length} dipilih
               </span>
@@ -139,11 +125,9 @@ export function RegionUnitsPanel({ showToast }: RegionUnitsPanelProps) {
             </div>
             {allUnits.length === 0 ? (
               <p className="text-[12px] text-slate-400">Belum ada UNIT di master no. polisi.</p>
-            ) : filteredUnits.length === 0 ? (
-              <p className="text-[12px] text-slate-400">Tidak ada kode unit yang cocok.</p>
             ) : (
               <div className="grid grid-flow-col grid-rows-7 gap-x-8 gap-y-2 overflow-x-auto pb-1 max-sm:grid-flow-row max-sm:grid-cols-2 max-sm:grid-rows-none">
-                {filteredUnits.map(unit => {
+                {allUnits.map(unit => {
                   const on = checked.includes(unit)
                   return (
                     <label
