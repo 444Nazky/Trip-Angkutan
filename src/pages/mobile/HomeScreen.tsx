@@ -142,7 +142,7 @@ export default function HomeScreen({ go, onStartTrip }: HomeScreenProps) {
           <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.16em] talert-accent">
             <ArrowRight size={13} /> Trip Selanjutnya
           </div>
-          <p className="mt-1.5 text-[20px] font-black leading-tight">
+          <p className="mt-1.5 text-[20px] font-black leading-tight [html[data-mobile-theme='dark']_&]:!text-white">
             {sequence.nextFrom} <span>→</span> {sequence.nextTo}
           </p>
         </div>

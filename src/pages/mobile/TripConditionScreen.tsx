@@ -56,8 +56,8 @@ export default function TripConditionScreen({ go, onBack }: TripConditionScreenP
   // knob toggle ProfileScreen).
 
   return (
-    <div className="px-4 pt-2 pb-4">
-      <button onClick={() => (onBack ? onBack() : go('home'))} className="tbtn-secondary flex items-center gap-1.5 rounded-xl px-3 py-2 text-[13px] font-medium mb-4">
+    <div className="flex flex-col justify-start px-4 pb-4" style={{ paddingTop: 'calc(env(safe-area-inset-top, 0px) + 12px)' }}>
+      <button onClick={() => (onBack ? onBack() : go('home'))} className="inline-flex items-center gap-1 self-start text-slate-500 text-[14px] font-medium mb-4 active:opacity-65">
         <ChevronLeft size={16} /> Kembali
       </button>
       <h2 className="font-black text-slate-900 text-[20px] mb-0.5">Status Muatan</h2>

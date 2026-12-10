@@ -399,9 +399,7 @@ export default function VehicleFormScreen({ go, onBack }: VehicleFormScreenProps
   }
 
   return (
-    <div className="px-4 pb-6" style={{ paddingTop: 'calc(env(safe-area-inset-top, 0px) + 10px)' }}>
-      {/* Penyangga eksplisit untuk status bar / Dynamic Island di atas tombol kembali. */}
-      <div aria-hidden="true" style={{ height: 'env(safe-area-inset-top)' }} />
+    <div className="flex flex-col justify-start px-4 pb-6" style={{ paddingTop: 'calc(env(safe-area-inset-top, 0px) + 12px)' }}>
       <button
         onClick={() => {
           // Keluar dari form tanpa 1 pun kendaraan lengkap = belum dihitung
@@ -411,7 +409,7 @@ export default function VehicleFormScreen({ go, onBack }: VehicleFormScreenProps
           if (onBack) onBack()
           else go(isEditing ? 'trip-summary' : 'route-select')
         }}
-        className="tbtn-secondary flex items-center gap-1.5 rounded-xl px-3 py-2 text-sm font-medium mb-4"
+        className="inline-flex items-center gap-1 self-start text-slate-500 text-[14px] font-medium mb-4 active:opacity-65"
       >
         <ChevronLeft size={16} /> {isEditing ? 'Kembali ke Ringkasan' : 'Kembali'}
       </button>
