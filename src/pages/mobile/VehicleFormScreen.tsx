@@ -41,8 +41,6 @@ export default function VehicleFormScreen({ go, onBack }: VehicleFormScreenProps
     patchDraft,
     addVehicle,
     patchDraftVehicle,
-    removeDraftVehicle,
-    editDraftVehicle,
     tariffs,
     vehicleTypes: masterTypes,
     draftLocked,
@@ -374,7 +372,7 @@ export default function VehicleFormScreen({ go, onBack }: VehicleFormScreenProps
               <div key={stepLabels[i]} className={`flex items-start ${i < stepValid.length - 1 ? 'flex-1' : 'shrink-0'}`}>
                 <div className="flex flex-col items-center w-12 shrink-0">
                   <div
-                    className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold border-2 transition-colors ${
+                    className={`relative w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold border-2 transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
                       completed
                         ? 'bg-[#2563EB] border-[#2563EB] text-white'
                         : active
@@ -383,16 +381,23 @@ export default function VehicleFormScreen({ go, onBack }: VehicleFormScreenProps
                     }`}
                     aria-current={active ? 'step' : undefined}
                   >
-                    {completed ? <span className="text-sm leading-none">✓</span> : <span>{i + 1}</span>}
+                    {active && (
+                      <span aria-hidden="true" className="step-halo absolute inset-0 rounded-full bg-[#2563EB]" />
+                    )}
+                    {completed
+                      ? <span key={`check-${i}`} className="step-pop text-sm leading-none">✓</span>
+                      : <span>{i + 1}</span>}
                   </div>
-                  <span className={`mt-1 text-[10px] font-medium ${completed || active ? 'text-[#2563EB]' : 'text-slate-400'}`}>
+                  <span className={`mt-1 text-[10px] font-medium transition-colors duration-300 ${completed || active ? 'text-[#2563EB]' : 'text-slate-400'}`}>
                     {stepLabels[i]}
                   </span>
                 </div>
                 {i < stepValid.length - 1 && (
-                  <div
-                    className={`flex-1 h-[2px] mt-[13px] mx-1 rounded transition-colors ${i < sequentialDone ? 'bg-[#2563EB]' : 'bg-slate-200'}`}
-                  />
+                  <div className="flex-1 h-[2px] mt-[13px] mx-1 rounded bg-slate-200 overflow-hidden">
+                    <div
+                      className={`h-full rounded bg-[#2563EB] transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${i < sequentialDone ? 'w-full' : 'w-0'}`}
+                    />
+                  </div>
                 )}
               </div>
             )
@@ -607,6 +612,18 @@ export default function VehicleFormScreen({ go, onBack }: VehicleFormScreenProps
                     ? 'Pilih Jenis Kendaraan'
                     : 'Simpan & Lanjutkan'}
       </button>
+      {/* Jalan pintas ke Ringkasan — hanya saat mode "Tambah Lagi"
+          (sudah ada ≥1 kendaraan tersimpan, bukan mode edit). */}
+      {!isEditing && draft.vehicles.length > 0 && (
+        <button
+          type="button"
+          onClick={() => go('trip-summary')}
+          disabled={draftLocked}
+          className="w-full py-3 mt-2 rounded-xl font-semibold text-sm text-slate-600 bg-slate-100 hover:bg-slate-200 transition-colors disabled:opacity-50"
+        >
+          Pergi ke Halaman Ringkasan
+        </button>
+      )}
       {/* Popup preview foto kendaraan */}
       <MobileModal
         open={photoPreviewOpen}
@@ -645,63 +662,19 @@ export default function VehicleFormScreen({ go, onBack }: VehicleFormScreenProps
       </MobileModal>
       {isEditing && (
         <button
-          onClick={cancelEdit}
+          onClick={() => { cancelEdit(); go('trip-summary') }}
           className="w-full py-3 mt-2 rounded-xl font-semibold text-sm text-slate-600 bg-slate-100 hover:bg-slate-200 transition-colors"
-        >
-          Batal Ubah
-        </button>
-      )}
-
-      {/* Kendaraan Tersimpan */}
-      {draft.vehicles.length > 0 && (
-        <div className="mt-5">
-          <p className="text-xs font-semibold text-slate-500 mb-2">
-            Kendaraan Tersimpan <span className="text-slate-400">({draft.vehicles.length})</span>
-          </p>
-          <div className="bg-white rounded-2xl border border-slate-200 divide-y divide-slate-100 overflow-hidden">
-            {draft.vehicles.map((v, i) => (
-              <div key={i} className="flex items-center gap-3 px-4 py-2.5">
-                {v.photoUrl && <img src={v.photoUrl} alt={`Foto ${unitLabel(draft.vehicles, i)}`} loading="lazy" decoding="async" className="w-8 h-8 rounded-md object-cover" />}
-                <span className="text-[9px] font-black uppercase bg-slate-800 text-white px-1.5 py-0.5 rounded shrink-0">
-                  {unitLabel(draft.vehicles, i)}
-                </span>
-                <span className="font-mono font-bold text-[13px] text-slate-800">{v.plate}</span>
-                <span className="text-xs text-slate-500">
-                  {v.category}
-                  {loadChoiceApplies(v.category, v.type) ? ` · ${v.load === 'empty' ? 'Kosong' : 'Muatan'}` : ''}
-                </span>
-                {/* Edit sebelum submit — perbaiki atau buang kendaraan ini */}
-                <button
-                  onClick={() => editDraftVehicle(i)}
-                  disabled={draftLocked}
-                  className="text-[10px] font-black text-blue-700 bg-blue-50 hover:bg-blue-100 rounded-lg px-2 py-1.5 shrink-0 disabled:opacity-40 disabled:hover:bg-blue-50"
-                  title={`Ubah data ${unitLabel(draft.vehicles, i)}`}
-                >
-                  Ubah
-                </button>
-                <button
-                  onClick={() => removeDraftVehicle(i)}
-                  disabled={draftLocked}
-                  className="text-[10px] font-black text-red-600 bg-red-50 hover:bg-red-100 rounded-lg px-2 py-1.5 shrink-0 disabled:opacity-40 disabled:hover:bg-red-50"
-                  title={`Hapus ${unitLabel(draft.vehicles, i)} dari trip ini`}
-                >
-                  Hapus
-                </button>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* Mode ubah: jalan keluar harus kembali ke Ringkasan (bukan ke pilih rute) */}
-      {isEditing && (
-        <button
-          onClick={() => go('trip-summary')}
-          className="w-full mt-2 py-3.5 rounded-2xl text-slate-500 font-semibold text-[13px] hover:bg-slate-100 transition-colors"
         >
           Batal & Kembali ke Ringkasan
         </button>
       )}
+
+      {/* Daftar "Kendaraan Tersimpan" sengaja tidak dirender di form
+          (mode tambah maupun edit) — pengecekan daftar cukup di halaman
+          Ringkasan agar tampilan bersih dan tidak membingungkan. */}
+
+      {/* Mode ubah: tidak ada tombol duplikat di bawah — satu-satunya jalan
+          keluar ada tepat di bawah tombol submit ("Batal & Kembali ke Ringkasan"). */}
 
       {/* Pencarian nomor plat — tombol terpisah di samping input */}
       <MobileModal

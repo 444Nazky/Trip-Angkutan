@@ -136,10 +136,33 @@
 :where(button:disabled) { cursor: not-allowed; }
 
 @media (prefers-reduced-motion: reduce) {
-  .scr-anim-push, .scr-anim-pop, .scr-anim-zoom, .scr-anim-sheet, .scr-anim-tab {
+  .scr-anim-push, .scr-anim-pop, .scr-anim-zoom, .scr-anim-sheet, .scr-anim-tab,
+  .step-pop, .step-halo {
     animation: none !important;
   }
   :where(button:not(:disabled):active) { transform: none; }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   CONNECTED DOT STEPPER (form Input Kendaraan) — animasi progres halus.
+   Easing bak standar: cubic-bezier(0.22, 1, 0.36, 1), 300–400ms.
+   ═════════════════════════════════════════════════════════════════════════ */
+@keyframes step-pop {
+  0% { transform: scale(0.4); opacity: 0; }
+  60% { transform: scale(1.18); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+.step-pop {
+  display: inline-block;
+  animation: step-pop 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes step-halo {
+  0% { transform: scale(1); opacity: 0.35; }
+  70% { transform: scale(1.65); opacity: 0; }
+  100% { transform: scale(1.65); opacity: 0; }
+}
+.step-halo {
+  animation: step-halo 2s cubic-bezier(0.22, 1, 0.36, 1) infinite;
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════

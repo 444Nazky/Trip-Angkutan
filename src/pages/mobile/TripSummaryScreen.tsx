@@ -44,6 +44,9 @@ export default function TripSummaryScreen({ go, onBack }: TripSummaryScreenProps
     countdown: 0,
   })
 
+  // URL foto kendaraan yang sedang dipratinjau (popup pembesar).
+  const [photoPreview, setPhotoPreview] = useState<string | null>(null)
+
   const openConfirmDialog = useCallback((message: string, action: () => void) => {
     setConfirmDialog({
       isOpen: true,
@@ -203,7 +206,15 @@ export default function TripSummaryScreen({ go, onBack }: TripSummaryScreenProps
                     </div>
                     <div className="flex items-center gap-1.5">
                       {v.photoUrl ? (
-                        <img src={v.photoUrl} alt={`Foto kendaraan ${v.plate}`} className="h-24 w-24 shrink-0 rounded-xl object-cover ring-1 ring-slate-200" />
+                        <button
+                          type="button"
+                          onClick={() => setPhotoPreview(v.photoUrl ?? null)}
+                          aria-label={`Lihat foto kendaraan ${v.plate}`}
+                          title="Lihat foto"
+                          className="shrink-0 rounded-xl transition-transform active:scale-[0.97]"
+                        >
+                          <img src={v.photoUrl} alt={`Foto kendaraan ${v.plate}`} className="h-24 w-24 rounded-xl object-cover ring-1 ring-slate-200" />
+                        </button>
                       ) : (
                         <button
                           onClick={() => { patchDraft({ cameraFrom: 'vehicle-form', cameraMode: 'photo', cameraReturn: 'trip-summary', vehiclePhotoTarget: i }); go('camera') }}
@@ -380,6 +391,32 @@ export default function TripSummaryScreen({ go, onBack }: TripSummaryScreenProps
                 {confirmDialog.countdown > 0 ? `Yakin (${confirmDialog.countdown})` : 'Yakin'}
               </button>
             </div>
+      </MobileModal>
+
+      {/* Popup preview foto kendaraan (thumbnail kartu ringkasan). */}
+      <MobileModal
+        open={photoPreview !== null}
+        onClose={() => setPhotoPreview(null)}
+        panelClassName="max-w-md rounded-2xl bg-white p-4 shadow-2xl"
+        labelledBy="summary-photo-preview-title"
+      >
+        <h3 id="summary-photo-preview-title" className="px-1 text-[15px] font-bold text-slate-900">
+          Foto Kendaraan
+        </h3>
+        {photoPreview && (
+          <img
+            src={photoPreview}
+            alt="Pratinjau foto kendaraan"
+            className="mt-3 max-h-[60dvh] w-full rounded-xl bg-slate-100 object-contain"
+          />
+        )}
+        <button
+          type="button"
+          onClick={() => setPhotoPreview(null)}
+          className="mt-4 w-full rounded-xl border border-slate-200 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+        >
+          Tutup
+        </button>
       </MobileModal>
     </div>
   )
