@@ -147,6 +147,10 @@ export interface PlateRecord {
   id: string
   plate: string
   owner: string | null
+  sid?: string | null
+  unit?: string | null
+  application?: string | null
+  object_type?: string | null
   origin_region_id: string | null
   origin_region_code?: string | null
   origin_region_name?: string | null
@@ -162,6 +166,10 @@ export async function fetchPlates(): Promise<PlateRecord[] | null> {
 export async function createPlate(input: {
   plate: string
   owner?: string
+  sid?: string
+  unit?: string
+  application?: string
+  objectType?: string
   originRegionId?: string | null
   status: PlateStatus
 }): Promise<ActionResult<string>> {
@@ -177,7 +185,7 @@ export async function createPlate(input: {
 
 export async function updatePlate(
   id: string,
-  input: { plate?: string; owner?: string; originRegionId?: string | null; status?: PlateStatus; isActive?: boolean },
+  input: { plate?: string; owner?: string; sid?: string; unit?: string; application?: string; objectType?: string; originRegionId?: string | null; status?: PlateStatus; isActive?: boolean },
 ): Promise<ActionResult> {
   const res = await api.put(`/plates/${id}`, input)
   return toActionResult(res, 'No. polisi gagal diperbarui karena server menolak permintaan')

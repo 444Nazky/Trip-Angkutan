@@ -80,7 +80,7 @@ export async function createPlate(req: Request): Promise<Response> {
     if (!ctx) return json({ error: "Invalid token" }, 401);
     const isAdmin = ctx.role === "admin";
 
-    const { plate, owner, originRegionId, status } = await req.json().catch(() => ({})) as any;
+    const { plate, owner, sid, unit, application, objectType, originRegionId, status } = await req.json().catch(() => ({})) as any;
     if (!normalizePlate(plate)) return json({ error: "Nomor plat wajib diisi" }, 400);
     const parsed = parsePlate(plate);
     if (!parsed) {
@@ -105,6 +105,10 @@ export async function createPlate(req: Request): Promise<Response> {
       .insert({
         plate: parsed.plate,
         owner: owner || null,
+        sid: sid || null,
+        unit: unit || null,
+        application: application || null,
+        object_type: objectType || null,
         origin_region_id: originRegionId || null,
         status: st,
       })
@@ -125,7 +129,7 @@ export async function updatePlate(req: Request, id: string): Promise<Response> {
     const ctx = await requireAdmin(req);
     if (!ctx) return json({ error: "Admin access required" }, 403);
 
-    const { plate, owner, originRegionId, status, isActive } = await req.json().catch(() => ({})) as any;
+    const { plate, owner, sid, unit, application, objectType, originRegionId, status, isActive } = await req.json().catch(() => ({})) as any;
 
     const { data: existing } = await db.from("vehicle_plates").select("*").eq("id", id).limit(1).single();
     if (!existing) return json({ error: "Plate not found" }, 404);
@@ -151,6 +155,10 @@ export async function updatePlate(req: Request, id: string): Promise<Response> {
     const updateData: Record<string, unknown> = {};
     if (parsed) updateData.plate = parsed.plate;
     if (owner !== undefined) updateData.owner = owner || null;
+    if (sid !== undefined) updateData.sid = sid || null;
+    if (unit !== undefined) updateData.unit = unit || null;
+    if (application !== undefined) updateData.application = application || null;
+    if (objectType !== undefined) updateData.object_type = objectType || null;
     if (originRegionId !== undefined) updateData.origin_region_id = originRegionId || null;
     if (status !== undefined) {
       updateData.status = isPlateStatus(status) ? status : existing.status;

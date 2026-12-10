@@ -22,7 +22,7 @@ const GROUP_LABEL: Record<PlateStatus, string> = {
 
 export function PlatesTab({ plates, onPlatesChange, showToast }: PlatesTabProps) {
   const [regions, setRegions] = useState<Region[]>([])
-  const [plateForm, setPlateForm] = useState({ plate: '', owner: '', originRegionId: '', status: 'internal' as PlateStatus })
+  const [plateForm, setPlateForm] = useState({ plate: '', sid: '', unit: '', application: '', objectType: '', originRegionId: '', status: 'internal' as PlateStatus })
   const [editPlateId, setEditPlateId] = useState<string | null>(null)
   const [plateState, setPlateState] = useState<'idle' | 'loading' | 'ready' | 'offline'>('idle')
   const [search, setSearch] = useState('')
@@ -48,7 +48,7 @@ export function PlatesTab({ plates, onPlatesChange, showToast }: PlatesTabProps)
   }, [plateState, onPlatesChange])
 
   const resetForm = () => {
-    setPlateForm({ plate: '', owner: '', originRegionId: '', status: 'internal' })
+    setPlateForm({ plate: '', sid: '', unit: '', application: '', objectType: '', originRegionId: '', status: 'internal' })
     setEditPlateId(null)
   }
 
@@ -58,7 +58,10 @@ export function PlatesTab({ plates, onPlatesChange, showToast }: PlatesTabProps)
     if (!check.valid) return showToast(check.error ?? 'Format no. polisi tidak valid', 'error')
     const input = {
       plate,
-      owner: plateForm.owner.trim() || undefined,
+      sid: plateForm.sid.trim() || undefined,
+      unit: plateForm.unit.trim() || undefined,
+      application: plateForm.application.trim() || undefined,
+      objectType: plateForm.objectType.trim() || undefined,
       originRegionId: plateForm.originRegionId || null,
       status: plateForm.status,
     }
@@ -121,7 +124,7 @@ export function PlatesTab({ plates, onPlatesChange, showToast }: PlatesTabProps)
   const basePlates = plates.filter(p => {
     if (filterRegion && String(p.origin_region_id ?? '') !== filterRegion) return false
     if (!q) return true
-    return `${p.plate} ${p.owner ?? ''} ${p.origin_region_name ?? ''} ${p.status}`.toLowerCase().includes(q)
+    return `${p.plate} ${p.sid ?? ''} ${p.unit ?? ''} ${p.application ?? ''} ${p.object_type ?? ''} ${p.origin_region_name ?? ''} ${p.status}`.toLowerCase().includes(q)
   })
   const countBy: Record<PlateStatus, number> = { internal: 0, lokal: 0, eksternal: 0, tambahan: 0 }
   for (const p of basePlates) {
@@ -137,10 +140,13 @@ export function PlatesTab({ plates, onPlatesChange, showToast }: PlatesTabProps)
       showToast('Tidak ada nomor polisi untuk diekspor', 'error')
       return
     }
-    const header = ['No. Polisi', 'Pemilik', 'Region Asal', 'Status']
+    const header = ['SID', 'No. Polisi', 'UNIT', 'APPLICATION', 'OBJECT TYPE', 'Region Asal', 'Status']
     const body = visiblePlates.map(p => [
+      p.sid ?? '',
       p.plate,
-      p.owner ?? '',
+      p.unit ?? '',
+      p.application ?? '',
+      p.object_type ?? '',
       p.origin_region_name || 'Semua Region',
       p.status,
     ])
@@ -164,7 +170,7 @@ export function PlatesTab({ plates, onPlatesChange, showToast }: PlatesTabProps)
     if (rows.length === 0) {
       return (
         <tr>
-          <td colSpan={5} className="p-6 text-center text-slate-400 border-2 border-slate-200">
+          <td colSpan={8} className="p-6 text-center text-slate-400 border-2 border-slate-200">
             {plates.length === 0 ? 'Belum ada nomor polisi terdaftar' : 'Tidak ada nomor polisi di golongan ini'}
           </td>
         </tr>
@@ -172,8 +178,11 @@ export function PlatesTab({ plates, onPlatesChange, showToast }: PlatesTabProps)
     }
     return rows.map((p, i) => (
       <tr key={p.id} className={`${i % 2 === 1 ? 'bg-slate-50/40' : ''} hover:bg-slate-50 transition-colors duration-150`}>
+        <td className="p-4 border-2 border-slate-200 font-mono font-bold tracking-wide">{p.sid || <span className="text-slate-400">-</span>}</td>
         <td className="p-4 border-2 border-slate-200 font-mono font-bold tracking-wide">{p.plate}</td>
-        <td className="p-4 border-2 border-slate-200">{p.owner || ''}</td>
+        <td className="p-4 border-2 border-slate-200">{p.unit || ''}</td>
+        <td className="p-4 border-2 border-slate-200">{p.application || ''}</td>
+        <td className="p-4 border-2 border-slate-200">{p.object_type || ''}</td>
         <td className="p-4 border-2 border-slate-200">{p.origin_region_name || <span className="text-slate-400">Semua Region</span>}</td>
         <td className="p-4 border-2 border-slate-200">
           <span className={`px-2 py-1 rounded-full text-[10px] font-bold ${statusColor(p.status)}`}>{p.status}</span>
@@ -199,7 +208,7 @@ export function PlatesTab({ plates, onPlatesChange, showToast }: PlatesTabProps)
               >
                 {movingId === p.id ? 'Menyimpan…' : 'Simpan'}
               </button>
-              <button onClick={() => { setEditPlateId(p.id); setPlateForm({ plate: formatPlateNumber(p.plate), owner: p.owner || '', originRegionId: p.origin_region_id || '', status: p.status }) }}
+              <button onClick={() => { setEditPlateId(p.id); setPlateForm({ plate: formatPlateNumber(p.plate), sid: p.sid || '', unit: p.unit || '', application: p.application || '', objectType: p.object_type || '', originRegionId: p.origin_region_id || '', status: p.status }) }}
                 title={`Edit ${p.plate}`}
                 aria-label={`Edit ${p.plate}`}
                 className="text-blue-600 inline-flex items-center"><Pencil size={14} /></button>
@@ -207,7 +216,7 @@ export function PlatesTab({ plates, onPlatesChange, showToast }: PlatesTabProps)
             </span>
           ) : (
             <>
-              <button onClick={() => { setEditPlateId(p.id); setPlateForm({ plate: formatPlateNumber(p.plate), owner: p.owner || '', originRegionId: p.origin_region_id || '', status: p.status }) }}
+              <button onClick={() => { setEditPlateId(p.id); setPlateForm({ plate: formatPlateNumber(p.plate), sid: p.sid || '', unit: p.unit || '', application: p.application || '', objectType: p.object_type || '', originRegionId: p.origin_region_id || '', status: p.status }) }}
                 title={`Edit ${p.plate}`}
                 aria-label={`Edit ${p.plate}`}
                 className="text-blue-600 mr-4 inline-flex items-center"><Pencil size={14} /></button>
@@ -243,9 +252,18 @@ export function PlatesTab({ plates, onPlatesChange, showToast }: PlatesTabProps)
               onChange={e => setPlateForm({ ...plateForm, plate: formatPlateNumber(sanitizePlateInput(e.target.value)) })}
               placeholder="B 1234 XY" inputMode="text" maxLength={11}
               className="w-full border rounded-xl px-3 py-2 text-sm font-mono tracking-wide uppercase" /></div>
-          <div><label className="text-[11px] text-slate-500 block mb-1">Pemilik (opsional)</label>
-            <input value={plateForm.owner} onChange={e => setPlateForm({...plateForm, owner: e.target.value})}
-              placeholder="Nama pemilik" className="w-full border rounded-xl px-3 py-2 text-sm" /></div>
+          <div><label className="text-[11px] text-slate-500 block mb-1">SID (opsional)</label>
+            <input value={plateForm.sid} onChange={e => setPlateForm({...plateForm, sid: e.target.value})}
+              placeholder="SID" className="w-full border rounded-xl px-3 py-2 text-sm font-mono tracking-wide" /></div>
+          <div><label className="text-[11px] text-slate-500 block mb-1">UNIT (opsional)</label>
+            <input value={plateForm.unit} onChange={e => setPlateForm({...plateForm, unit: e.target.value})}
+              placeholder="Unit" className="w-full border rounded-xl px-3 py-2 text-sm" /></div>
+          <div><label className="text-[11px] text-slate-500 block mb-1">APPLICATION (opsional)</label>
+            <input value={plateForm.application} onChange={e => setPlateForm({...plateForm, application: e.target.value})}
+              placeholder="Application" className="w-full border rounded-xl px-3 py-2 text-sm" /></div>
+          <div><label className="text-[11px] text-slate-500 block mb-1">OBJECT TYPE (opsional)</label>
+            <input value={plateForm.objectType} onChange={e => setPlateForm({...plateForm, objectType: e.target.value})}
+              placeholder="Object type" className="w-full border rounded-xl px-3 py-2 text-sm" /></div>
           <div><label className="text-[11px] text-slate-500 block mb-1">Region Asal</label>
             <select value={plateForm.originRegionId} onChange={e => setPlateForm({...plateForm, originRegionId: e.target.value})}
               className="w-full border rounded-xl px-3 py-2 text-sm">
@@ -299,7 +317,7 @@ export function PlatesTab({ plates, onPlatesChange, showToast }: PlatesTabProps)
           <input
             value={search}
             onChange={e => setSearch(e.target.value)}
-            placeholder="Cari nomor polisi, pemilik, region…"
+            placeholder="Cari SID, nomor polisi, unit, region…"
             className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-9 pr-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
           />
         </div>
@@ -359,7 +377,7 @@ export function PlatesTab({ plates, onPlatesChange, showToast }: PlatesTabProps)
             <div className="overflow-x-auto">
             <table className="w-full min-w-[640px] border-collapse text-sm">
               <thead className="bg-slate-100 text-slate-500 text-[10px] uppercase tracking-wide">
-                <tr><th className="text-left p-4 border-2 border-slate-200">No. Polisi</th><th className="text-left p-4 border-2 border-slate-200">Pemilik</th><th className="text-left p-4 border-2 border-slate-200">Region Asal</th><th className="text-left p-4 border-2 border-slate-200">Status</th><th className="text-right p-4 border-2 border-slate-200">Aksi</th></tr>
+                <tr><th className="text-left p-4 border-2 border-slate-200">SID</th><th className="text-left p-4 border-2 border-slate-200">No. Polisi</th><th className="text-left p-4 border-2 border-slate-200">UNIT</th><th className="text-left p-4 border-2 border-slate-200">APPLICATION</th><th className="text-left p-4 border-2 border-slate-200">OBJECT TYPE</th><th className="text-left p-4 border-2 border-slate-200">Region Asal</th><th className="text-left p-4 border-2 border-slate-200">Status</th><th className="text-right p-4 border-2 border-slate-200">Aksi</th></tr>
               </thead>
               <tbody>
                 {renderRows(group)}
