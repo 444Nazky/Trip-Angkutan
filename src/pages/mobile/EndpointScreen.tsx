@@ -154,7 +154,7 @@ function SyncResultCard({ state }: { state: SyncState }) {
     <div
       data-testid="sync-result-card"
       aria-live="polite"
-      className="tcard rounded-2xl border border-slate-200 bg-white"
+      className="tcard"
       style={{ padding: 16 }}
     >
       <div className="flex items-center justify-between gap-3">
@@ -570,11 +570,11 @@ export default function EndpointScreen({ go }: EndpointScreenProps = {}) {
   }
 
   return (
-    <div className="flex flex-col px-4 pb-6 pt-3" style={{ gap: 16 }}>
-      <div className="tcard rounded-2xl border border-slate-200 bg-white p-4">
+    <div className="flex flex-col px-4 pb-6 pt-3" style={{ gap: 12 }}>
+      <div className="tcard p-4">
         <EndpointPicker showExtraActions={false} showManualInput={false} />
       </div>
-      <div className="space-y-2">
+      <div className="space-y-3">
         <button
           type="button"
           data-testid="refresh-button"
@@ -590,7 +590,7 @@ export default function EndpointScreen({ go }: EndpointScreenProps = {}) {
           data-testid="sync-button"
           onClick={() => void handleSyncFromAdmin()}
           disabled={busy || syncing}
-          className={`tbtn-secondary flex w-full items-center justify-center gap-2 rounded-2xl px-4 py-3 text-sm font-bold transition-colors disabled:opacity-50${busy || syncing ? ' tbtn-disabled' : ''}`}
+          className={`tbtn-secondary flex w-full items-center justify-center gap-2 rounded-2xl px-4 py-3 text-sm font-bold transition-colors disabled:cursor-not-allowed${busy || syncing ? ' tbtn-disabled' : ''}`}
         >
           {syncing ? (
             <Loader2 size={16} className="animate-spin" />

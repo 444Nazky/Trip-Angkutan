@@ -43,11 +43,8 @@ export default function TripConditionScreen({ go, onBack }: TripConditionScreenP
     // via `html[data-mobile-theme="dark"] button.condition-selected`.
     // Jangan pakai `dark:` Tailwind: itu mengikuti OS, bukan toggle aplikasi.
     // `sel-card-selected` = kontrak tema (theme/tokens.css): bg #EFF6FF /
-    // rgba(37,99,235,.14) + outline 1.5px #2563EB/#3B82F6. Kelas outline lama
-    // dipertahankan sebagai basis light mode.
-    return key === 'muatan'
-      ? 'border-blue-500 bg-blue-50 condition-selected sel-card-selected'
-      : 'border-slate-400 bg-slate-50 condition-selected sel-card-selected'
+    // rgba(37,99,235,.14) + outline 1.5px #2563EB/#3B82F6.
+    return 'sel-card-selected condition-selected'
   }
   const dotColor = (key: string) => {
     if (condition !== key) return 'border-slate-200'
@@ -60,7 +57,7 @@ export default function TripConditionScreen({ go, onBack }: TripConditionScreenP
 
   return (
     <div className="px-4 pt-2 pb-4">
-      <button onClick={() => (onBack ? onBack() : go('home'))} className="flex items-center gap-1.5 text-slate-500 text-[13px] mb-4 hover:text-slate-700 font-medium">
+      <button onClick={() => (onBack ? onBack() : go('home'))} className="tbtn-secondary flex items-center gap-1.5 rounded-xl px-3 py-2 text-[13px] font-medium mb-4">
         <ChevronLeft size={16} /> Kembali
       </button>
       <h2 className="font-black text-slate-900 text-[20px] mb-0.5">Status Muatan</h2>
@@ -137,7 +134,7 @@ export default function TripConditionScreen({ go, onBack }: TripConditionScreenP
       <button
         onClick={() => go('route-select')}
         disabled={!condition}
-        className={`tbtn-primary btn-dark-primary w-full bg-[#0F172A] text-white font-bold py-4 rounded-xl text-[13px] hover:bg-slate-800 active:scale-[0.98] transition-all disabled:cursor-not-allowed ${!condition ? 'tbtn-disabled' : ''}`}
+        className={`tbtn-primary w-full font-bold py-4 rounded-xl text-[13px] active:scale-[0.98] transition-all disabled:cursor-not-allowed ${!condition ? 'tbtn-disabled' : ''}`}
       >
         {condition === 'muatan' ? 'Lanjut Pilih Rute' : condition === 'kosong' ? 'Lanjut Pilih Rute' : 'Pilih Status Muatan'}
       </button>

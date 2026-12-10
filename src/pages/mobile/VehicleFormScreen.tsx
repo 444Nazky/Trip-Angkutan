@@ -411,7 +411,7 @@ export default function VehicleFormScreen({ go, onBack }: VehicleFormScreenProps
           if (onBack) onBack()
           else go(isEditing ? 'trip-summary' : 'route-select')
         }}
-        className="flex items-center gap-1.5 text-slate-500 text-sm mb-4"
+        className="tbtn-secondary flex items-center gap-1.5 rounded-xl px-3 py-2 text-sm font-medium mb-4"
       >
         <ChevronLeft size={16} /> {isEditing ? 'Kembali ke Ringkasan' : 'Kembali'}
       </button>
@@ -481,7 +481,7 @@ export default function VehicleFormScreen({ go, onBack }: VehicleFormScreenProps
       )}
 
       {/* Satu kartu — urutan: Foto, No. Polisi, Kategori, Jenis Kendaraan. */}
-      <div className="bg-white rounded-2xl border border-slate-200 divide-y divide-slate-100 overflow-hidden">
+      <div className="tcard rounded-2xl divide-y divide-slate-100 overflow-hidden">
         {/* Foto Kendaraan — paling atas. Kamera belakang only: CameraScreen
             memakai facingMode environment di web dan kamera sistem di native,
             tanpa tombol ganti ke depan. */}
@@ -491,7 +491,7 @@ export default function VehicleFormScreen({ go, onBack }: VehicleFormScreenProps
               Foto Kendaraan <span className="text-red-500">*</span>
             </label>
             {photoTaken && (
-              <button onClick={() => openCamera('photo')} disabled={draftLocked} className="text-[11px] text-blue-600 font-medium disabled:text-slate-300">
+              <button onClick={() => openCamera('photo')} disabled={draftLocked} className="tbtn-amber rounded-xl px-3 py-1.5 text-[11px] font-semibold disabled:opacity-40">
                 Ulangi
               </button>
             )}
@@ -513,7 +513,7 @@ export default function VehicleFormScreen({ go, onBack }: VehicleFormScreenProps
                 title="Foto ulang"
                 onClick={(e) => { e.stopPropagation(); openCamera('photo') }}
                 disabled={draftLocked}
-                className="ml-auto flex w-9 h-9 items-center justify-center rounded-lg text-[#2563EA] hover:bg-blue-50 disabled:text-slate-300"
+                className="ml-auto flex w-9 h-9 items-center justify-center rounded-xl text-[#2563EA] hover:bg-blue-50 disabled:text-slate-300"
               >
                 <RefreshCw size={16} />
               </button>
@@ -551,7 +551,7 @@ export default function VehicleFormScreen({ go, onBack }: VehicleFormScreenProps
               autoCapitalize="characters"
               autoCorrect="off"
               spellCheck={false}
-              className="min-w-0 flex-1 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2.5 text-sm font-mono font-bold tracking-wider text-slate-900 placeholder:font-normal placeholder:tracking-normal placeholder:text-slate-400 focus:outline-none focus:border-blue-500"
+              className="min-w-0 flex-1 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm font-mono font-bold tracking-wider text-slate-900 placeholder:font-normal placeholder:tracking-normal placeholder:text-slate-400 focus:outline-none focus:border-blue-500"
             />
             <button
               type="button"
@@ -559,7 +559,7 @@ export default function VehicleFormScreen({ go, onBack }: VehicleFormScreenProps
               disabled={draftLocked || !categoryOk}
               aria-label="Cari nomor plat tersedia"
               title={categoryOk ? 'Cari nomor plat tersedia' : 'Pilih kategori dulu'}
-              className="flex w-11 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100 disabled:cursor-not-allowed disabled:text-slate-300"
+              className="flex w-11 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100 disabled:cursor-not-allowed disabled:text-slate-300"
             >
               <Search size={17} />
             </button>
@@ -584,7 +584,7 @@ export default function VehicleFormScreen({ go, onBack }: VehicleFormScreenProps
                 setField({ category: e.target.value })
               }}
               disabled={draftLocked}
-              className={`w-full appearance-none bg-slate-50 border rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:border-blue-500 ${
+              className={`w-full appearance-none bg-slate-50 border rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-blue-500 ${
                 categoryOk ? 'border-slate-200 text-slate-900' : 'border-slate-300 text-slate-400'
               }`}
             >
@@ -608,7 +608,7 @@ export default function VehicleFormScreen({ go, onBack }: VehicleFormScreenProps
               value={typeOk ? vehicleType : ''}
               onChange={e => setField({ type: e.target.value })}
               disabled={draftLocked}
-              className={`w-full appearance-none bg-slate-50 border rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:border-blue-500 ${
+              className={`w-full appearance-none bg-slate-50 border rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-blue-500 ${
                 typeOk ? 'border-slate-200 text-slate-900' : 'border-slate-300 text-slate-400'
               }`}
             >
@@ -638,7 +638,7 @@ export default function VehicleFormScreen({ go, onBack }: VehicleFormScreenProps
                     disabled={draftLocked}
                     aria-pressed={vehicleLoad === value}
                     className={`px-2.5 py-1.5 text-[11px] font-semibold rounded-md transition-colors ${
-                      vehicleLoad === value ? 'bg-slate-900 text-white' : 'text-slate-500 hover:text-slate-700'
+                      vehicleLoad === value ? 'tbtn-primary' : 'text-slate-500 hover:text-slate-700'
                     }`}
                   >
                     {label}
@@ -665,9 +665,7 @@ export default function VehicleFormScreen({ go, onBack }: VehicleFormScreenProps
           setShowModal(true)
         }}
         disabled={!isFormComplete || draftLocked}
-        className={`w-full py-3.5 mt-4 rounded-xl font-semibold text-sm transition-colors disabled:cursor-not-allowed ${
-          isFormComplete && !draftLocked ? 'tbtn-primary' : 'tbtn-disabled'
-        }`}
+        className={`tbtn-primary w-full py-3.5 mt-4 rounded-xl font-semibold text-sm transition-colors disabled:cursor-not-allowed ${isFormComplete && !draftLocked ? '' : 'tbtn-disabled'}`}
       >
         {draftLocked
           ? 'Draft Kedaluwarsa'
@@ -717,15 +715,14 @@ export default function VehicleFormScreen({ go, onBack }: VehicleFormScreenProps
             type="button"
             onClick={() => { setPhotoPreviewOpen(false); openCamera('photo') }}
             disabled={draftLocked}
-            className="flex-1 py-2.5 rounded-xl font-semibold text-sm text-white disabled:opacity-50"
-            style={{ backgroundColor: '#2563EA' }}
+            className="tbtn-amber flex-1 py-2.5 rounded-xl font-semibold text-sm disabled:opacity-50"
           >
             Foto Ulang
           </button>
           <button
             type="button"
             onClick={() => setPhotoPreviewOpen(false)}
-            className="flex-1 py-2.5 rounded-xl font-semibold text-sm text-slate-700 border border-slate-200 hover:bg-slate-50"
+            className="tbtn-secondary flex-1 py-2.5 rounded-xl font-semibold text-sm"
           >
             Tutup
           </button>
@@ -734,7 +731,7 @@ export default function VehicleFormScreen({ go, onBack }: VehicleFormScreenProps
       {isEditing && (
         <button
           onClick={() => { cancelEdit(); go('trip-summary') }}
-          className="w-full py-3 mt-2 rounded-xl font-semibold text-sm text-slate-600 bg-slate-100 hover:bg-slate-200 transition-colors"
+          className="tbtn-secondary w-full py-3 mt-2 rounded-xl font-semibold text-sm transition-colors disabled:opacity-50"
         >
           Batal & Kembali ke Ringkasan
         </button>
@@ -765,7 +762,7 @@ export default function VehicleFormScreen({ go, onBack }: VehicleFormScreenProps
             type="button"
             onClick={() => setPlatePickerOpen(false)}
             aria-label="Tutup pencarian nomor plat"
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-slate-400 hover:bg-slate-100 hover:text-slate-600"
           >
             <X size={17} />
           </button>
@@ -778,7 +775,7 @@ export default function VehicleFormScreen({ go, onBack }: VehicleFormScreenProps
             onChange={e => setPlateSearch(e.target.value)}
             placeholder="Cari nomor plat..."
             autoFocus
-            className="w-full rounded-lg border border-slate-200 bg-slate-50 py-2.5 pl-9 pr-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none"
+            className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-9 pr-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none"
           />
         </div>
 
@@ -810,7 +807,7 @@ export default function VehicleFormScreen({ go, onBack }: VehicleFormScreenProps
             type="button"
             onClick={() => void syncMasterPlates()}
             disabled={syncingMaster}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-[11px] font-semibold text-slate-600 hover:bg-slate-50 disabled:text-slate-400"
+            className="tbtn-secondary inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-[11px] font-semibold disabled:opacity-50"
           >
             <RefreshCw size={13} className={syncingMaster ? 'animate-spin' : ''} />
             {syncingMaster ? 'Menyinkronkan...' : 'Sinkronkan'}
@@ -818,7 +815,7 @@ export default function VehicleFormScreen({ go, onBack }: VehicleFormScreenProps
           <button
             type="button"
             onClick={() => setPlatePickerOpen(false)}
-            className="rounded-lg bg-slate-900 px-4 py-2 text-[11px] font-semibold text-white hover:bg-slate-800"
+            className="tbtn-secondary rounded-xl px-4 py-2 text-[11px] font-semibold"
           >
             Tutup
           </button>
@@ -863,7 +860,7 @@ export default function VehicleFormScreen({ go, onBack }: VehicleFormScreenProps
                   if (isEditing) go('trip-summary')
                   else go('trip-summary')
                 }}
-                className="flex-1 py-3 rounded-xl border-2 border-slate-200 font-medium text-sm text-slate-700"
+                className="tbtn-secondary flex-1 py-3 rounded-xl font-medium text-sm"
               >
                 {isEditing ? 'Kembali ke Ringkasan' : 'Lanjut Trip'}
               </button>
@@ -874,7 +871,7 @@ export default function VehicleFormScreen({ go, onBack }: VehicleFormScreenProps
                   notifyToast('Kendaraan berhasil ditambahkan')
                   if (isEditing) go('trip-summary')
                 }}
-                className="flex-1 py-3 rounded-xl bg-blue-500 text-white font-medium text-sm"
+                className="tbtn-primary flex-1 py-3 rounded-xl font-medium text-sm"
               >
                 {isEditing ? 'Selesai Ubah' : 'Tambah Lagi'}
               </button>

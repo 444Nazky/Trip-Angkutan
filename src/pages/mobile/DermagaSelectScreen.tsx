@@ -46,7 +46,7 @@ export default function DermagaSelectScreen({ dermagas, onSelected, onCancel }: 
 
   return (
     <div className="px-4 pt-2 pb-4">
-      <div className="bg-[#0F172A] rounded-3xl p-5 mb-5">
+      <div className="bg-[#0F172A] rounded-2xl p-5 mb-5">
         <div className="flex items-center gap-2 mb-2">
           <Anchor size={14} className="text-amber-400" />
           <span className="text-amber-400 text-[11px] font-black tracking-widest uppercase">Dual Access</span>
@@ -68,10 +68,10 @@ export default function DermagaSelectScreen({ dermagas, onSelected, onCancel }: 
           <button
             key={dm.id}
             onClick={() => setSelected(dm.id)}
-            className={`w-full rounded-2xl p-4 shadow-sm border-2 transition-all flex items-center gap-4 ${
+            className={`w-full rounded-2xl p-4 shadow-sm transition-all flex items-center gap-4 ${
               selected === dm.id
-                ? 'border-blue-500 bg-blue-50'
-                : 'bg-white border-slate-100 hover:border-slate-200'
+                ? 'sel-card-selected'
+                : 'tcard'
             }`}
           >
             <div className={`w-12 h-12 rounded-xl flex items-center justify-center ${
@@ -97,14 +97,14 @@ export default function DermagaSelectScreen({ dermagas, onSelected, onCancel }: 
       <div className="flex gap-3 mt-5">
         <button
           onClick={onCancel}
-          className="flex-1 py-3.5 rounded-xl border-2 border-slate-200 text-slate-700 font-semibold text-[13px]"
+          className="tbtn-secondary flex-1 py-3.5 rounded-xl text-[13px] font-semibold"
         >
           Batal
         </button>
         <button
           onClick={handleConfirm}
           disabled={!selected || loading}
-          className="flex-1 py-3.5 rounded-xl bg-blue-600 text-white font-bold text-[13px] disabled:opacity-50"
+          className={`tbtn-primary flex-1 py-3.5 rounded-xl text-[13px] font-bold${!selected || loading ? ' tbtn-disabled' : ''}`}
         >
 
           {loading ? 'Memilih...' : 'Pilih Dermaga'}

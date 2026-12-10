@@ -462,7 +462,7 @@ export default function RouteSelectScreen({ go, onBack, selectedDockId }: RouteS
               // marker `condition-selected` memberi outline terang + glow di
               // dark (aturan html[data-mobile-theme="dark"] di index.css),
               // selaras dengan kartu Status Muatan.
-              ? 'border-blue-500 bg-blue-50 shadow-sm sel-card-selected condition-selected'
+              ? 'sel-card-selected condition-selected shadow-sm'
               : 'border-slate-100 bg-white hover:border-slate-200'
         }`}
       >
@@ -516,7 +516,7 @@ export default function RouteSelectScreen({ go, onBack, selectedDockId }: RouteS
     <div className="px-4 pt-2 pb-4">
       <button
         onClick={() => (onBack ? onBack() : go(draft.condition ? 'trip-condition' : 'home'))}
-        className="flex items-center gap-1.5 text-slate-500 text-[13px] mb-4 hover:text-slate-700 font-medium"
+        className="tbtn-secondary flex items-center gap-1.5 rounded-xl px-3 py-2 text-[13px] font-medium mb-4"
       >
         <ChevronLeft size={16} /> Kembali
       </button>
@@ -548,7 +548,7 @@ export default function RouteSelectScreen({ go, onBack, selectedDockId }: RouteS
 
       {/* ── Status geofence real-time ── */}
       {geoStatus === 'checking' && (
-        <div className="tcard tinner rounded-2xl bg-slate-50 border border-slate-200 p-3 mb-3 flex items-center gap-2 text-[12px] text-slate-500">
+        <div className="tcard tinner rounded-2xl p-3 mb-3 flex items-center gap-2 text-[12px] text-slate-500">
           <span className="w-3.5 h-3.5 border-2 border-slate-300 border-t-blue-500 rounded-full animate-spin shrink-0" />
           Memeriksa lokasi GPS...
         </div>
@@ -563,7 +563,7 @@ export default function RouteSelectScreen({ go, onBack, selectedDockId }: RouteS
       )}
       {/* ── DERMAGA MISMATCH: petugas di dermaga berbeda ── */}
       {geoStatus === 'mismatch' && dockMismatch && (
-        <div className="tcard talert-warn rounded-2xl border border-amber-200 bg-amber-50 p-4 mb-3 shadow-sm">
+        <div className="tcard talert-warn rounded-2xl p-4 mb-3 shadow-sm">
           <div className="flex items-start gap-3">
             <div className="w-9 h-9 rounded-xl bg-amber-100 flex items-center justify-center shrink-0">
               <MapPinOff size={18} className="text-amber-600" />
@@ -583,7 +583,7 @@ export default function RouteSelectScreen({ go, onBack, selectedDockId }: RouteS
               void handleSyncGeofence()
             }}
             disabled={syncingGeo}
-            className="tbtn-secondary mt-3 w-full py-2.5 rounded-xl bg-white border border-amber-200 text-[12px] font-semibold flex items-center justify-center gap-2 disabled:opacity-60 text-amber-700 active:scale-[0.98] transition-all hover:bg-amber-50"
+            className="tbtn-secondary mt-3 w-full py-2.5 rounded-xl text-[12px] font-semibold flex items-center justify-center gap-2 disabled:opacity-60 active:scale-[0.98] transition-all"
           >
             <RefreshCw size={14} className={syncingGeo ? 'animate-spin' : ''} />
             {syncingGeo ? 'Memeriksa Lokasi…' : 'Periksa Ulang Lokasi'}
@@ -615,7 +615,7 @@ export default function RouteSelectScreen({ go, onBack, selectedDockId }: RouteS
               void handleSyncGeofence()
             }}
             disabled={syncingGeo}
-            className="tbtn-secondary mt-2.5 w-full py-2 rounded-xl bg-white border border-red-200 text-[12px] font-semibold flex items-center justify-center gap-2 disabled:opacity-60 text-red-700 active:scale-[0.98] transition-all hover:bg-red-50"
+            className="tbtn-secondary mt-2.5 w-full py-2 rounded-xl text-[12px] font-semibold flex items-center justify-center gap-2 disabled:opacity-60 active:scale-[0.98] transition-all"
           >
             <RefreshCw size={14} className={syncingGeo ? 'animate-spin' : ''} />
             {syncingGeo ? 'Memeriksa lokasi…' : 'Cek lokasi lagi'}
@@ -630,7 +630,7 @@ export default function RouteSelectScreen({ go, onBack, selectedDockId }: RouteS
 
       {/* Loading — hanya tampil kalau benar-benar tidak ada rute di cache */}
       {loading && (
-        <div className="tcard tinner rounded-2xl border border-slate-100 bg-white p-4 mb-2 flex items-center gap-3 text-[12px] text-slate-500">
+        <div className="tcard tinner rounded-2xl p-4 mb-2 flex items-center gap-3 text-[12px] text-slate-500">
           <span className="w-4 h-4 border-2 border-slate-300 border-t-blue-500 rounded-full animate-spin shrink-0" />
           Memuat rute terbaru...
         </div>
@@ -638,7 +638,7 @@ export default function RouteSelectScreen({ go, onBack, selectedDockId }: RouteS
 
       <div className="space-y-3 mb-5">
         {!loading && list.length === 0 && (
-          <div className="tcard talert-warn rounded-2xl border border-amber-200 bg-amber-50 p-4">
+          <div className="tcard talert-warn rounded-2xl p-4">
             <p className="text-[13px] font-semibold text-amber-800">Tidak ada rute untuk dermaga ini</p>
             <p className="mt-1 text-[11px] leading-snug text-amber-700">
               Rute belum tersedia. Sambungkan internet lalu coba lagi.
@@ -666,7 +666,7 @@ export default function RouteSelectScreen({ go, onBack, selectedDockId }: RouteS
         {!loading && available.length > 0 && locked.length > 0 && (
           <button
             onClick={() => setShowLocked(v => !v)}
-            className="tbtn-secondary flex w-full items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white py-2.5 text-[11px] font-semibold text-slate-500 active:scale-[0.99]"
+            className="tbtn-secondary flex w-full items-center justify-center gap-1.5 rounded-xl py-2.5 text-[11px] font-semibold active:scale-[0.99]"
           >
             {showLocked ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
             Rute lainnya ({locked.length})
@@ -678,7 +678,7 @@ export default function RouteSelectScreen({ go, onBack, selectedDockId }: RouteS
       <button
         onClick={handleContinue}
         disabled={!validSelected || geoStatus !== 'inside'}
-        className={`tbtn-primary btn-dark-primary w-full bg-[#0F172A] text-white font-bold py-4 rounded-xl text-[13px] hover:bg-slate-800 active:scale-[0.98] transition-all disabled:cursor-not-allowed ${!validSelected || geoStatus !== 'inside' ? 'tbtn-disabled' : ''}`}
+        className={`tbtn-primary w-full font-bold py-4 rounded-xl text-[13px] active:scale-[0.98] transition-all disabled:cursor-not-allowed ${!validSelected || geoStatus !== 'inside' ? 'tbtn-disabled' : ''}`}
       >
         {!draft.condition
           ? 'Pilih Rute Ini'

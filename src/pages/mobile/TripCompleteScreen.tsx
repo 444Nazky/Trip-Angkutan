@@ -84,7 +84,7 @@ export default function TripCompleteScreen({ go }: TripCompleteScreenProps) {
 
   return (
     <div className="px-4 pt-6 pb-4 flex flex-col items-center">
-      <div className={`w-20 h-20 rounded-3xl flex items-center justify-center mb-4 ${
+      <div className={`w-20 h-20 rounded-2xl flex items-center justify-center mb-4 ${
         failed ? 'bg-red-100' : pending ? 'bg-amber-100' : 'bg-emerald-100'
       }`}>
         <Check size={38} className={failed ? 'text-red-500' : pending ? 'text-amber-500' : 'text-emerald-500'} strokeWidth={3} />
@@ -98,7 +98,7 @@ export default function TripCompleteScreen({ go }: TripCompleteScreenProps) {
           : `Trip ${t.id} tersimpan di perangkat`}
       </p>
 
-      <div className="w-full bg-[#0F172A] rounded-3xl p-5 mb-4">
+      <div className="w-full bg-[#0F172A] rounded-2xl p-5 mb-4">
         <div className="grid grid-cols-2 gap-4">
           {[
             { label: 'Rute', val: t.route },

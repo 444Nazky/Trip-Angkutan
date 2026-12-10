@@ -175,7 +175,7 @@ export default function PinVerifyScreen({ go }: PinVerifyScreenProps) {
                 key={k}
                 onClick={() => press(k)}
                 disabled={loading}
-                className="h-14 rounded-2xl font-bold text-lg flex items-center justify-center transition-all active:scale-95 disabled:opacity-40 bg-white shadow-sm border border-slate-100 text-slate-900 hover:bg-slate-50"
+                className={`tbtn-secondary h-14 rounded-2xl text-lg font-bold flex items-center justify-center transition-all active:scale-95${loading ? ' tbtn-disabled' : ''}`}
               >
                 {k === 'del' ? <Delete size={18} /> : k}
               </button>
@@ -187,7 +187,7 @@ export default function PinVerifyScreen({ go }: PinVerifyScreenProps) {
       <button
         onClick={() => void confirm()}
         disabled={pressedPin.length < 6 || loading}
-        className="mt-6 w-full max-w-[260px] bg-[#0F172A] text-white font-bold py-4 rounded-2xl text-[13px] disabled:opacity-40 hover:bg-slate-800 active:scale-[0.98] transition-all flex items-center justify-center gap-2"
+        className={`mt-6 w-full max-w-[260px] font-bold py-4 rounded-2xl text-[13px] active:scale-[0.98] transition-all flex items-center justify-center gap-2 ${pressedPin.length < 6 || loading ? 'tbtn-disabled cursor-not-allowed' : 'tbtn-primary'}`}
       >
         {loading
           ? <><span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />Memverifikasi…</>

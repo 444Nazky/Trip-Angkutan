@@ -56,7 +56,7 @@ export default function OfficerSwitchScreen({ go }: OfficerSwitchScreenProps) {
         <ChevronLeft size={16} /> Kembali
       </button>
 
-      <div className="bg-[#0F172A] rounded-3xl p-5 mb-5">
+      <div className="bg-[#0F172A] rounded-2xl p-5 mb-5">
         <div className="flex items-center gap-2 mb-2">
           <Lock size={14} className="text-amber-400" />
           <span className="text-amber-400 text-[11px] font-black tracking-widest uppercase">Ganti Petugas</span>
@@ -74,7 +74,7 @@ Mode offline. Memakai data terakhir tersimpan.
 
       <div className="space-y-3">
         {filtered.length === 0 && (
-          <div className="bg-white rounded-2xl p-6 shadow-sm border border-slate-100 text-center">
+          <div className="tcard p-6 shadow-sm text-center">
             <p className="text-[13px] font-bold text-slate-700">Tidak ada petugas aktif lain</p>
           </div>
         )}
@@ -86,7 +86,7 @@ Mode offline. Memakai data terakhir tersimpan.
               beginVerify({ pendingOfficerId: o.id, intent: 'switch' })
               go('pin-verify')
             }}
-            className={`w-full bg-white rounded-2xl px-4 py-4 shadow-sm border border-slate-100 flex items-center gap-4 text-left transition-all ${
+            className={`w-full tcard rounded-2xl px-4 py-4 shadow-sm flex items-center gap-4 text-left transition-all ${
               o.status === 'Nonaktif' ? 'opacity-50 cursor-not-allowed' : 'hover:shadow-md active:scale-[0.98]'
             }`}
           >

@@ -113,7 +113,7 @@ export default function GeofenceConfigScreen({ go }: GeofenceConfigScreenProps) 
   }
 
   return (
-    <div className="min-h-full bg-white">
+    <div className="min-h-full">
       <div className="flex items-center px-4 py-3 border-b border-slate-200">
         <button onClick={() => go('location')} className="w-11 h-11 flex items-center justify-start -ml-2">
           <ChevronLeft size={20} className="text-blue-600" />
@@ -129,7 +129,7 @@ export default function GeofenceConfigScreen({ go }: GeofenceConfigScreenProps) 
         </button>
       </div>
 
-      <div className="px-4 py-5 space-y-4">
+      <div className="px-4 py-5 space-y-3">
         {error && (
           <div className="rounded-xl border border-red-200 bg-red-50 p-3 text-[12px] text-red-700">
             {error}
@@ -138,9 +138,7 @@ export default function GeofenceConfigScreen({ go }: GeofenceConfigScreenProps) 
 
         <div className="space-y-3">
           {points.map(p => (
-            <div key={p.id} className={`rounded-2xl border p-4 ${
-              p.id === activeId ? 'border-blue-300 bg-blue-50' : 'border-slate-200 bg-white'
-            }`}>
+            <div key={p.id} className={p.id === activeId ? 'sel-card-selected rounded-2xl p-4' : 'tcard p-4'}>
               <div className="flex items-start gap-3">
                 <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
                   p.enabled ? 'bg-emerald-100' : 'bg-slate-100'
@@ -208,7 +206,7 @@ export default function GeofenceConfigScreen({ go }: GeofenceConfigScreenProps) 
           ))}
 
           {points.length === 0 && (
-            <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-[12px] text-amber-800">
+            <div className="talert-warn rounded-2xl p-4 text-[12px]">
               <p className="font-semibold mb-1">Belum ada titik geofence tersimpan.</p>
               <p>Sinkronkan dari server atau minta admin mengatur titik lokasi.</p>
               {diag && (

@@ -232,7 +232,7 @@ export default function TripSummaryScreen({ go, onBack }: TripSummaryScreenProps
                         <button
                           onClick={() => { patchDraft({ cameraFrom: 'vehicle-form', cameraMode: 'photo', cameraReturn: 'trip-summary', vehiclePhotoTarget: i }); go('camera') }}
                           disabled={draftLocked}
-                          className="tbtn-secondary rounded-xl px-2.5 py-1.5 text-[10px] font-medium transition-colors disabled:opacity-40"
+                          className="tbtn-amber rounded-xl px-2.5 py-1.5 text-[10px] font-medium transition-colors disabled:opacity-40"
                         >
                           Foto
                         </button>
@@ -278,7 +278,7 @@ export default function TripSummaryScreen({ go, onBack }: TripSummaryScreenProps
             </div>
           )}
 
-          <section className={`rounded-2xl border bg-white p-4 shadow-sm ${hasSelfie ? 'border-slate-200 ring-1 ring-slate-100' : 'border-amber-300 ring-1 ring-amber-100'}`}>
+          <section className={`tcard rounded-2xl p-4 ${hasSelfie ? '' : 'treq-photo'}`}>
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <div className={`flex h-10 w-10 items-center justify-center rounded-xl ${hasSelfie ? 'bg-slate-100 text-slate-600' : 'bg-amber-50 text-amber-600'}`}>
@@ -321,7 +321,7 @@ export default function TripSummaryScreen({ go, onBack }: TripSummaryScreenProps
             )}
           </section>
 
-          <section className={`rounded-2xl border bg-white p-4 shadow-sm ${hasProof ? 'border-slate-200 ring-1 ring-slate-100' : 'border-amber-300 ring-1 ring-amber-100'}`}>
+          <section className={`tcard rounded-2xl p-4 ${hasProof ? '' : 'treq-photo'}`}>
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <div className={`flex h-10 w-10 items-center justify-center rounded-xl ${hasProof ? 'bg-slate-100 text-slate-600' : 'bg-amber-50 text-amber-600'}`}>

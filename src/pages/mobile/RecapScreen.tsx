@@ -230,19 +230,19 @@ export default function RecapScreen({ go, onBack, embedded = false }: RecapScree
 
   const content = (
     <>
-        <div className="rounded-2xl border border-[#D6E2EC] bg-white p-3 shadow-sm">
+        <div className="tcard p-3 shadow-sm">
           <div className="mb-2 flex items-center gap-2 text-[#0B4F7A]">
             <Calendar size={16} />
             <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Periode</p>
           </div>
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-2 gap-3">
             <label className="block">
               <span className="mb-1 block text-[9px] font-semibold uppercase tracking-wide text-slate-400">Mulai</span>
               <input
                 type="date"
                 value={customStart}
                 onChange={event => setCustomStart(event.target.value)}
-                className="w-full rounded-lg border border-[#D6E2EC] bg-[#F7FAFC] px-2 py-1.5 text-[11px] font-semibold text-slate-700 outline-none focus:border-[#0B4F7A]"
+                className="tinner w-full px-2 py-1.5 text-[11px] font-semibold text-slate-700 outline-none focus:border-blue-500"
               />
             </label>
             <label className="block">
@@ -251,7 +251,7 @@ export default function RecapScreen({ go, onBack, embedded = false }: RecapScree
                 type="date"
                 value={customEnd}
                 onChange={event => setCustomEnd(event.target.value)}
-                className="w-full rounded-lg border border-[#D6E2EC] bg-[#F7FAFC] px-2 py-1.5 text-[11px] font-semibold text-slate-700 outline-none focus:border-[#0B4F7A]"
+                className="tinner w-full px-2 py-1.5 text-[11px] font-semibold text-slate-700 outline-none focus:border-blue-500"
               />
             </label>
           </div>
@@ -259,7 +259,7 @@ export default function RecapScreen({ go, onBack, embedded = false }: RecapScree
 
         {!showDetail ? (
           <div className="mt-3">
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-3 gap-3">
               <div className="stat-kosong rounded-2xl px-2 py-3 text-center">
                 <Ship size={22} className="mx-auto text-[#2E86C1]" />
                 <p className="mt-1 text-[10px] font-bold leading-tight text-[#1F618D]">Ponton<br />Kosong</p>
@@ -277,7 +277,7 @@ export default function RecapScreen({ go, onBack, embedded = false }: RecapScree
               </div>
             </div>
 
-            <div className="mt-2 text-right">
+            <div className="mt-3 text-right">
               <button
                 type="button"
                 onClick={() => setShowDetail(true)}
@@ -287,7 +287,7 @@ export default function RecapScreen({ go, onBack, embedded = false }: RecapScree
               </button>
             </div>
 
-            <div className="mt-2 rounded-full border border-[#D6E2EC] bg-white px-4 py-2 text-center text-[14px] font-black text-slate-800 shadow-sm">
+            <div className="tinner mt-3 rounded-full px-4 py-2 text-center text-[14px] font-black text-slate-800 shadow-sm">
               Total Trip: {recap.totalTrip}
             </div>
           </div>
@@ -303,7 +303,7 @@ export default function RecapScreen({ go, onBack, embedded = false }: RecapScree
               </button>
             </div>
 
-            <div className="mt-2 grid grid-cols-2 rounded-full bg-[#DCE8F2] p-1">
+            <div className="mt-3 grid grid-cols-2 rounded-full bg-[#DCE8F2] p-1">
               {([['trip', 'Per Trip'], ['golongan', 'Per Golongan']] as const).map(([key, label]) => (
                 <button
                   key={key}

@@ -194,8 +194,8 @@ export default function ServerSettingsModal({ onClose }: Props) {
       </div>
 
       {status.msg !== '' && (
-        <div className={`mt-2 rounded-lg px-3 py-2 ${status.kind === 'ok' ? 'bg-emerald-50' : status.kind === 'warn' ? 'bg-amber-50' : status.kind === 'fail' ? 'bg-red-50' : 'bg-slate-100'}`}>
-          <p className={`text-[11px] ${status.kind === 'ok' ? 'text-emerald-600' : status.kind === 'warn' ? 'text-amber-700' : status.kind === 'fail' ? 'text-red-500' : 'text-slate-500'}`}>
+        <div className={`talert-warn mt-2 rounded-lg px-3 py-2 ${status.kind === 'ok' ? 'bg-emerald-50' : status.kind === 'fail' ? 'bg-red-50' : status.kind === 'warn' ? '' : 'bg-slate-100'}`}>
+          <p className={`text-[11px] ${status.kind === 'ok' ? 'text-emerald-600' : status.kind === 'fail' ? 'text-red-500' : status.kind === 'warn' ? '' : 'text-slate-500'}`}>
             {status.msg}
           </p>
         </div>

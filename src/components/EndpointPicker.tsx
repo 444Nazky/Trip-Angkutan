@@ -208,8 +208,8 @@ export default function EndpointPicker({ onApplied, withHeader = true, showExtra
       )}
 
       {status.msg !== '' && (
-        <div className={`rounded-lg px-3 py-2 ${status.kind === 'ok' ? 'bg-emerald-50' : status.kind === 'warn' ? 'bg-amber-50' : status.kind === 'fail' ? 'bg-red-50' : 'bg-slate-100'}`}>
-          <p className={`text-[11px] ${status.kind === 'ok' ? 'text-emerald-700' : status.kind === 'warn' ? 'text-amber-700' : status.kind === 'fail' ? 'text-red-600' : 'text-slate-500'}`}>
+        <div className={`talert-warn rounded-lg px-3 py-2 ${status.kind === 'ok' ? 'bg-emerald-50' : status.kind === 'fail' ? 'bg-red-50' : status.kind === 'warn' ? '' : 'bg-slate-100'}`}>
+          <p className={`text-[11px] ${status.kind === 'ok' ? 'text-emerald-700' : status.kind === 'fail' ? 'text-red-600' : status.kind === 'warn' ? '' : 'text-slate-500'}`}>
             {status.msg}
           </p>
         </div>
@@ -242,7 +242,7 @@ export default function EndpointPicker({ onApplied, withHeader = true, showExtra
             <button
               onClick={handleSaveForce}
               disabled={busy}
-              className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-bold text-amber-800 transition-colors hover:bg-amber-100 disabled:opacity-50"
+              className="tbtn-amber rounded-lg px-3 py-2 text-xs font-bold transition-colors disabled:opacity-50"
             >
               Simpan tanpa tes
             </button>

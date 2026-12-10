@@ -162,7 +162,7 @@ export default function ProfileScreen({ go }: ProfileScreenProps) {
 
 
   return (
-    <div className="min-h-full bg-slate-50 px-4 pb-8 pt-4 space-y-4">
+    <div className="min-h-full px-4 pb-8 pt-4 space-y-3">
       <div>
         <h2 className="mt-1 text-xl font-bold text-slate-900">Profil Petugas</h2>
       </div>
@@ -205,7 +205,7 @@ export default function ProfileScreen({ go }: ProfileScreenProps) {
 
 
 
-      <section className="tcard overflow-hidden rounded-2xl border border-slate-200 bg-white">
+      <section className="tcard overflow-hidden">
         <div className="flex items-center gap-3 px-4 py-3">
           <span className={`flex h-9 w-9 items-center justify-center rounded-xl ${darkMode ? 'bg-blue-50 text-blue-600' : 'bg-slate-100 text-slate-600'}`}>
             {darkMode ? <Moon size={16} /> : <Sun size={16} />}
@@ -235,7 +235,7 @@ export default function ProfileScreen({ go }: ProfileScreenProps) {
         </div>
       </section>
 
-      <section className="tcard overflow-hidden rounded-2xl border border-slate-200 bg-white">
+      <section className="tcard overflow-hidden">
         <div className="px-4 pb-2 pt-3">
           <h3 className="text-xs font-semibold text-slate-800">Koneksi</h3>
           <p className="mt-0.5 text-[10px] text-slate-400">Status jaringan</p>
@@ -259,7 +259,7 @@ export default function ProfileScreen({ go }: ProfileScreenProps) {
 
 
 
-      <section className="tcard overflow-hidden rounded-2xl border border-slate-200 bg-white">
+      <section className="tcard overflow-hidden">
         <div className="px-4 pb-2 pt-3">
           <h3 className="text-xs font-semibold text-slate-800">Data Lokal</h3>
           <p className="mt-0.5 text-[10px] text-slate-400">Data trip yang sudah tersinkron</p>
@@ -290,7 +290,7 @@ export default function ProfileScreen({ go }: ProfileScreenProps) {
         )}
       </section>
 
-      <section className="tcard overflow-hidden rounded-2xl border border-slate-200 bg-white">
+      <section className="tcard overflow-hidden">
         <div className="flex items-center gap-3 p-4">
           <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-100 text-slate-600"><CheckCircle size={16} /></span>
           <div className="min-w-0 flex-1">

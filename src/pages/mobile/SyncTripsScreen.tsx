@@ -68,7 +68,7 @@ export default function SyncTripsScreen({ go, onBack }: SyncTripsScreenProps) {
         </div>
       </div>
 
-      <div className="flex items-start gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-[11px] text-slate-500">
+      <div className="tinner rounded-xl px-3 py-2.5 text-[11px] text-slate-500 flex items-start gap-2">
         <span>Pengiriman digabung ke tombol Sinkronisasi di halaman Server.</span>
       </div>
 

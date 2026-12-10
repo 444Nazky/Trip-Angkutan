@@ -96,14 +96,14 @@ export default function HomeScreen({ go, onStartTrip }: HomeScreenProps) {
                 <>
                   <button
                     onClick={handleContinueDraft}
-                    className="tbtn-hero-cta btn-dark-primary font-bold py-3.5 rounded-xl text-[14px] active:scale-95 transition-all w-full flex items-center justify-center gap-2 shadow-lg"
+                    className="tbtn-hero-cta font-bold py-3.5 rounded-xl text-[14px] active:scale-95 transition-all w-full flex items-center justify-center gap-2"
                   >
                     Lanjutkan Trip <ArrowRight size={16} />
                   </button>
                   {/* Mulai trip baru terkunci selama draft belum dikirim. */}
                   <button
                     onClick={() => setLockToastOpen(true)}
-                    className="tbtn-secondary w-full rounded-xl border border-white/35 bg-white/10 py-2.5 px-3 text-[12px] font-bold text-blue-100 flex items-center justify-center gap-1.5 hover:bg-white/20 active:scale-[0.99] transition-all"
+                    className="tbtn-secondary w-full rounded-xl py-2.5 px-3 text-[12px] font-bold flex items-center justify-center gap-1.5 active:scale-[0.99] transition-all"
                   >
                     <Lock size={13} /> Mulai Trip (terkunci)
                   </button>
@@ -111,7 +111,7 @@ export default function HomeScreen({ go, onStartTrip }: HomeScreenProps) {
               ) : (
                 <button
                   onClick={handleStart}
-                  className="tbtn-hero-cta btn-dark-primary font-bold py-3.5 rounded-xl text-[14px] active:scale-95 transition-all w-full flex items-center justify-center gap-2 shadow-lg"
+                  className="tbtn-hero-cta font-bold py-3.5 rounded-xl text-[14px] active:scale-95 transition-all w-full flex items-center justify-center gap-2"
                 >
                   Mulai Trip <ArrowRight size={16} />
                 </button>
@@ -121,7 +121,7 @@ export default function HomeScreen({ go, onStartTrip }: HomeScreenProps) {
             <div className="space-y-2">
               <button
                 onClick={() => logout()}
-                className="tbtn-primary btn-dark-primary bg-white text-blue-700 font-bold py-3.5 rounded-xl text-[14px] hover:bg-blue-50 active:scale-95 transition-all w-full flex items-center justify-center gap-2 shadow-lg"
+                className="tbtn-hero-cta font-bold py-3.5 rounded-xl text-[14px] active:scale-95 transition-all w-full flex items-center justify-center gap-2"
               >
                 Login <ArrowRight size={16} />
               </button>
@@ -138,12 +138,12 @@ export default function HomeScreen({ go, onStartTrip }: HomeScreenProps) {
       </div>
 
       {sequence.hasTrip && sequence.nextCode && (
-        <div className="talert-warn rounded-2xl border border-amber-200 bg-amber-50 p-4 hover:bg-amber-100 transition-colors">
-          <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.16em] text-amber-700">
+        <div className="talert-warn rounded-2xl p-4">
+          <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.16em] talert-accent">
             <ArrowRight size={13} /> Trip Selanjutnya
           </div>
-          <p className="mt-1.5 text-[20px] font-black leading-tight text-slate-900">
-            {sequence.nextFrom} <span className="text-slate-400">→</span> {sequence.nextTo}
+          <p className="mt-1.5 text-[20px] font-black leading-tight">
+            {sequence.nextFrom} <span>→</span> {sequence.nextTo}
           </p>
         </div>
       )}

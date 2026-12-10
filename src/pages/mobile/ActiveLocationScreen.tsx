@@ -103,7 +103,7 @@ export default function ActiveLocationScreen({ go }: ActiveLocationScreenProps) 
           : 'Di luar titik geofence'
 
   return (
-    <div className="page-enter anim-stagger space-y-4 px-4 pb-6 pt-2">
+    <div className="page-enter anim-stagger space-y-3 px-4 pb-6 pt-2">
       <div className="flex items-start justify-between gap-3">
         <div>
           <h2 className="text-[20px] font-black text-slate-900">Lokasi Aktif</h2>
@@ -112,7 +112,7 @@ export default function ActiveLocationScreen({ go }: ActiveLocationScreenProps) 
         <button
           onClick={() => void refresh()}
           disabled={loading}
-          className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-[11px] font-bold text-slate-700 disabled:opacity-40"
+          className={`tbtn-secondary inline-flex shrink-0 items-center gap-1.5 rounded-xl px-3 py-2.5 text-[11px] font-bold${loading ? ' tbtn-disabled' : ''}`}
         >
           <RefreshCw size={13} className={loading ? 'animate-spin' : ''} />
           Perbarui
@@ -124,7 +124,7 @@ export default function ActiveLocationScreen({ go }: ActiveLocationScreenProps) 
           ? 'border-slate-200 bg-slate-50'
           : active
             ? 'border-emerald-200 bg-emerald-50'
-            : 'border-amber-200 bg-amber-50'
+            : 'talert-warn'
       }`}>
         <div className="flex items-start gap-3">
           <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${
@@ -159,7 +159,7 @@ export default function ActiveLocationScreen({ go }: ActiveLocationScreenProps) 
         </div>
       </section>
 
-      <section className="rounded-2xl border border-slate-200 bg-white p-4">
+      <section className="tcard p-4">
         <div className="mb-3 flex items-center gap-2">
           <Navigation size={14} className="text-slate-500" />
           <h3 className="text-xs font-bold text-slate-800">Koordinat Perangkat</h3>
@@ -189,7 +189,7 @@ export default function ActiveLocationScreen({ go }: ActiveLocationScreenProps) 
       </section>
 
       {gps && (
-        <section className="rounded-2xl border border-slate-200 bg-white p-4">
+        <section className="tcard p-4">
           <div className="mb-3 flex items-center gap-2">
             <MapPin size={14} className="text-slate-500" />
             <h3 className="text-xs font-bold text-slate-800">Peta Lokasi</h3>
@@ -225,7 +225,7 @@ export default function ActiveLocationScreen({ go }: ActiveLocationScreenProps) 
 
       <button
         onClick={() => go('geofence-config')}
-        className="flex w-full items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-white py-3 text-[12px] font-bold text-slate-700 active:bg-slate-50"
+        className="tbtn-secondary flex w-full items-center justify-center gap-2 rounded-2xl py-3 text-[12px] font-bold"
       >
         <Settings2 size={14} /> Daftar Lokasi Aktif
       </button>

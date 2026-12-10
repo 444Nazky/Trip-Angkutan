@@ -203,13 +203,13 @@ export default function HistoryDetailScreen({ go, onBack }: HistoryDetailScreenP
 
   return (
     <div className="px-4 pt-2 pb-4">
-      <div className="flex items-center justify-between mb-4">
+      <div className="flex items-center justify-between mb-3">
         <button onClick={back} className="tbtn-secondary flex items-center gap-1.5 rounded-xl px-3 py-2 text-[13px] font-medium">
           <ChevronLeft size={16} /> Kembali
         </button>
       </div>
 
-      <div className="flex items-center justify-between mb-4">
+      <div className="flex items-center justify-between mb-3">
         <div>
           <p className="font-mono text-[11px] text-slate-400">{t.id}</p>
           <h2 className="font-black text-slate-900 text-[18px]">{t.route}</h2>
@@ -224,7 +224,7 @@ export default function HistoryDetailScreen({ go, onBack }: HistoryDetailScreenP
       </div>
 
       {t.canceled && (
-        <div className="mb-4 rounded-2xl border border-red-200 bg-red-50 p-4">
+        <div className="mb-3 rounded-2xl border border-red-200 bg-red-50 p-4">
           <div className="flex items-center gap-2">
             <Ban size={15} className="text-red-500" />
             <p className="text-[12px] font-bold text-red-700">Trip Dibatalkan</p>
@@ -243,7 +243,7 @@ export default function HistoryDetailScreen({ go, onBack }: HistoryDetailScreenP
       )}
 
       {editState === 'allowed' && !t.canceled && !isEmptyTrip && !isSynced && (
-        <div className="mb-4 grid grid-cols-2 gap-2">
+        <div className="mb-3 grid grid-cols-2 gap-3">
           <button
             onClick={() => setAuthAction('edit')}
             className="tbtn-edit flex items-center justify-center gap-1.5 rounded-xl py-2.5 text-[12px] font-bold"
@@ -260,7 +260,7 @@ export default function HistoryDetailScreen({ go, onBack }: HistoryDetailScreenP
       )}
 
       {!isSynced && !t.canceled && (
-        <div className="talert-warn mb-4 flex items-center gap-3 rounded-2xl p-3.5">
+        <div className="talert-warn mb-3 flex items-center gap-3 rounded-2xl p-3.5">
           <CloudOff size={17} className="shrink-0 text-amber-600" />
           <div className="min-w-0 flex-1">
             <p className="text-[12px] font-bold text-amber-800">Trip belum tersinkron ke server</p>
@@ -272,10 +272,10 @@ export default function HistoryDetailScreen({ go, onBack }: HistoryDetailScreenP
       )}
 
       {/* Info Card */}
-      <div className="bg-[#0F172A] rounded-3xl p-5 mb-4">
-        <div className="grid grid-cols-2 gap-4">
+      <div className="tcard rounded-2xl p-5 mb-3">
+        <div className="grid grid-cols-2 gap-3">
           {[{ l: 'Tanggal', v: t.date }, { l: 'Jam Mulai', v: t.time }, { l: 'Durasi', v: durationText(t) }, { l: 'Petugas', v: t.officer }].map(({ l, v }) => (
-            <div key={l}><p className="text-slate-500 text-[10px] mb-0.5">{l}</p><p className="text-white font-semibold text-[12px]">{v}</p></div>
+            <div key={l}><p className="text-slate-500 text-[10px] mb-0.5">{l}</p><p className="text-slate-900 font-semibold text-[12px]">{v}</p></div>
           ))}
         </div>
       </div>
@@ -320,7 +320,7 @@ export default function HistoryDetailScreen({ go, onBack }: HistoryDetailScreenP
         </p>
 
         {missingVehicles.length > 0 && (
-          <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 mb-3 flex items-start gap-2">
+          <div className="tinner rounded-xl p-3 mb-3 flex items-start gap-2">
             <Info size={14} className="text-slate-400 shrink-0 mt-0.5" />
             <p className="text-[11px] text-slate-600 leading-snug">
               Foto tidak bisa ditambah, trip sudah final.
@@ -341,11 +341,11 @@ export default function HistoryDetailScreen({ go, onBack }: HistoryDetailScreenP
         )}
 
         {isEmptyTrip ? (
-          <p className="rounded-xl bg-slate-50 py-6 text-center text-[11px] text-slate-400">
+          <p className="tinner rounded-xl py-6 text-center text-[11px] text-slate-400">
             Trip tanpa muatan tidak punya foto kendaraan.
           </p>
         ) : vehiclePhotos.length === 0 && missingVehicles.length === 0 ? (
-          <div className="rounded-xl bg-slate-50 py-8 text-center">
+          <div className="tinner rounded-xl py-8 text-center">
             <Camera size={26} className="mx-auto text-slate-300 mb-2" />
             <p className="text-[11px] text-slate-400">Belum ada foto kendaraan tersimpan</p>
           </div>
@@ -366,7 +366,7 @@ export default function HistoryDetailScreen({ go, onBack }: HistoryDetailScreenP
             {missingVehicles.map(x => (
               <div
                 key={`missing-${x.i}`}
-                className="h-44 rounded-xl border-2 border-dashed border-slate-200 bg-slate-50 flex flex-col items-center justify-center gap-1.5"
+                className="tdropzone h-44 rounded-xl flex flex-col items-center justify-center gap-1.5"
               >
                 <Camera size={18} className="text-slate-300" />
                 <span className="text-[10px] font-black text-slate-400 uppercase">{x.label} - Tanpa foto</span>
@@ -390,7 +390,7 @@ export default function HistoryDetailScreen({ go, onBack }: HistoryDetailScreenP
         )}
 
         {proofPhotos.length === 0 ? (
-          <div className="rounded-xl bg-slate-50 py-8 text-center">
+          <div className="tinner rounded-xl py-8 text-center">
             <Camera size={26} className="mx-auto text-slate-300 mb-2" />
             <p className="text-[11px] text-slate-400">Belum ada foto tersimpan</p>
           </div>

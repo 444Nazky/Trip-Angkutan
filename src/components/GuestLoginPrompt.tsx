@@ -51,7 +51,7 @@ export default function GuestLoginPrompt() {
           <p className="text-[11px] text-slate-300 mt-0.5 break-words">{message}</p>
           <button
             onClick={() => { setMessage(null); logout() }}
-            className="mt-2 rounded-xl bg-amber-500 px-3 py-1.5 text-[11px] font-bold text-white active:scale-95"
+            className="tbtn-amber mt-2 rounded-xl px-3 py-1.5 text-[11px] font-bold active:scale-95"
           >
             Masuk sebagai Petugas
           </button>

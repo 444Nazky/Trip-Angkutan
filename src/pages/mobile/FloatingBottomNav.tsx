@@ -109,7 +109,7 @@ export default function FloatingBottomNav({ activeScreen, onNavigate }: Floating
   return (
     <>
       <div className="shrink-0 pb-7 pt-2">
-        <nav className="bnav bottom-nav-glass bg-white rounded-[24px] shadow-lg border border-slate-100 flex justify-around items-center py-3 px-2">
+        <nav className="bnav flex justify-around items-center py-3 px-2">
           {navItems.map(({ id, label, icon: Icon }) => {
             const isActive = activeScreen === id
             const locked = id === 'location' && isGuest
@@ -118,7 +118,7 @@ export default function FloatingBottomNav({ activeScreen, onNavigate }: Floating
                 key={id}
                 onClick={() => handleNavClick(id)}
                 className={`relative flex flex-col items-center gap-1 px-2 py-1.5 rounded-xl transition-all active:scale-95 ${
-                  isActive ? 'bnav-active nav-active-pill text-blue-600 font-semibold bg-blue-50' : 'text-slate-400 hover:text-slate-600'
+                  isActive ? 'bnav-active font-semibold' : 'text-slate-400 hover:text-slate-600'
                 }`}
               >
                 <Icon size={20} strokeWidth={isActive ? 2.5 : 1.8} />
@@ -140,10 +140,10 @@ export default function FloatingBottomNav({ activeScreen, onNavigate }: Floating
       <MobileModal
         open={confirmDialog.isOpen}
         onClose={closeConfirmDialog}
-        panelClassName="max-w-xs rounded-2xl bg-white p-5 shadow-xl"
+        panelClassName="max-w-xs tcard p-5"
       >
             <div className="mb-4 flex items-center justify-between">
-              <h3 className="text-base font-semibold text-slate-900">Konfirmasi</h3>
+              <h3 className="text-base font-semibold">Konfirmasi</h3>
               <button
                 onClick={closeConfirmDialog}
                 className="flex h-7 w-7 items-center justify-center rounded-full bg-slate-100 text-slate-500 transition-colors hover:bg-slate-200"
@@ -151,21 +151,21 @@ export default function FloatingBottomNav({ activeScreen, onNavigate }: Floating
                 <X size={16} />
               </button>
             </div>
-            <p className="mb-5 text-sm text-slate-600">{confirmDialog.message}</p>
+            <p className="mb-5 text-sm">{confirmDialog.message}</p>
             <div className="flex gap-2">
               <button
                 onClick={closeConfirmDialog}
-                className="tbtn-secondary flex-1 rounded-xl border border-slate-200 bg-transparent py-2.5 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-50"
+                className="tbtn-secondary flex-1 rounded-xl py-2.5 text-sm font-medium transition-colors"
               >
                 Batal
               </button>
               <button
                 onClick={executeConfirm}
                 disabled={confirmDialog.countdown > 0}
-                className={`flex-1 rounded-xl py-2.5 text-sm font-semibold text-white transition-all ${
+                className={`flex-1 rounded-xl py-2.5 text-sm font-semibold transition-all ${
                   confirmDialog.countdown > 0
-                    ? 'tbtn-disabled cursor-not-allowed'
-                    : 'tbtn-primary bg-blue-600 hover:bg-blue-700 active:scale-[0.98]'
+                    ? 'tbtn-primary tbtn-disabled cursor-not-allowed'
+                    : 'tbtn-primary active:scale-[0.98]'
                 }`}
               >
                 {confirmDialog.countdown > 0 ? `Yakin (${confirmDialog.countdown})` : 'Yakin'}

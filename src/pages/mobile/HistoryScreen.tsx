@@ -287,23 +287,23 @@ export default function HistoryScreen({ go }: HistoryScreenProps) {
           onChange={e => setSearch(e.target.value)}
           placeholder="Cari trip, rute, atau no polisi…"
           aria-label="Cari riwayat trip"
-          className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-9 pr-3 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
+          className="tinner w-full py-2.5 pl-9 pr-3 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
         />
       </div>
 
       {/* Filter */}
-      <div className="flex gap-2 flex-wrap">
+      <div className="flex gap-3 flex-wrap">
         {([['all', 'Semua'], ['muatan', 'Muatan'], ['kosong', 'Kosong']] as [typeof filter, string][]).map(([k, l]) => (
           <button
             key={k}
             onClick={() => setFilter(k)}
-            className={`px-4 py-2 rounded-xl text-[12px] font-bold transition-all ${filter === k ? 'btn-dark-primary bg-[#0F172A] text-white' : 'bg-white text-slate-500 border border-slate-200 hover:border-slate-300'}`}
+            className={`px-4 py-2 rounded-xl text-[12px] font-bold transition-all ${filter === k ? 'tbtn-primary' : 'tbtn-secondary'}`}
           >{l}</button>
         ))}
         <button
           type="button"
           onClick={() => go('sync-trips')}
-          className="inline-flex items-center gap-1.5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-2 text-[12px] font-bold text-amber-700 hover:bg-amber-100"
+          className="tbtn-amber inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-[12px] font-bold"
         >
           <CloudOff size={12} /> Trip Belum Tersinkron
           {unsyncedCount > 0 && (
