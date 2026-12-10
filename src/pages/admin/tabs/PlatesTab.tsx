@@ -350,15 +350,15 @@ export function PlatesTab({ plates, onPlatesChange, showToast }: PlatesTabProps)
             aria-label={`Kartu ${GROUP_LABEL[group]}`}
             className={`bg-white rounded-2xl border shadow-sm overflow-hidden ${group === 'tambahan' ? 'border-purple-200' : 'border-slate-200'}`}
           >
-            <header className="flex flex-wrap items-center justify-between gap-2 px-5 pt-4 pb-2">
-              <h4 className="font-bold text-slate-900">
+            <header className="flex flex-wrap items-center justify-between gap-2 bg-slate-800 px-5 py-3">
+              <h4 className="font-bold text-white">
                 {group === 'tambahan' ? 'Tambahan — plat baru dari mobile' : `Golongan ${GROUP_LABEL[group]}`}
                 <span className={`ml-2 px-2 py-0.5 rounded-full text-[10px] font-bold ${statusColor(group)}`}>
                   {basePlates.filter(p => p.status === group).length} plat
                 </span>
               </h4>
               {group === 'tambahan' && (
-                <p className="text-[11px] text-purple-700">
+                <p className="text-[11px] text-purple-300">
                   Pilih tujuan di tiap baris lalu Simpan untuk memindah ke kartu utama.
                 </p>
               )}
