@@ -245,6 +245,13 @@ export default function OfflineMapPreview({
     panY: number
   } | null>(null)
   const mapPathsRef = useRef<{ worldSize: number; land: Path2D; provinces: Path2D } | null>(null)
+  // Radar pulse: cincin halus mengembang dari titik petugas. Digambar di
+  // dalam draw() berdasar waktu, dianimasikan lewat rAF di bawah.
+  const pulseOnRef = useRef(
+    typeof window !== 'undefined' &&
+    typeof window.matchMedia === 'function' &&
+    !window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+  )
   const [width, setWidth] = useState(0)
   const [tilesReady, setTilesReady] = useState(0)
   const [map, setMap] = useState<IndonesiaMap | null>(null)
@@ -441,6 +448,20 @@ export default function OfflineMapPreview({
     context.fillStyle = '#2563eb'
     context.fill()
 
+    // Radar ping: dua cincin mengembang bergantian (siklus 2,4 dtk) supaya
+    // indikator GPS terasa hidup. Dilewati bila prefers-reduced-motion.
+    if (pulseOnRef.current) {
+      const cycle = (Date.now() % 2400) / 2400
+      for (let k = 0; k < 2; k += 1) {
+        const phase = (cycle + k / 2) % 1
+        context.beginPath()
+        context.arc(officerX, officerY, 9 + phase * 26, 0, Math.PI * 2)
+        context.strokeStyle = `rgba(37, 99, 235, ${(0.5 * (1 - phase)).toFixed(3)})`
+        context.lineWidth = 2
+        context.stroke()
+      }
+    }
+
     // Skala jarak di pojok kiri bawah. Tampilkan 100 m selama batangnya muat;
     // pickScale() hanya dipakai sebagai cadangan di layar yang sangat sempit.
     const maxScalePixels = Math.max(0, width - 16)
@@ -468,6 +489,28 @@ export default function OfflineMapPreview({
     drawRef.current = draw
     draw()
   }, [draw])
+
+  // Putar ulang draw (~20 fps) khusus untuk animasi radar pulse. Berhenti
+  // saat tab disembunyikan; tidak jalan sama sekali bila reduced-motion.
+  useEffect(() => {
+    if (!pulseOnRef.current) return
+    let raf = 0
+    let last = 0
+    let alive = true
+    const loop = (now: number) => {
+      if (!alive) return
+      if (!document.hidden && now - last > 50) {
+        last = now
+        drawRef.current()
+      }
+      raf = requestAnimationFrame(loop)
+    }
+    raf = requestAnimationFrame(loop)
+    return () => {
+      alive = false
+      cancelAnimationFrame(raf)
+    }
+  }, [])
 
   const recenter = () => {
     panRef.current = { x: 0, y: 0 }

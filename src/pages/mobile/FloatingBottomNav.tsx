@@ -109,7 +109,7 @@ export default function FloatingBottomNav({ activeScreen, onNavigate }: Floating
   return (
     <>
       <div className="shrink-0 px-4 pb-7 pt-2">
-        <nav className="bg-white rounded-2xl shadow-lg border border-slate-100 flex justify-around items-center py-3 px-2">
+        <nav className="bottom-nav-glass bg-white rounded-2xl shadow-lg border border-slate-100 flex justify-around items-center py-3 px-2">
           {navItems.map(({ id, label, icon: Icon }) => {
             const isActive = activeScreen === id
             const locked = id === 'location' && isGuest
@@ -118,7 +118,7 @@ export default function FloatingBottomNav({ activeScreen, onNavigate }: Floating
                 key={id}
                 onClick={() => handleNavClick(id)}
                 className={`relative flex flex-col items-center gap-1 px-2 py-1.5 rounded-2xl transition-all active:scale-95 ${
-                  isActive ? 'text-blue-600 font-semibold bg-blue-50' : 'text-slate-400 hover:text-slate-600'
+                  isActive ? 'nav-active-pill text-blue-600 font-semibold bg-blue-50' : 'text-slate-400 hover:text-slate-600'
                 }`}
               >
                 <Icon size={20} strokeWidth={isActive ? 2.5 : 1.8} />

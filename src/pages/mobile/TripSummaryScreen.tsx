@@ -145,7 +145,7 @@ export default function TripSummaryScreen({ go, onBack }: TripSummaryScreenProps
   return (
     <div className="min-h-screen bg-slate-100">
       <div className="mx-auto max-w-md">
-        <header className="flex items-center gap-3 border-b border-slate-200 bg-white/90 px-4 py-4 backdrop-blur-sm">
+        <header className="page-enter flex items-center gap-3 border-b border-slate-200 bg-white/90 px-4 py-4 backdrop-blur-sm">
           <button onClick={() => openConfirmDialog('Apakah Anda yakin ingin kembali?', () => (onBack ? onBack() : go(backTo)))} className="flex h-9 w-9 items-center justify-center rounded-full border border-slate-300 bg-transparent text-slate-600">
             <ChevronLeft size={18} />
           </button>
@@ -155,7 +155,7 @@ export default function TripSummaryScreen({ go, onBack }: TripSummaryScreenProps
           </div>
         </header>
 
-        <main className="space-y-4 p-4">
+        <main className="anim-stagger space-y-4 p-4">
           <section className="rounded-2xl bg-[#0F172A] p-4 text-white shadow-sm">
             <div className="rounded-xl bg-white/5 p-4 ring-1 ring-white/10">
               <div className="mb-3 flex items-center justify-between gap-3">

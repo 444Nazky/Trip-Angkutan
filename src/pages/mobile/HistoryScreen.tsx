@@ -180,7 +180,7 @@ export default function HistoryScreen({ go }: HistoryScreenProps) {
   const unsyncedCount = myTrips.length - syncedCount
 
   return (
-    <div className="px-4 pt-2 pb-4 space-y-4">
+    <div className="page-enter anim-stagger px-4 pt-2 pb-4 space-y-4">
       <div className="flex items-center justify-between">
         <h2 className="font-black text-slate-900 text-[20px]">Riwayat Trip</h2>
         <ConnectionIndicator />

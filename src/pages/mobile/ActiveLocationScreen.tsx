@@ -103,7 +103,7 @@ export default function ActiveLocationScreen({ go }: ActiveLocationScreenProps) 
           : 'Di luar titik geofence'
 
   return (
-    <div className="space-y-4 px-4 pb-6 pt-2">
+    <div className="page-enter anim-stagger space-y-4 px-4 pb-6 pt-2">
       <div className="flex items-start justify-between gap-3">
         <div>
           <h2 className="text-[20px] font-black text-slate-900">Lokasi Aktif</h2>

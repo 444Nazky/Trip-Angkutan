@@ -42,6 +42,7 @@ export default function VehicleFormScreen({ go, onBack }: VehicleFormScreenProps
     patchDraft,
     addVehicle,
     patchDraftVehicle,
+    resetDraft,
     tariffs,
     vehicleTypes: masterTypes,
     draftLocked,
@@ -346,7 +347,14 @@ export default function VehicleFormScreen({ go, onBack }: VehicleFormScreenProps
       {/* Penyangga eksplisit untuk status bar / Dynamic Island di atas tombol kembali. */}
       <div aria-hidden="true" style={{ height: 'env(safe-area-inset-top)' }} />
       <button
-        onClick={() => (onBack ? onBack() : go(isEditing ? 'trip-summary' : 'route-select'))}
+        onClick={() => {
+          // Keluar dari form tanpa 1 pun kendaraan lengkap = belum dihitung
+          // sebagai draft: hapus seluruh isian sebagian (rute, muatan, form)
+          // supaya tidak tersimpan sebagai draft menggantung.
+          if (!isEditing && draft.vehicles.length === 0) resetDraft()
+          if (onBack) onBack()
+          else go(isEditing ? 'trip-summary' : 'route-select')
+        }}
         className="flex items-center gap-1.5 text-slate-500 text-sm mb-4"
       >
         <ChevronLeft size={16} /> {isEditing ? 'Kembali ke Ringkasan' : 'Kembali'}

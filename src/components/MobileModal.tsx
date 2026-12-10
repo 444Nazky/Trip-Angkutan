@@ -40,7 +40,7 @@ export default function MobileModal({
 
   return createPortal(
     <div
-      className={`fixed inset-0 z-[100] flex items-center justify-center p-4 ${overlayClassName}`}
+      className={`modal-overlay-in fixed inset-0 z-[100] flex items-center justify-center p-4 ${overlayClassName}`}
       style={{ position: 'fixed', inset: 0 }}
       onMouseDown={(event) => {
         if (!closeOnBackdrop) return
@@ -51,7 +51,7 @@ export default function MobileModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby={labelledBy}
-        className={`max-h-[calc(100dvh-2rem)] w-full overflow-y-auto ${panelClassName}`}
+        className={`modal-panel-in max-h-[calc(100dvh-2rem)] w-full overflow-y-auto ${panelClassName}`}
         onMouseDown={(event) => event.stopPropagation()}
       >
         {children}

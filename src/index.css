@@ -137,7 +137,8 @@
 
 @media (prefers-reduced-motion: reduce) {
   .scr-anim-push, .scr-anim-pop, .scr-anim-zoom, .scr-anim-sheet, .scr-anim-tab,
-  .step-pop, .step-halo, .toast-in {
+  .step-pop, .step-halo, .toast-in, .page-enter, .modal-overlay-in, .modal-panel-in,
+  .anim-stagger > * {
     animation: none !important;
   }
   :where(button:not(:disabled):active) { transform: none; }
@@ -149,7 +150,7 @@
    ═════════════════════════════════════════════════════════════════════════ */
 @keyframes step-pop {
   0% { transform: scale(0.4); opacity: 0; }
-  60% { transform: scale(1.18); opacity: 1; }
+  60% { transform: scale(1.08); opacity: 1; }
   100% { transform: scale(1); opacity: 1; }
 }
 .step-pop {
@@ -172,6 +173,49 @@
 }
 .toast-in {
   animation: toast-in 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   PAGE ENTER + STAGGERED CARDS (light & dark) — fade-in & slide-up ringan
+   saat konten halaman tampil, kartu muncul bertahap 40–60ms.
+   ═════════════════════════════════════════════════════════════════════════ */
+@keyframes page-in {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.page-enter {
+  animation: page-in 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.anim-stagger > * {
+  animation: page-in 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.anim-stagger > *:nth-child(1) { animation-delay: 0ms; }
+.anim-stagger > *:nth-child(2) { animation-delay: 50ms; }
+.anim-stagger > *:nth-child(3) { animation-delay: 100ms; }
+.anim-stagger > *:nth-child(4) { animation-delay: 150ms; }
+.anim-stagger > *:nth-child(5) { animation-delay: 200ms; }
+.anim-stagger > *:nth-child(6) { animation-delay: 250ms; }
+.anim-stagger > *:nth-child(7) { animation-delay: 300ms; }
+.anim-stagger > *:nth-child(8) { animation-delay: 350ms; }
+.anim-stagger > *:nth-child(n+9) { animation-delay: 400ms; }
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   SPRING MODAL — overlay fade + panel scale-up spring (0.94 → 1.0).
+   Diterapkan di MobileModal sehingga semua popup ikut beranimasi.
+   ═════════════════════════════════════════════════════════════════════════ */
+@keyframes modal-overlay-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes modal-panel-in {
+  from { opacity: 0; transform: scale(0.94) translateY(8px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
+}
+.modal-overlay-in {
+  animation: modal-overlay-in 0.22s ease-out both;
+}
+.modal-panel-in {
+  animation: modal-panel-in 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -493,22 +537,22 @@ html[data-admin] .focus\:ring-blue-500:focus { --tw-ring-color: var(--admin-acce
 html[data-mobile-theme="dark"] {
   color-scheme: dark;
 
-  /* ── Latar & permukaan ─────────────────────────────────────────────────── */
-  --mobile-dark-bg: #0b1b2b;              /* latar halaman (deep navy) */
-  --mobile-dark-bg-deep: #081422;         /* di luar bingkai aplikasi */
-  --mobile-dark-surface: #12283a;         /* kartu, panel, modal */
-  --mobile-dark-surface-2: #0f2233;       /* input, area tenggelam, zebra tabel */
-  --mobile-dark-surface-3: #16324a;       /* chip/badge, hover lembut, track tab */
-  --mobile-dark-surface-inverse: #0d2b40; /* panel gelap besar (info/hero) */
-  --mobile-dark-raised: #1b4058;          /* tombol terangkat & header tabel */
-  --mobile-dark-raised-hover: #24506d;
+  /* ── Latar & permukaan (obsidian/slate berlapis) ────────────────────────── */
+  --mobile-dark-bg: #080d16;              /* latar aplikasi (deep obsidian) */
+  --mobile-dark-bg-deep: #05080f;         /* di luar bingkai aplikasi */
+  --mobile-dark-surface: #111927;         /* kartu (surface card) */
+  --mobile-dark-surface-2: #182234;       /* input & area kartu dalam (inner card) */
+  --mobile-dark-surface-3: #1d2a3f;       /* chip/badge, hover lembut, track tab */
+  --mobile-dark-surface-inverse: #0a1220; /* panel gelap besar (info/hero) */
+  --mobile-dark-raised: #22344d;          /* tombol terangkat & header tabel */
+  --mobile-dark-raised-hover: #2b4260;
   --mobile-dark-primary: #2b739e;         /* tombol aksi utama */
   --mobile-dark-primary-hover: #357fa9;
 
-  /* ── Garis ─────────────────────────────────────────────────────────────── */
-  --mobile-dark-border: #2b4d66;
-  --mobile-dark-border-strong: #3a6483;
-  --mobile-dark-border-subtle: #1d3a50;
+  /* ── Garis (hairline elegan) ───────────────────────────────────────────── */
+  --mobile-dark-border: rgba(255, 255, 255, 0.08);
+  --mobile-dark-border-strong: rgba(255, 255, 255, 0.14);
+  --mobile-dark-border-subtle: rgba(255, 255, 255, 0.05);
 
   /* ── Teks ──────────────────────────────────────────────────────────────── */
   --mobile-dark-text: #eaf4fb;            /* teks utama, hampir putih */
@@ -521,7 +565,7 @@ html[data-mobile-theme="dark"] {
   --mobile-dark-accent-bg-hover: #1a4c6b;
   --mobile-dark-success: #6ee7b9;
   --mobile-dark-success-bg: #123a2f;
-  --mobile-dark-warning: #f5c26b;
+  --mobile-dark-warning: #fbbf24;
   --mobile-dark-warning-bg: #3a2c12;
   --mobile-dark-danger: #fca5a5;
   --mobile-dark-danger-bg: #3a1d22;
@@ -574,6 +618,12 @@ html[data-mobile-theme="dark"] .bg-slate-50,
 html[data-mobile-theme="dark"] .bg-\[\#F7FAFC\],
 html[data-mobile-theme="dark"] .bg-\[\#EAF2F8\] {
   background-color: var(--mobile-dark-surface-2) !important;
+}
+
+/* Hairline + inner highlight kartu: batas tegas namun elegan.
+   Modal (shadow-2xl/xl) dikecualikan supaya depth-nya tetap terjaga. */
+html[data-mobile-theme="dark"] .bg-white:not(.shadow-2xl):not(.shadow-xl) {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
 }
 
 /* Chip, badge netral, track tab. */
@@ -630,18 +680,18 @@ html[data-mobile-theme="dark"] .bg-\[\#1B3D6D\]\/5 {
   background-color: var(--mobile-dark-accent-bg) !important;
 }
 html[data-mobile-theme="dark"] .bg-\[\#D6EAF8\] {
-  background-color: #14364f !important;
+  background-color: rgba(59, 130, 246, 0.12) !important;
 }
 html[data-mobile-theme="dark"] .bg-\[\#D5F5E3\],
 html[data-mobile-theme="dark"] .bg-emerald-50,
 html[data-mobile-theme="dark"] .bg-emerald-100 {
-  background-color: var(--mobile-dark-success-bg) !important;
+  background-color: rgba(16, 185, 129, 0.12) !important;
 }
 html[data-mobile-theme="dark"] .bg-\[\#FDEBD0\],
 html[data-mobile-theme="dark"] .bg-amber-50,
 html[data-mobile-theme="dark"] .bg-amber-100,
 html[data-mobile-theme="dark"] .bg-amber-200 {
-  background-color: var(--mobile-dark-warning-bg) !important;
+  background-color: rgba(245, 158, 11, 0.12) !important;
 }
 html[data-mobile-theme="dark"] .bg-red-50,
 html[data-mobile-theme="dark"] .bg-red-100,
@@ -705,7 +755,7 @@ html[data-mobile-theme="dark"] .border-emerald-400 {
 html[data-mobile-theme="dark"] .border-amber-200,
 html[data-mobile-theme="dark"] .border-amber-300,
 html[data-mobile-theme="dark"] .border-amber-400 {
-  border-color: #7a5a22 !important;
+  border-color: rgba(245, 158, 11, 0.28) !important;
 }
 html[data-mobile-theme="dark"] .border-red-100,
 html[data-mobile-theme="dark"] .border-red-200,
@@ -822,16 +872,18 @@ html[data-mobile-theme="dark"] button.bg-white\/95 {
 }
 
 /* ── Tombol aksi penting mode gelap ─────────────────────────────────────────
-   Tombol utama (mis. chip filter aktif) dibuat putih dengan teks/ikon hitam
-   supaya menonjol dari kartu navy. Hanya berlaku saat tombol tidak disabled;
-   tombol disabled tetap memakai permukaan redup agar labelnya terbaca. */
+   Tombol utama memakai biru utama berdimensi (#2563EB + subtle shadow) dengan
+   teks putih supaya jelas sebagai CTA di atas kartu obsidian. Hanya berlaku
+   saat tombol tidak disabled; tombol disabled tetap memakai permukaan redup
+   agar labelnya terbaca. */
 html[data-mobile-theme="dark"] button.btn-dark-primary:not(:disabled) {
-  background-color: #ffffff !important;
-  color: #000000 !important;
-  border-color: #ffffff !important;
+  background-color: #2563eb !important;
+  color: #ffffff !important;
+  border-color: #2563eb !important;
+  box-shadow: 0 8px 20px rgba(37, 99, 235, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.12) !important;
 }
 html[data-mobile-theme="dark"] button.btn-dark-primary:not(:disabled) svg {
-  color: #000000 !important;
+  color: #ffffff !important;
 }
 html[data-mobile-theme="dark"] button.btn-dark-primary:disabled {
   background-color: var(--mobile-dark-surface-3) !important;
@@ -959,6 +1011,19 @@ html[data-mobile-theme="dark"] .focus\:ring-red-300:focus {
 html[data-mobile-theme="dark"] .ring-blue-500,
 html[data-mobile-theme="dark"] .focus\:ring-blue-500:focus {
   --tw-ring-color: var(--mobile-dark-accent) !important;
+}
+
+/* ── Glassmorphism bottom navigation ──────────────────────────────────────
+   Latar semi-transparan + blur; pil tab aktif biru lembut. */
+html[data-mobile-theme="dark"] .bottom-nav-glass {
+  background-color: rgba(15, 23, 38, 0.88) !important;
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+  border-color: rgba(255, 255, 255, 0.08) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 24px 60px rgba(0, 0, 0, 0.55) !important;
+}
+html[data-mobile-theme="dark"] .nav-active-pill {
+  background-color: rgba(37, 99, 235, 0.2) !important;
 }
 
 /* ── Overlay dialog (bukan hitam pekat, tetap biru-gelap) ────────────────── */

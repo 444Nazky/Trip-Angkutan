@@ -71,7 +71,7 @@ export default function HomeScreen({ go, onStartTrip }: HomeScreenProps) {
   }, [draftCounted, hasPartialDraft, onStartTrip, resetDraft])
 
   return (
-    <div className="flex flex-col px-4 pt-2 pb-4" style={{ gap: 16 }}>
+    <div className="page-enter anim-stagger flex flex-col px-4 pt-2 pb-4" style={{ gap: 16 }}>
       {/* Trip CTA */}
       <div className="bg-gradient-to-br from-blue-600 to-blue-700 rounded-[28px] p-5 relative overflow-hidden min-h-[190px]">
         <div className="absolute right-4 top-4 w-24 h-24 rounded-full bg-white/10" />
