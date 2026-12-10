@@ -1086,7 +1086,7 @@ html[data-mobile-theme="dark"] .condition-selected .condition-dot {
    ═════════════════════════════════════════════════════════════════════════ */
 .recap-wrap {
   background-color: #ffffff;
-  border: 1px solid #d6e2ec;
+  border: 2px solid #d6e2ec;
   border-radius: 0;
   overflow: hidden;
 }
@@ -1101,19 +1101,19 @@ html[data-mobile-theme="dark"] .condition-selected .condition-dot {
 }
 .recap-wrap thead th {
   color: #ffffff;
-  border: 1px solid #d6e2ec;
+  border: 2px solid #d6e2ec;
 }
 .recap-wrap tbody tr {
   background-color: #ffffff;
 }
 .recap-wrap tbody td {
-  border: 1px solid #d6e2ec;
+  border: 2px solid #d6e2ec;
 }
 .recap-wrap tfoot tr {
   background-color: #f1f5f9;
 }
 .recap-wrap tfoot td {
-  border: 1px solid #d6e2ec;
+  border: 2px solid #d6e2ec;
 }
 .recap-route { color: #0f172a; }
 .recap-clock { color: #64748b; }
@@ -1138,7 +1138,7 @@ html[data-mobile-theme="dark"] .condition-selected .condition-dot {
 }
 .recap-totalbar {
   background-color: #f1f5f9;
-  border: 1px solid #d6e2ec;
+  border: 2px solid #d6e2ec;
   border-radius: 0;
 }
 .recap-totalbar-label { color: #0b4f7a; }

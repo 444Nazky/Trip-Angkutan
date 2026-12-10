@@ -867,27 +867,27 @@ export function TariffTab({ serverState, showToast }: TariffTabProps) {
             <table className="w-full min-w-[720px] border-collapse text-[13px]">
               <thead>
                 <tr className="bg-slate-100 text-[10px] uppercase tracking-wide text-slate-500">
-                  <th rowSpan={2} className="border border-slate-200 px-4 py-2 text-left font-semibold align-middle">
+                  <th rowSpan={2} className="border-2 border-slate-200 px-4 py-2 text-left font-semibold align-middle">
                     Jenis Kendaraan
                   </th>
-                  <th rowSpan={2} className="border border-slate-200 px-2 py-2 text-center font-semibold align-middle">
+                  <th rowSpan={2} className="border-2 border-slate-200 px-2 py-2 text-center font-semibold align-middle">
                     Internal
                   </th>
-                  <th rowSpan={2} className="border border-slate-200 px-2 py-2 text-center font-semibold align-middle">
+                  <th rowSpan={2} className="border-2 border-slate-200 px-2 py-2 text-center font-semibold align-middle">
                     Lokal
                   </th>
-                  <th colSpan={2} className="border border-slate-200 px-2 py-2 text-center font-semibold">
+                  <th colSpan={2} className="border-2 border-slate-200 px-2 py-2 text-center font-semibold">
                     Eksternal
                   </th>
-                  <th rowSpan={2} className="border border-slate-200 px-2 py-2 text-center font-semibold align-middle">
+                  <th rowSpan={2} className="border-2 border-slate-200 px-2 py-2 text-center font-semibold align-middle">
                     Aksi
                   </th>
                 </tr>
                 <tr className="bg-slate-100 text-[10px] uppercase tracking-wide text-slate-500">
-                  <th className="border border-slate-200 px-2 py-1.5 text-center font-semibold">
+                  <th className="border-2 border-slate-200 px-2 py-1.5 text-center font-semibold">
                     Ada Muatan
                   </th>
-                  <th className="border border-slate-200 px-2 py-1.5 text-center font-semibold">
+                  <th className="border-2 border-slate-200 px-2 py-1.5 text-center font-semibold">
                     Kosong
                   </th>
                 </tr>
@@ -901,7 +901,7 @@ export function TariffTab({ serverState, showToast }: TariffTabProps) {
                         className="cursor-pointer bg-slate-800 transition hover:bg-slate-700"
                         onClick={() => toggleRegion(region.id)}
                       >
-                        <td colSpan={6} className="border border-slate-700 px-4 py-2.5">
+                        <td colSpan={6} className="border-2 border-slate-700 px-4 py-2.5">
                           <div className="flex flex-wrap items-center gap-2">
                             {open ? (
                               <ChevronDown size={15} className="text-slate-400" />
@@ -925,7 +925,7 @@ export function TariffTab({ serverState, showToast }: TariffTabProps) {
 
                       {open && cells.length === 0 && (
                         <tr>
-                          <td colSpan={6} className="border border-slate-200 px-4 py-6 text-center text-[12px] text-slate-400">
+                          <td colSpan={6} className="border-2 border-slate-200 px-4 py-6 text-center text-[12px] text-slate-400">
                             Belum ada jenis kendaraan di region ini. Tambahkan lewat panel{' '}
                             <b>Tambah / Edit Tarif</b> di samping.
                           </td>
@@ -940,7 +940,7 @@ export function TariffTab({ serverState, showToast }: TariffTabProps) {
                               key={`${region.id}-${cell.type}-${i}`}
                               className={`${i % 2 === 1 ? 'bg-slate-50/40' : ''} hover:bg-blue-50/30 transition-colors duration-150`}
                             >
-                              <td className="border border-slate-200 px-4 py-2">
+                              <td className="border-2 border-slate-200 px-4 py-2">
                                 <div className="flex items-center gap-2">
                                   <Icon size={16} strokeWidth={1.7} className="text-slate-500" />
                                   <span className="font-medium text-slate-700">
@@ -961,7 +961,7 @@ export function TariffTab({ serverState, showToast }: TariffTabProps) {
                                 value={cell.kosong}
                                 title="Tarif region ini: kendaraan kosong"
                               />
-                              <td className="border border-slate-200 px-2 py-1.5">
+                              <td className="border-2 border-slate-200 px-2 py-1.5">
                                 <div className="flex items-center justify-center gap-1">
                                   <button
                                     onClick={() => openEdit(region, cell)}
@@ -992,7 +992,7 @@ export function TariffTab({ serverState, showToast }: TariffTabProps) {
                 })}
                 {visibleGroups.length === 0 && (
                   <tr>
-                    <td colSpan={6} className="border border-slate-200 px-3 py-10 text-center text-[12px] text-slate-400">
+                    <td colSpan={6} className="border-2 border-slate-200 px-3 py-10 text-center text-[12px] text-slate-400">
                       {regions.length === 0
                         ? 'Belum ada region di server.'
                         : 'Tidak ada tarif yang cocok dengan filter.'}

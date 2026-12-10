@@ -503,13 +503,13 @@ export function CancellationsTab({ showToast, onClose }: CancellationsTabProps) 
             <table className="w-full text-[13px]">
               <thead className="bg-[var(--admin-surface-sunken)] text-[10px] uppercase tracking-wide text-[var(--admin-text-muted)]">
                 <tr>
-                  <th className="border-b border-[var(--admin-border)] px-4 py-2.5 text-left">No Trip / Info Group</th>
-                  <th className="border-b border-[var(--admin-border)] px-3 py-2.5 text-left">Waktu Batal</th>
-                  <th className="border-b border-[var(--admin-border)] px-3 py-2.5 text-left">Golongan</th>
-                  <th className="border-b border-[var(--admin-border)] px-3 py-2.5 text-left">Jenis Kendaraan</th>
-                  <th className="border-b border-[var(--admin-border)] px-3 py-2.5 text-left">No. Polisi</th>
-                  <th className="border-b border-[var(--admin-border)] px-3 py-2.5 text-left">Petugas Autorisasi</th>
-                  <th className="border-b border-[var(--admin-border)] px-3 py-2.5 text-left">Foto</th>
+                  <th className="border-b-2 border-[var(--admin-border)] px-4 py-2.5 text-left">No Trip / Info Group</th>
+                  <th className="border-b-2 border-[var(--admin-border)] px-3 py-2.5 text-left">Waktu Batal</th>
+                  <th className="border-b-2 border-[var(--admin-border)] px-3 py-2.5 text-left">Golongan</th>
+                  <th className="border-b-2 border-[var(--admin-border)] px-3 py-2.5 text-left">Jenis Kendaraan</th>
+                  <th className="border-b-2 border-[var(--admin-border)] px-3 py-2.5 text-left">No. Polisi</th>
+                  <th className="border-b-2 border-[var(--admin-border)] px-3 py-2.5 text-left">Petugas Autorisasi</th>
+                  <th className="border-b-2 border-[var(--admin-border)] px-3 py-2.5 text-left">Foto</th>
                 </tr>
               </thead>
               <tbody>

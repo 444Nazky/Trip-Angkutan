@@ -168,12 +168,12 @@ export default function RecapSheet() {
             <table className="w-full border-collapse text-[13px] min-w-[860px]">
               <thead className="sticky top-0 z-10">
                 <tr className="bg-slate-800 text-white text-[11px] font-bold">
-                  <th className="px-3 py-2.5 border border-slate-600 text-left w-[120px]">Golongan</th>
-                  <th className="px-3 py-2.5 border border-slate-600 text-left">Jenis Kendaraan</th>
-                  <th className="px-3 py-2.5 border border-slate-600 text-right w-[150px]">Tanpa Muatan</th>
-                  <th className="px-3 py-2.5 border border-slate-600 text-right w-[150px]">Dengan Muatan</th>
-                  <th className="px-3 py-2.5 border border-slate-600 text-right w-[140px]">Total Kendaraan</th>
-                  <th className="px-3 py-2.5 border border-slate-600 text-right w-[180px]">Total Pendapatan (Rp)</th>
+                  <th className="px-3 py-2.5 border-2 border-slate-600 text-left w-[120px]">Golongan</th>
+                  <th className="px-3 py-2.5 border-2 border-slate-600 text-left">Jenis Kendaraan</th>
+                  <th className="px-3 py-2.5 border-2 border-slate-600 text-right w-[150px]">Tanpa Muatan</th>
+                  <th className="px-3 py-2.5 border-2 border-slate-600 text-right w-[150px]">Dengan Muatan</th>
+                  <th className="px-3 py-2.5 border-2 border-slate-600 text-right w-[140px]">Total Kendaraan</th>
+                  <th className="px-3 py-2.5 border-2 border-slate-600 text-right w-[180px]">Total Pendapatan (Rp)</th>
                 </tr>
               </thead>
 
@@ -204,21 +204,21 @@ export default function RecapSheet() {
                           {group.golongan}
                         </td>
                       )}
-                      <td className="px-3 py-2 border border-slate-300 text-slate-700">{row.jenis}</td>
-                      <td className="px-3 py-2 border border-slate-300 text-right tabular-nums">{row.empty}</td>
-                      <td className="px-3 py-2 border border-slate-300 text-right tabular-nums">{row.loaded}</td>
-                      <td className="px-3 py-2 border border-slate-300 text-right tabular-nums">{row.total}</td>
-                      <td className="px-3 py-2 border border-slate-300 text-right tabular-nums">{formatRevenue(row.revenue)}</td>
+                      <td className="px-3 py-2 border-2 border-slate-300 text-slate-700">{row.jenis}</td>
+                      <td className="px-3 py-2 border-2 border-slate-300 text-right tabular-nums">{row.empty}</td>
+                      <td className="px-3 py-2 border-2 border-slate-300 text-right tabular-nums">{row.loaded}</td>
+                      <td className="px-3 py-2 border-2 border-slate-300 text-right tabular-nums">{row.total}</td>
+                      <td className="px-3 py-2 border-2 border-slate-300 text-right tabular-nums">{formatRevenue(row.revenue)}</td>
                     </tr>
                   ))}
                   <tr className="bg-slate-800 text-white font-bold">
-                    <td colSpan={2} className="px-3 py-2 border border-slate-600 text-left">
+                    <td colSpan={2} className="px-3 py-2 border-2 border-slate-600 text-left">
                       Total golongan {group.golongan.toLowerCase()}
                     </td>
-                    <td className="px-3 py-2 border border-slate-600 text-right tabular-nums">{group.empty}</td>
-                    <td className="px-3 py-2 border border-slate-600 text-right tabular-nums">{group.loaded}</td>
-                    <td className="px-3 py-2 border border-slate-600 text-right tabular-nums">{group.total}</td>
-                    <td className="px-3 py-2 border border-slate-600 text-right tabular-nums">{formatRevenue(group.revenue)}</td>
+                    <td className="px-3 py-2 border-2 border-slate-600 text-right tabular-nums">{group.empty}</td>
+                    <td className="px-3 py-2 border-2 border-slate-600 text-right tabular-nums">{group.loaded}</td>
+                    <td className="px-3 py-2 border-2 border-slate-600 text-right tabular-nums">{group.total}</td>
+                    <td className="px-3 py-2 border-2 border-slate-600 text-right tabular-nums">{formatRevenue(group.revenue)}</td>
                   </tr>
                 </tbody>
               ))}
@@ -226,13 +226,13 @@ export default function RecapSheet() {
               {state === 'ready' && total.total > 0 && (
                 <tfoot>
                   <tr className="bg-slate-800 text-white font-bold">
-                    <td colSpan={2} className="px-3 py-3 border border-slate-600 text-left">
+                    <td colSpan={2} className="px-3 py-3 border-2 border-slate-600 text-left">
                       {filters.golongan ? `Total ${filters.golongan}` : 'Total All Golongan'}
                     </td>
-                    <td className="px-3 py-3 border border-slate-600 text-right tabular-nums">{total.empty}</td>
-                    <td className="px-3 py-3 border border-slate-600 text-right tabular-nums">{total.loaded}</td>
-                    <td className="px-3 py-3 border border-slate-600 text-right tabular-nums">{total.total}</td>
-                    <td className="px-3 py-3 border border-slate-600 text-right tabular-nums">{formatRevenue(total.revenue)}</td>
+                    <td className="px-3 py-3 border-2 border-slate-600 text-right tabular-nums">{total.empty}</td>
+                    <td className="px-3 py-3 border-2 border-slate-600 text-right tabular-nums">{total.loaded}</td>
+                    <td className="px-3 py-3 border-2 border-slate-600 text-right tabular-nums">{total.total}</td>
+                    <td className="px-3 py-3 border-2 border-slate-600 text-right tabular-nums">{formatRevenue(total.revenue)}</td>
                   </tr>
                 </tfoot>
               )}

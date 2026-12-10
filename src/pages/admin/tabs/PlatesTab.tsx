@@ -164,7 +164,7 @@ export function PlatesTab({ plates, onPlatesChange, showToast }: PlatesTabProps)
     if (rows.length === 0) {
       return (
         <tr>
-          <td colSpan={5} className="p-6 text-center text-slate-400 border border-slate-200">
+          <td colSpan={5} className="p-6 text-center text-slate-400 border-2 border-slate-200">
             {plates.length === 0 ? 'Belum ada nomor polisi terdaftar' : 'Tidak ada nomor polisi di golongan ini'}
           </td>
         </tr>
@@ -172,13 +172,13 @@ export function PlatesTab({ plates, onPlatesChange, showToast }: PlatesTabProps)
     }
     return rows.map((p, i) => (
       <tr key={p.id} className={`${i % 2 === 1 ? 'bg-slate-50/40' : ''} hover:bg-slate-50 transition-colors duration-150`}>
-        <td className="p-4 border border-slate-200 font-mono font-bold tracking-wide">{p.plate}</td>
-        <td className="p-4 border border-slate-200">{p.owner || <span className="text-slate-300">—</span>}</td>
-        <td className="p-4 border border-slate-200">{p.origin_region_name || <span className="text-slate-400">Semua Region</span>}</td>
-        <td className="p-4 border border-slate-200">
+        <td className="p-4 border-2 border-slate-200 font-mono font-bold tracking-wide">{p.plate}</td>
+        <td className="p-4 border-2 border-slate-200">{p.owner || <span className="text-slate-300">—</span>}</td>
+        <td className="p-4 border-2 border-slate-200">{p.origin_region_name || <span className="text-slate-400">Semua Region</span>}</td>
+        <td className="p-4 border-2 border-slate-200">
           <span className={`px-2 py-1 rounded-full text-[10px] font-bold ${statusColor(p.status)}`}>{p.status}</span>
         </td>
-        <td className="p-4 border border-slate-200 text-right">
+        <td className="p-4 border-2 border-slate-200 text-right">
           {group === 'tambahan' ? (
             <span className="inline-flex flex-wrap items-center justify-end gap-2">
               <select
@@ -366,7 +366,7 @@ export function PlatesTab({ plates, onPlatesChange, showToast }: PlatesTabProps)
             <div className="overflow-x-auto">
             <table className="w-full min-w-[640px] border-collapse text-sm">
               <thead className="bg-slate-100 text-slate-500 text-[10px] uppercase tracking-wide">
-                <tr><th className="text-left p-4 border border-slate-200">No. Polisi</th><th className="text-left p-4 border border-slate-200">Pemilik</th><th className="text-left p-4 border border-slate-200">Region Asal</th><th className="text-left p-4 border border-slate-200">Status</th><th className="text-right p-4 border border-slate-200">Aksi</th></tr>
+                <tr><th className="text-left p-4 border-2 border-slate-200">No. Polisi</th><th className="text-left p-4 border-2 border-slate-200">Pemilik</th><th className="text-left p-4 border-2 border-slate-200">Region Asal</th><th className="text-left p-4 border-2 border-slate-200">Status</th><th className="text-right p-4 border-2 border-slate-200">Aksi</th></tr>
               </thead>
               <tbody>
                 {renderRows(group)}

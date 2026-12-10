@@ -646,7 +646,7 @@ export function ReportsTab({ showToast, revealed, onToggleReveal, baseUrl = '' }
         <table className="w-full min-w-[900px] border-collapse text-[13px]">
           <thead>
             <tr className="bg-[var(--admin-surface-muted)]">
-              <th colSpan={11} className="px-4 py-3 border-b border-[var(--admin-border)]">
+              <th colSpan={11} className="px-4 py-3 border-b-2 border-[var(--admin-border)]">
                 <div className="flex items-center justify-between gap-2 flex-wrap">
                   <div className="flex gap-1.5">
                     {([
@@ -708,17 +708,17 @@ export function ReportsTab({ showToast, revealed, onToggleReveal, baseUrl = '' }
               </th>
             </tr>
             <tr className="bg-[var(--admin-surface-sunken)] text-[10px] uppercase tracking-wide text-[var(--admin-text-muted)]">
-              <th className="text-left pl-10 pr-3 py-2.5 border-b border-[var(--admin-border)]">No Trip</th>
-              <th className="text-left px-3 py-2.5 border-b border-[var(--admin-border)]">Jam</th>
-              <th className="text-left px-3 py-2.5 border-b border-[var(--admin-border)]">Durasi</th>
-              <th className="text-left px-3 py-2.5 border-b border-[var(--admin-border)]">Wilayah</th>
-              <th className="text-left px-3 py-2.5 border-b border-[var(--admin-border)]">Rute</th>
-              <th className="text-left px-3 py-2.5 border-b border-[var(--admin-border)]">Petugas</th>
-              <th className="text-left px-3 py-2.5 border-b border-[var(--admin-border)]">No. Polisi</th>
-              <th className="text-left px-3 py-2.5 border-b border-[var(--admin-border)]">Jenis Kendaraan</th>
-              <th className="text-left px-3 py-2.5 border-b border-[var(--admin-border)]">Muatan</th>
-              <th className="text-right px-3 py-2.5 border-b border-[var(--admin-border)]">Tarif</th>
-              <th className="text-left px-4 py-2.5 border-b border-[var(--admin-border)]">Foto</th>
+              <th className="text-left pl-10 pr-3 py-2.5 border-b-2 border-[var(--admin-border)]">No Trip</th>
+              <th className="text-left px-3 py-2.5 border-b-2 border-[var(--admin-border)]">Jam</th>
+              <th className="text-left px-3 py-2.5 border-b-2 border-[var(--admin-border)]">Durasi</th>
+              <th className="text-left px-3 py-2.5 border-b-2 border-[var(--admin-border)]">Wilayah</th>
+              <th className="text-left px-3 py-2.5 border-b-2 border-[var(--admin-border)]">Rute</th>
+              <th className="text-left px-3 py-2.5 border-b-2 border-[var(--admin-border)]">Petugas</th>
+              <th className="text-left px-3 py-2.5 border-b-2 border-[var(--admin-border)]">No. Polisi</th>
+              <th className="text-left px-3 py-2.5 border-b-2 border-[var(--admin-border)]">Jenis Kendaraan</th>
+              <th className="text-left px-3 py-2.5 border-b-2 border-[var(--admin-border)]">Muatan</th>
+              <th className="text-right px-3 py-2.5 border-b-2 border-[var(--admin-border)]">Tarif</th>
+              <th className="text-left px-4 py-2.5 border-b-2 border-[var(--admin-border)]">Foto</th>
             </tr>
           </thead>
           <tbody>
