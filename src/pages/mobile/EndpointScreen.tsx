@@ -8,7 +8,7 @@ import {
 } from 'lucide-react'
 import EndpointPicker from '../../components/EndpointPicker'
 import { getStoredOfficer, getStoredRoutes, refreshBackendSession, renewSessionIfNeeded } from '../../services/auth'
-import { prefetchAllCriticalData } from '../../services/prefetch'
+import { prefetchAllCriticalData, type PrefetchResult } from '../../services/prefetch'
 import { getStoredGeofencePoints } from '../../services/geofence'
 import { getStoredOfficers } from '../../services/officers'
 import { getStoredVehicleTypes } from '../../services/vehicleTypes'
@@ -124,7 +124,7 @@ function Fraction({ loaded, total }: { loaded: number; total: number }) {
   )
 }
 
-function SyncResultCard({ state, label, checkLabel = 'cek server...', compact = false }: { state: SyncState; label: string; checkLabel?: string; compact?: boolean }) {
+function SyncResultCard({ state, label, checkLabel = 'cek server...' }: { state: SyncState; label: string; checkLabel?: string }) {
   const isDone = state.phase === 'done'
   const acc = accumulate(state.items)
   // Ringkasan "gagal ..." selalu tampil merah; "sukses ..." tetap hijau.
@@ -177,7 +177,6 @@ function SyncResultCard({ state, label, checkLabel = 'cek server...', compact = 
         </div>
       ) : (
         <div className="mt-3 space-y-3">
-          {!compact && (
           <div className="flex items-start gap-2">
             {state.checkProgress >= 100 ? (
               <Check size={14} strokeWidth={3} className="mt-0.5 shrink-0" color={GREEN} />
@@ -194,9 +193,8 @@ function SyncResultCard({ state, label, checkLabel = 'cek server...', compact = 
               <ProgressBar value={state.checkProgress} />
             </div>
           </div>
-          )}
 
-          {!compact && state.items.map(item => (
+          {state.items.map(item => (
             <div key={item.key} className="flex items-start gap-2">
               {item.progress >= 100 ? (
                 <Check size={14} strokeWidth={3} className="mt-0.5 shrink-0" color={GREEN} />
@@ -368,6 +366,37 @@ export default function EndpointScreen({ go }: EndpointScreenProps = {}) {
     }
   }
 
+  /** Baris-baris unduhan dengan estimasi total. Tanpa argumen = pakai cache
+      lokal supaya langsung tampil; dengan hasil prefetch = angka terbaru. */
+  function buildDownloadItems(res?: PrefetchResult | null): SyncItem[] {
+    const routes = res?.routes ?? getStoredRoutes()
+    const geofences = res?.geofencePoints ?? getStoredGeofencePoints()
+    const officer = getStoredOfficer()
+    const offline = getOfflineMaster()
+    const routeCount = routes.length
+    const routeDockIds = new Set(
+      routes.map(r => r.dermagaId).filter((id): id is string => Boolean(id)),
+    )
+    const dockCount = routeDockIds.size || (officer?.dermagaAccess?.length ?? 0)
+    const geofenceCount = geofences.length
+    const officerCount = res?.officers ?? getStoredOfficers().length
+    const plateCount = res?.plates ?? offline?.plates.length ?? 0
+    const regionCount = res?.regions ?? offline?.regions.length ?? 0
+    const vehicleTypeCount = res?.vehicleTypes ?? getStoredVehicleTypes().length
+    const tariffCount = (res?.tariffs?.length ?? 0) + (res?.regionTariffs ?? offline?.regionTariffs.length ?? 0)
+    const row = (key: string, text: string, total: number): SyncItem => ({ key, text, progress: 0, total })
+    return [
+      row('routes', masterLine(routeCount, 'rute', 'rute'), routeCount),
+      row('dermaga', masterLine(dockCount, 'dermaga', 'dermaga'), dockCount),
+      row('officers', masterLine(officerCount, 'petugas', 'petugas'), officerCount),
+      row('geofence', masterLine(geofenceCount, 'titik', 'geofence'), geofenceCount),
+      row('plates', masterLine(plateCount, 'plat', 'plat'), plateCount),
+      row('regions', masterLine(regionCount, 'wilayah', 'wilayah'), regionCount),
+      row('vehicle-types', masterLine(vehicleTypeCount, 'kendaraan', 'kendaraan'), vehicleTypeCount),
+      row('tariffs', masterLine(tariffCount, 'tarif', 'tarif'), tariffCount),
+    ]
+  }
+
   /** Fase UNDUH: tarik data master admin → HP (prefetch force).
       Mengembalikan false untuk mode tamu (upload dilewati). */
   async function runDownload(): Promise<boolean> {
@@ -376,7 +405,8 @@ export default function EndpointScreen({ go }: EndpointScreenProps = {}) {
     setDownloadState({
       phase: 'running',
       checkProgress: 0,
-      items: [],
+      // Estimasi dari cache: semua baris langsung tampil sejak detik awal.
+      items: buildDownloadItems(null),
       finishedAt: null,
       error: null,
       summary: null,
@@ -527,10 +557,11 @@ export default function EndpointScreen({ go }: EndpointScreenProps = {}) {
         },
       ]
 
-      // Tampilkan satu per satu supaya terlihat bertahap, bukan sekaligus.
+      // Semua baris langsung tampil di awal lengkap dengan estimasi total
+      // masing-masing (mis. "0/7 master rute"), lalu progres dianimasikan
+      // satu per satu mengikuti antrean sinkronisasi yang berurutan.
+      setDownloadState(prev => ({ ...prev, items }))
       for (let i = 0; i < items.length; i++) {
-        const item = items[i]
-        setDownloadState(prev => ({ ...prev, items: [...prev.items, item] }))
         await animateProgress(0, 100, 520, value => {
           setDownloadState(prev => ({
             ...prev,
@@ -733,7 +764,7 @@ export default function EndpointScreen({ go }: EndpointScreenProps = {}) {
                 {downloadStatus}
               </p>
             )}
-            <SyncResultCard label="Unduh" state={downloadState} compact />
+            <SyncResultCard label="Unduh" state={downloadState} />
           </section>
         )}
 
@@ -750,7 +781,7 @@ export default function EndpointScreen({ go }: EndpointScreenProps = {}) {
                 {uploadStatus}
               </p>
             )}
-            <SyncResultCard label="Upload" state={uploadState} compact />
+            <SyncResultCard label="Upload" state={uploadState} checkLabel="menyiapkan antrean..." />
           </section>
         )}
       </div>

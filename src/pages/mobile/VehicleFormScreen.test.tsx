@@ -198,6 +198,21 @@ describe('VehicleFormScreen: auto-kategori + status tambahan', () => {
     expect(categoryValue()).toBe('Internal')
   })
 
+  it('mengubah no. polisi me-reset kategori ke kosong untuk auto-check ulang', async () => {
+    mocks.draft = {
+      ...baseDraft(),
+      vehicleForm: { plate: 'B 1234 XY', type: '', category: 'Internal', load: 'loaded' },
+    }
+    await renderScreen()
+    expect(categoryValue()).toBe('Internal')
+
+    // Petugas mengetik ulang no. polisi → kategori lama tidak boleh menempel.
+    await typePlate('B 1234 XYZ')
+    await renderScreen()
+
+    expect(categoryValue()).toBe('')
+  })
+
   it('jawaban server eksternal OTOMATIS memilih kategori Eksternal', async () => {
     mocks.checkImpl = async (plate: string) => ({
       found: true,

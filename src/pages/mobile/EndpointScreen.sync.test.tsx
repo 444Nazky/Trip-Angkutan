@@ -177,12 +177,19 @@ describe('tombol Sinkronisasi (Unduh lalu Upload)', () => {
     expect(container.textContent).toContain('Unduh: sinkron...')
   })
 
-  it('menampilkan 2 kartu laporan tanpa rincian item meski tidak ada perubahan', async () => {
+  it('semua baris langsung tampil di awal dengan estimasi, progres jalan berurutan', async () => {
     await renderScreen()
 
     await act(async () => {
       syncButton().click()
     })
+
+    // Langsung tampil tanpa menunggu antrean: estimasi per baris 0/N.
+    await act(async () => {
+      await new Promise(r => setTimeout(r, 300))
+    })
+    expect(container.textContent).toContain('0 rute dari master rute')
+    expect(container.querySelectorAll('[data-testid="fraction"]').length).toBeGreaterThan(0)
 
     await act(async () => {
       await new Promise(r => setTimeout(r, 9500))
@@ -193,10 +200,6 @@ describe('tombol Sinkronisasi (Unduh lalu Upload)', () => {
     // Tidak ada lagi output "terbaru / tidak ada perubahan".
     expect(container.textContent).not.toContain('terbaru')
     expect(container.textContent).not.toContain('tidak ada perubahan')
-    // Dua kartu laporan tampil; tanpa rincian item per baris.
-    expect(cardEl('Unduh')).not.toBeNull()
-    expect(cardEl('Upload')).not.toBeNull()
-    expect(container.querySelectorAll('[data-testid="fraction"]').length).toBe(0)
     // Ringkasan + status konsisten, tanpa NaN dan persen.
     expect(summaryText('Unduh')).toBe('sukses 0/0')
     expect(summaryText('Upload')).toBe('sukses 0/0')

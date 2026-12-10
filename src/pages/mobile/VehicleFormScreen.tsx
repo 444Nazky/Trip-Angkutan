@@ -252,19 +252,27 @@ export default function VehicleFormScreen({ go, onBack }: VehicleFormScreenProps
 
     setPlateError('')
 
+    // Setiap PERUBAHAN no. polisi me-reset kategori ke kosong (belum dipilih)
+    // supaya auto-check (blur/pilih dari daftar) menentukan ulang dari awal.
+    // Tanpa ini kategori lama yang menempel (mis. Internal dari plat lama)
+    // ikut terbawa ke plat baru yang belum tentu se-golongan. Perubahan yang
+    // tidak mengubah nilai efektif (mis. ketikan tersanitasi habis) tidak
+    // me-reset supaya pilihan manual tidak hilang sia-sia.
     if (newLength < oldLength) {
       const sanitized = sanitizePlateInput(rawValue)
       const formatted = formatPlateNumber(sanitized)
+      const plateChanged = formatted !== lastValueRef.current
       lastValueRef.current = formatted
-      setField({ plate: formatted })
+      setField(plateChanged ? { plate: formatted, category: '' } : { plate: formatted })
       return
     }
 
     const sanitized = sanitizePlateInput(rawValue)
     const formatted = formatPlateNumber(sanitized)
 
+    const plateChanged = formatted !== lastValueRef.current
     lastValueRef.current = formatted
-    setField({ plate: formatted })
+    setField(plateChanged ? { plate: formatted, category: '' } : { plate: formatted })
   }
 
   const validatePlateInput = (): boolean => {

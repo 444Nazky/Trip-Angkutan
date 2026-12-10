@@ -265,6 +265,8 @@ export async function pullOfflineMaster(opts?: { force?: boolean }): Promise<{
     }
   }
 
+  // Timpa SELURUH paket (bukan merge): plat yang akses unitnya dicabut di
+  // dashboard otomatis hilang dari localStorage HP pada sinkron berikutnya.
   saveOfflineMaster({ pulledAt: Date.now(), regions, plates, regionTariffs })
   return { ok: true, plates: plates.length, regions: regions.length, tariffs: regionTariffs.length }
 }

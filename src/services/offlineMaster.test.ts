@@ -133,6 +133,21 @@ describe('pullOfflineMaster', () => {
     expect(res.plates).toBe(3)
   })
 
+  it('plat yang akses unitnya dicabut hilang dari cache setelah sinkron ulang', async () => {
+    await pullOfflineMaster()
+    expect(getOfflineMasterStatus().plates).toBe(3)
+    // Sinkron berikutnya: server hanya memuat 2 plat (satu unit dicabut
+    // admin di dashboard) — paket lama DITIMPA seluruhnya, bukan di-merge.
+    h.getResponse = { ok: true, data: { ...PACK, plates: PACK.plates.slice(0, 2) } }
+
+    const res = await pullOfflineMaster({ force: true })
+
+    expect(res.ok).toBe(true)
+    expect(getOfflineMasterStatus().plates).toBe(2)
+    const stored = getOfflineMaster()
+    expect(stored?.plates.map(p => p.key)).toEqual(['B1234XY', 'B9999ZZ'])
+  })
+
   it('paket tidak tersimpan bila server gagal sejak awal', async () => {
     h.getResponse = { ok: false, error: { code: 'NETWORK', message: 'Network error' } }
 
