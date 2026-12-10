@@ -14,6 +14,7 @@ import {
 } from '../../services/imageUtil'
 import { getActiveGeofenceSnapshot, getCurrentPosition } from '../../services/geofence'
 import { getStoredDermaga } from '../../services/auth'
+import { notifyToast } from '../../services/toast'
 import { regionDisplayName } from '../../services/adminPull'
 import type { MobileScreen } from '../types'
 
@@ -331,6 +332,7 @@ export default function CameraScreen({ go }: CameraScreenProps) {
         selfieCapturedAt: capturedIso,
         cameraReturn: undefined,
       })
+      notifyToast('Foto dokumentasi berhasil disimpan')
       setBusy(false)
       go(returnTo)
       return
@@ -344,6 +346,7 @@ export default function CameraScreen({ go }: CameraScreenProps) {
         proofLongitude: lon,
         cameraReturn: undefined,
       })
+      notifyToast('Foto dokumentasi berhasil disimpan')
       setBusy(false)
       go(returnTo)
       return
@@ -371,6 +374,7 @@ export default function CameraScreen({ go }: CameraScreenProps) {
         cameraReturn: undefined,
       })
     }
+    notifyToast('Foto dokumentasi berhasil disimpan')
     setBusy(false)
     go(returnTo)
   }

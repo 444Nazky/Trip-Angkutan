@@ -11,6 +11,8 @@ import {
   reportAsal,
   reportTujuan,
   reportRentang,
+  reportRentangLabel,
+  exportTanggalLabel,
   reportGolongan,
   type ReportTrip,
   type ReportVehicle,
@@ -357,7 +359,7 @@ export default function ReportSheet() {
     const now = new Date()
 
     const meta: (string | number | null)[][] = [
-      ['Laporan Spreadsheet Trip dan Detail Kendaraan'],
+      [`Laporan data trip tanggal ${reportRentangLabel(filters)}. Diekspor pada tanggal ${exportTanggalLabel(now)}`],
       ['Dicetak', now.toLocaleString('id-ID')],
       ['Rentang Tanggal', reportRentang(filters)],
       ['Filter Dermaga', options.dermagas?.find(d => d.id === filters.dermagaId)?.name || 'Semua'],

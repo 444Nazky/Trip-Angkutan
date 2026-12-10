@@ -4,6 +4,7 @@ import { activeRoutes } from '../data'
 import { useApp } from '../store'
 import MobileModal from '../../components/MobileModal'
 import TripAuthDialog from '../../components/TripAuthDialog'
+import { notifyToast } from '../../services/toast'
 import type { MobileScreen } from '../types'
 
 
@@ -44,8 +45,12 @@ export default function TripSummaryScreen({ go, onBack }: TripSummaryScreenProps
     countdown: 0,
   })
 
-  // URL foto kendaraan yang sedang dipratinjau (popup pembesar).
-  const [photoPreview, setPhotoPreview] = useState<string | null>(null)
+  // Foto yang sedang dipratinjau (popup pembesar) beserta aksi foto ulang.
+  const [photoPreview, setPhotoPreview] = useState<{
+    url: string
+    title: string
+    onRetake?: () => void
+  } | null>(null)
 
   const openConfirmDialog = useCallback((message: string, action: () => void) => {
     setConfirmDialog({
@@ -208,7 +213,15 @@ export default function TripSummaryScreen({ go, onBack }: TripSummaryScreenProps
                       {v.photoUrl ? (
                         <button
                           type="button"
-                          onClick={() => setPhotoPreview(v.photoUrl ?? null)}
+                          onClick={() => setPhotoPreview({
+                            url: v.photoUrl ?? '',
+                            title: 'Foto Kendaraan',
+                            onRetake: () => {
+                              setPhotoPreview(null)
+                              patchDraft({ cameraFrom: 'vehicle-form', cameraMode: 'photo', cameraReturn: 'trip-summary', vehiclePhotoTarget: i })
+                              go('camera')
+                            },
+                          })}
                           aria-label={`Lihat foto kendaraan ${v.plate}`}
                           title="Lihat foto"
                           className="shrink-0 rounded-xl transition-transform active:scale-[0.97]"
@@ -224,6 +237,8 @@ export default function TripSummaryScreen({ go, onBack }: TripSummaryScreenProps
                           Foto
                         </button>
                       )}
+                      {/* Edit di atas, Hapus di bawah — kolom vertikal ramping. */}
+                      <div className="flex flex-col items-center gap-1.5">
                       <button
                         onClick={() => { editDraftVehicle(i); go('vehicle-form') }}
                         disabled={draftLocked}
@@ -235,7 +250,10 @@ export default function TripSummaryScreen({ go, onBack }: TripSummaryScreenProps
                       </button>
                       <button
                         onClick={() => {
-                          if (window.confirm(`Hapus kendaraan ${v.plate} dari trip ini?`)) removeDraftVehicle(i)
+                          if (window.confirm(`Hapus kendaraan ${v.plate} dari trip ini?`)) {
+                            removeDraftVehicle(i)
+                            notifyToast('Data kendaraan berhasil dihapus')
+                          }
                         }}
                         disabled={draftLocked}
                         className="flex h-8 w-8 items-center justify-center rounded-lg border border-red-200 bg-transparent text-red-500 transition-colors hover:bg-red-50 disabled:opacity-40 disabled:hover:bg-transparent"
@@ -244,6 +262,7 @@ export default function TripSummaryScreen({ go, onBack }: TripSummaryScreenProps
                       >
                         <Trash2 size={13} />
                       </button>
+                      </div>
                     </div>
                   </div>
                 ))}
@@ -282,7 +301,23 @@ export default function TripSummaryScreen({ go, onBack }: TripSummaryScreenProps
             </div>
 
             {hasSelfie && draft.selfieUrl && (
-              <img src={draft.selfieUrl} alt="Selfie petugas" className="mt-3 h-32 w-full rounded-xl object-cover ring-1 ring-slate-200" />
+              <button
+                type="button"
+                onClick={() => setPhotoPreview({
+                  url: draft.selfieUrl ?? '',
+                  title: 'Selfie Petugas',
+                  onRetake: () => {
+                    setPhotoPreview(null)
+                    patchDraft({ cameraFrom: 'trip-summary', cameraMode: 'selfie', cameraReturn: 'trip-summary' })
+                    go('camera')
+                  },
+                })}
+                aria-label="Lihat selfie petugas"
+                title="Lihat foto"
+                className="mt-3 block w-full rounded-xl transition-transform active:scale-[0.99]"
+              >
+                <img src={draft.selfieUrl} alt="Selfie petugas" className="h-32 w-full rounded-xl object-cover ring-1 ring-slate-200" />
+              </button>
             )}
           </section>
 
@@ -311,11 +346,27 @@ export default function TripSummaryScreen({ go, onBack }: TripSummaryScreenProps
             </div>
 
             {hasProof && draft.proofUrl && (
-              <img
-                src={draft.proofUrl}
-                alt="Foto Ponton secara keseluruhan"
-                className="mt-3 h-32 w-full rounded-xl object-cover ring-1 ring-slate-200"
-              />
+              <button
+                type="button"
+                onClick={() => setPhotoPreview({
+                  url: draft.proofUrl ?? '',
+                  title: 'Foto Ponton secara keseluruhan',
+                  onRetake: () => {
+                    setPhotoPreview(null)
+                    patchDraft({ cameraFrom: 'trip-summary', cameraMode: 'proof', cameraReturn: 'trip-summary' })
+                    go('camera')
+                  },
+                })}
+                aria-label="Lihat foto ponton"
+                title="Lihat foto"
+                className="mt-3 block w-full rounded-xl transition-transform active:scale-[0.99]"
+              >
+                <img
+                  src={draft.proofUrl}
+                  alt="Foto Ponton secara keseluruhan"
+                  className="h-32 w-full rounded-xl object-cover ring-1 ring-slate-200"
+                />
+              </button>
             )}
           </section>
 
@@ -393,7 +444,7 @@ export default function TripSummaryScreen({ go, onBack }: TripSummaryScreenProps
             </div>
       </MobileModal>
 
-      {/* Popup preview foto kendaraan (thumbnail kartu ringkasan). */}
+      {/* Popup preview foto (kendaraan, selfie, ponton) + foto ulang. */}
       <MobileModal
         open={photoPreview !== null}
         onClose={() => setPhotoPreview(null)}
@@ -401,22 +452,35 @@ export default function TripSummaryScreen({ go, onBack }: TripSummaryScreenProps
         labelledBy="summary-photo-preview-title"
       >
         <h3 id="summary-photo-preview-title" className="px-1 text-[15px] font-bold text-slate-900">
-          Foto Kendaraan
+          {photoPreview?.title ?? 'Foto'}
         </h3>
         {photoPreview && (
           <img
-            src={photoPreview}
-            alt="Pratinjau foto kendaraan"
+            src={photoPreview.url}
+            alt={`Pratinjau ${photoPreview.title}`}
             className="mt-3 max-h-[60dvh] w-full rounded-xl bg-slate-100 object-contain"
           />
         )}
-        <button
-          type="button"
-          onClick={() => setPhotoPreview(null)}
-          className="mt-4 w-full rounded-xl border border-slate-200 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50"
-        >
-          Tutup
-        </button>
+        <div className="mt-4 flex gap-3">
+          {photoPreview?.onRetake && (
+            <button
+              type="button"
+              onClick={photoPreview.onRetake}
+              disabled={draftLocked}
+              className="flex-1 rounded-xl py-2.5 text-sm font-semibold text-white disabled:opacity-50"
+              style={{ backgroundColor: '#2563EB' }}
+            >
+              Foto Ulang
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => setPhotoPreview(null)}
+            className="flex-1 rounded-xl border border-slate-200 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+          >
+            Tutup
+          </button>
+        </div>
       </MobileModal>
     </div>
   )

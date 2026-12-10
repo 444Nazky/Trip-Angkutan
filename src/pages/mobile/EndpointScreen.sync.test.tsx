@@ -1,9 +1,10 @@
 /**
  * Alur hasil Sinkronisasi di halaman server (mobile) — format fraksi.
  *
- * Prefetch + sync di-mock: tidak ada panggilan jaringan sungguhan. Cache master
- * dikosongkan tiap test sehingga sidik jari sebelum/sesudah sama dan jalur
- * "terbaru" yang diuji (kecuali mock menulis cache untuk jalur berubah).
+ * Prefetch + sync di-mock: tidak ada panggilan jaringan sungguhan.
+ * Setiap sinkron SELALU menarik data (force) dan menampilkan daftar item
+ * dengan animasi loading — tidak ada lagi jalur "terbaru / tidak ada
+ * perubahan".
  *
  * Kontrak fraksi (lihat EndpointScreen.tsx):
  * - tiap baris item + baris "cek server..." menampilkan fraksi lewat komponen
@@ -12,6 +13,7 @@
  *   dari helper `accumulate(items)`.
  * - ringkasan (`sync-summary`) dan status di bawah tombol selalu sama-sama
  *   memakai baris hasil fraksi (`sukses X/Y` / `gagal X/Y, ...`).
+ * - ringkasan "gagal ..." berwarna merah (`text-red-600`), "sukses ..." hijau.
  * - total=0 dirender `0/0`, tanpa NaN.
  */
 
@@ -199,7 +201,7 @@ describe('sinkronisasi dari Admin Dashboard (mobile)', () => {
     expect(syncButton!.textContent).toContain('sinkron...')
   })
 
-  it('menampilkan terbaru dan mengaktifkan tombol lagi saat tidak ada perubahan', async () => {
+  it('selalu menarik data dan menampilkan daftar item meski tidak ada perubahan', async () => {
     await renderScreen()
 
     const syncButton = container.querySelector<HTMLButtonElement>('[data-testid="sync-button"]')
@@ -208,20 +210,22 @@ describe('sinkronisasi dari Admin Dashboard (mobile)', () => {
     })
 
     await act(async () => {
-      await new Promise(r => setTimeout(r, 2200))
+      await new Promise(r => setTimeout(r, 9500))
     })
 
     expect(prefetchMock).toHaveBeenCalledWith({ force: true })
     expect(s.now).toHaveBeenCalledTimes(1)
     expect(container.textContent).toContain('sukses')
-    expect(container.textContent).toContain('terbaru')
-    expect(container.textContent).toContain(
-      'tidak ada perubahan',
-    )
-    expect(container.textContent).toContain('cek ')
+    // Tidak ada lagi output "terbaru / tidak ada perubahan".
+    expect(container.textContent).not.toContain('terbaru')
+    expect(container.textContent).not.toContain('tidak ada perubahan')
+    // Daftar item tetap ditampilkan meski semua total 0.
+    expect(container.textContent).toContain('0 rute dari master rute')
+    expect(container.textContent).toContain('0 petugas dari master petugas')
     // total=0 → "0/0", bukan NaN dan bukan persen.
     expect(summaryText()).toBe('sukses 0/0')
     expect(statusBelowButtons()).toBe('sukses 0/0')
+    expect(container.querySelector('[data-testid="sync-summary"]')?.className).toContain('text-emerald-700')
     expect(cardText()).not.toContain('%')
     expect(cardText()).not.toContain('NaN')
 
@@ -229,7 +233,7 @@ describe('sinkronisasi dari Admin Dashboard (mobile)', () => {
     expect(syncButton!.disabled).toBe(false)
     expect(refreshButton!.disabled).toBe(false)
     expect(syncButton!.textContent).toContain('Sinkronisasi')
-  })
+  }, 15000)
 
   it('mode tamu: hanya tarik kredensial petugas lalu ke Profil', async () => {
     h.isGuest = true
@@ -344,6 +348,8 @@ describe('sinkronisasi dari Admin Dashboard (mobile)', () => {
     // 2+1+2+1+4+1+3+5+2 = 21.
     expect(summaryText()).toBe('gagal 21/21, sambungan terputus, coba lagi')
     expect(statusBelowButtons()).toBe('gagal 21/21, sambungan terputus, coba lagi')
+    // Teks gagal berwarna merah, bukan hijau.
+    expect(container.querySelector('[data-testid="sync-summary"]')?.className).toContain('text-red-600')
     // Tidak ada simbol % pada indikator progres, tidak ada NaN.
     expect(cardText()).not.toContain('%')
     expect(cardText()).not.toContain('NaN')

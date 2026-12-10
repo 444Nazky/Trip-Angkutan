@@ -4,6 +4,8 @@ import { ensureAdminSession } from '../../services/auth'
 import {
   fetchReportFilters,
   fetchTripReports,
+  reportRentangLabel,
+  exportTanggalLabel,
   type ReportFilterOptions,
   type ReportFilters,
   type ReportTrip,
@@ -90,7 +92,11 @@ export default function RecapSheet() {
     ])
     downloadXlsx(
       `rekap-trip-${new Date().toISOString().slice(0, 10)}.xlsx`,
-      [{ name: 'Rekap Trip', rows: [header, ...body, ['', 'Total All Golongan', total.empty, total.loaded, total.total, total.revenue]] }],
+      [{ name: 'Rekap Trip', rows: [
+        [`Laporan rekap trip tanggal ${reportRentangLabel(filters)}. Diekspor pada tanggal ${exportTanggalLabel()}`],
+        [],
+        header, ...body, ['', 'Total All Golongan', total.empty, total.loaded, total.total, total.revenue],
+      ] }],
     )
   }
 

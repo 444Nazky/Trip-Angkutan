@@ -20,6 +20,7 @@ import DermagaSelectScreen from './DermagaSelectScreen'
 import GeofenceConfigScreen from './GeofenceConfigScreen'
 import SyncFailureToast from '../../components/SyncFailureToast'
 import GuestLoginPrompt from '../../components/GuestLoginPrompt'
+import SuccessToast from '../../components/SuccessToast'
 import DailySyncGate from '../../components/DailySyncGate'
 import type { MobileScreen } from '../types'
 import type { Dermaga } from '../../services/auth'
@@ -193,6 +194,7 @@ export default function MobileApp() {
         <SyncFailureToast />
         <DailySyncGate />
         <GuestLoginPrompt />
+        <SuccessToast />
       </>
     )
   }
@@ -208,6 +210,7 @@ export default function MobileApp() {
         <SyncFailureToast />
         <DailySyncGate />
         <GuestLoginPrompt />
+        <SuccessToast />
       </>
     )
   }
@@ -218,6 +221,7 @@ export default function MobileApp() {
       <SyncFailureToast />
       <DailySyncGate />
       <GuestLoginPrompt />
+      <SuccessToast />
     </MobileShell>
   )
 }

@@ -2,15 +2,13 @@ import { useEffect, useRef, useState } from 'react'
 import {
   AlertTriangle,
   Check,
-  CheckCircle2,
-  Cloud,
   CloudDownload,
   Loader2,
   RefreshCw,
 } from 'lucide-react'
 import EndpointPicker from '../../components/EndpointPicker'
 import { getStoredOfficer, getStoredRoutes, refreshBackendSession, renewSessionIfNeeded } from '../../services/auth'
-import { prefetchAllCriticalData, getStoredTariffs } from '../../services/prefetch'
+import { prefetchAllCriticalData } from '../../services/prefetch'
 import { getStoredGeofencePoints } from '../../services/geofence'
 import { getStoredOfficers } from '../../services/officers'
 import { getStoredVehicleTypes } from '../../services/vehicleTypes'
@@ -46,7 +44,7 @@ export function resultLine(done: number, total: number, ok: boolean, offline = f
     : `gagal ${done}/${total}, coba lagi`
 }
 
-type SyncPhase = 'idle' | 'running' | 'done' | 'up-to-date' | 'error'
+type SyncPhase = 'idle' | 'running' | 'done' | 'error'
 
 interface SyncItem {
   key: string
@@ -103,61 +101,6 @@ function formatClock(date: Date): string {
   return `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`
 }
 
-/**
- * Sidik jari data master yang tersimpan di perangkat. Dipakai untuk
- * membedakan "tidak ada perubahan dari Admin Dashboard" dari "ada data baru".
- * Hanya field yang tampil / dipakai di mobile yang diambil supaya format
- * hasilnya stabil.
- */
-function masterDataFingerprint(): string {
-  const officer = getStoredOfficer()
-  const offline = getOfflineMaster()
-  return JSON.stringify({
-    routes: getStoredRoutes().map(r => [
-      r.code,
-      r.from,
-      r.to,
-      r.label,
-      r.distance ?? '',
-      r.duration ?? '',
-      r.dermagaId ?? '',
-    ]),
-    geofences: getStoredGeofencePoints().map(p => [
-      p.id,
-      p.name,
-      p.latitude,
-      p.longitude,
-      p.radiusMeters,
-      p.dermagaId ?? '',
-      p.pointType ?? '',
-      p.enabled,
-      p.allowedRoutes,
-    ]),
-    tariffs: getStoredTariffs(),
-    vehicleTypes: getStoredVehicleTypes().map(t => [t.id, t.name, t.key, t.sortOrder, t.isActive]),
-    officers: getStoredOfficers().map(o => [
-      o.id,
-      o.name,
-      o.username ?? '',
-      o.status,
-      o.regions ?? [],
-      (o.dermagaAccess ?? []).map(d => d.id).sort(),
-    ]),
-    offline: offline
-      ? {
-          plates: offline.plates.map(p => [p.key, p.plate, p.status, p.originRegionId ?? '']),
-          regions: offline.regions.map(r => [r.id, r.name, r.code]),
-          regionTariffs: offline.regionTariffs.map(t => [
-            t.regionId, t.regionCode ?? '', t.tariffType, t.nominalTariff, t.isActive,
-          ]),
-        }
-      : null,
-    dermagaAccess: (officer?.dermagaAccess ?? [])
-      .map(d => [d.id, d.name ?? '', d.code ?? ''])
-      .sort((a, b) => String(a[0]).localeCompare(String(b[0]))),
-  })
-}
-
 function ProgressBar({ value }: { value: number }) {
   const pct = Math.max(0, Math.min(100, value))
   return (
@@ -181,8 +124,10 @@ function Fraction({ loaded, total }: { loaded: number; total: number }) {
 }
 
 function SyncResultCard({ state }: { state: SyncState }) {
-  const isDone = state.phase === 'done' || state.phase === 'up-to-date'
+  const isDone = state.phase === 'done'
   const acc = accumulate(state.items)
+  // Ringkasan "gagal ..." selalu tampil merah; "sukses ..." tetap hijau.
+  const summaryFailed = (state.summary ?? '').startsWith('gagal')
 
   const title =
     state.phase === 'error'
@@ -228,25 +173,6 @@ function SyncResultCard({ state }: { state: SyncState }) {
             {state.error ?? 'gagal, sambungan terputus, coba lagi'}
           </p>
         </div>
-      ) : state.phase === 'up-to-date' ? (
-        <div className="flex flex-col items-center py-5 text-center">
-          <div className="relative flex h-12 w-12 items-center justify-center rounded-full bg-emerald-50">
-            <Cloud size={24} className="text-emerald-500" />
-            <span className="absolute -bottom-0.5 -right-0.5 flex h-5 w-5 items-center justify-center rounded-full bg-white">
-              <CheckCircle2 size={16} className="text-emerald-500" />
-            </span>
-          </div>
-          <p className="mt-3 text-sm font-bold text-slate-900">terbaru</p>
-          <p className="mt-1 max-w-[280px] text-[12px] leading-relaxed text-slate-500">
-            tidak ada perubahan
-          </p>
-          <p className="mt-2 text-[11px] text-slate-400">cek {state.finishedAt}</p>
-          {state.summary && (
-            <p data-testid="sync-summary" className="mt-2 text-[12px] font-semibold text-emerald-700">
-              {state.summary}
-            </p>
-          )}
-        </div>
       ) : (
         <div className="mt-3 space-y-3">
           <div className="flex items-start gap-2">
@@ -283,7 +209,7 @@ function SyncResultCard({ state }: { state: SyncState }) {
             </div>
           ))}
           {state.summary && (
-            <p data-testid="sync-summary" className="text-[12px] font-semibold text-emerald-700">
+            <p data-testid="sync-summary" className={`text-[12px] font-semibold ${summaryFailed ? 'text-red-600' : 'text-emerald-700'}`}>
               {state.summary}
             </p>
           )}
@@ -494,10 +420,10 @@ export default function EndpointScreen({ go }: EndpointScreenProps = {}) {
       return
     }
 
-    let before = ''
-    try { before = masterDataFingerprint() } catch { /* abaikan: bandingkan setelahnya */ }
-
     try {
+      // Selalu tarik data terbaru dari server (force) — tidak ada lagi
+      // jalur "tidak ada perubahan": setiap sinkron menampilkan loading
+      // dan daftar item seperti di atas.
       // Jalankan prefetch sambil progress berjalan — hasil tetap ditunggu
       // sebelum item rute/dermaga/geofence ditampilkan.
       const prefetch = prefetchAllCriticalData({ force: true })
@@ -506,11 +432,14 @@ export default function EndpointScreen({ go }: EndpointScreenProps = {}) {
       const [res] = await Promise.all([prefetch, minimumVisible, checkAnimation])
 
       if (!res.success) {
+        const reason = res.errors[0] ?? 'sambungan terputus, coba lagi'
         setSyncState(prev => ({
           ...prev,
           phase: 'error',
-          error: res.errors[0] ?? 'sambungan terputus, coba lagi',
+          error: reason,
         }))
+        setFailed(true)
+        setStatus(`gagal, ${reason}`)
         return
       }
 
@@ -536,21 +465,6 @@ export default function EndpointScreen({ go }: EndpointScreenProps = {}) {
       const regionCount = res.regions ?? offline?.regions.length ?? 0
       const vehicleTypeCount = res.vehicleTypes ?? getStoredVehicleTypes().length
       const tariffCount = (res.tariffs?.length ?? 0) + (res.regionTariffs ?? offline?.regionTariffs.length ?? 0)
-
-      let changed = true
-      try { changed = before !== masterDataFingerprint() } catch { changed = true }
-
-      if (!changed) {
-        await delay(350)
-        setSyncState(prev => ({
-          ...prev,
-          phase: 'up-to-date',
-          finishedAt: formatClock(new Date()),
-          summary: tripText,
-        }))
-        setStatus(tripText)
-        return
-      }
 
       const items: SyncItem[] = [
         {
@@ -633,13 +547,15 @@ export default function EndpointScreen({ go }: EndpointScreenProps = {}) {
         row.progress >= 100 ? row : { ...row, progress: 100 },
       )
       const finalAcc = accumulate(finalItems)
-      const finalLine = resultLine(finalAcc.done, finalAcc.total, upload.failed === 0, upload.reachable === false)
+      const uploadFailed = upload.failed > 0
+      const finalLine = resultLine(finalAcc.done, finalAcc.total, !uploadFailed, upload.reachable === false)
       setSyncState(prev => ({
         ...prev,
         phase: 'done',
         finishedAt: formatClock(new Date()),
         summary: finalLine,
       }))
+      setFailed(uploadFailed)
       setStatus(finalLine)
     } catch {
       setSyncState(prev => ({

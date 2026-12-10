@@ -9,6 +9,7 @@ import {
   type OfflinePlate,
 } from '../../services/offlineMaster'
 import MobileModal from '../../components/MobileModal'
+import { notifyToast } from '../../services/toast'
 import { internalPlatesFrom, isRegisteredInternalPlate } from '../../utils/internalPlate'
 import type { MobileScreen } from '../types'
 import {
@@ -342,6 +343,8 @@ export default function VehicleFormScreen({ go, onBack }: VehicleFormScreenProps
 
   return (
     <div className="px-4 pt-2 pb-6">
+      {/* Penyangga eksplisit untuk status bar / Dynamic Island di atas tombol kembali. */}
+      <div aria-hidden="true" style={{ height: 'env(safe-area-inset-top)' }} />
       <button
         onClick={() => (onBack ? onBack() : go(isEditing ? 'trip-summary' : 'route-select'))}
         className="flex items-center gap-1.5 text-slate-500 text-sm mb-4"
@@ -583,9 +586,20 @@ export default function VehicleFormScreen({ go, onBack }: VehicleFormScreenProps
         </div>
       </div>
 
-      {/* Tombol Simpan — terkunci sampai 4/4 mengikuti urutan Foto, No. Pol, Kategori, Jenis */}
+      {/* Tombol Simpan — mode edit langsung simpan ke Ringkasan tanpa popup,
+          mode tambah membuka popup konfirmasi. Terkunci sampai 4/4. */}
       <button
-        onClick={() => isFormComplete && setShowModal(true)}
+        onClick={() => {
+          if (!isFormComplete || draftLocked) return
+          // Ubah Kendaraan: simpan langsung, tanpa popup konfirmasi.
+          if (isEditing) {
+            if (!pushVehicle()) return
+            notifyToast('Perubahan kendaraan berhasil disimpan')
+            go('trip-summary')
+            return
+          }
+          setShowModal(true)
+        }}
         disabled={!isFormComplete || draftLocked}
         className={`w-full py-3.5 mt-4 rounded-xl font-semibold text-sm transition-colors disabled:cursor-not-allowed ${
           isFormComplete && !draftLocked
@@ -788,6 +802,7 @@ export default function VehicleFormScreen({ go, onBack }: VehicleFormScreenProps
                 onClick={() => {
                   if (!pushVehicle()) return
                   setShowModal(false)
+                  notifyToast('Kendaraan berhasil ditambahkan')
                   if (isEditing) go('trip-summary')
                   else go('trip-summary')
                 }}
@@ -799,6 +814,7 @@ export default function VehicleFormScreen({ go, onBack }: VehicleFormScreenProps
                 onClick={() => {
                   if (!pushVehicle()) return
                   setShowModal(false)
+                  notifyToast('Kendaraan berhasil ditambahkan')
                   if (isEditing) go('trip-summary')
                 }}
                 className="flex-1 py-3 rounded-xl bg-blue-500 text-white font-medium text-sm"

@@ -396,3 +396,26 @@ export function reportRentang(f: ReportFilters): string {
     ? `${f.startDate || 'Awal'} s/d ${f.endDate || 'Akhir'}`
     : 'Semua tanggal'
 }
+
+/** Format tanggal ISO (YYYY-MM-DD) ke gaya Indonesia: "5 Januari 2026". */
+export function formatTanggalId(iso?: string): string {
+  if (!iso) return ''
+  const d = new Date(`${iso}T00:00:00`)
+  if (Number.isNaN(d.getTime())) return iso
+  return d.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })
+}
+
+/** Label rentang tanggal untuk judul export: "1 Januari 2026 s/d 5 Januari 2026". */
+export function reportRentangLabel(f: ReportFilters): string {
+  if (f.startDate || f.endDate) {
+    const a = formatTanggalId(f.startDate) || 'Awal'
+    const b = formatTanggalId(f.endDate) || 'Akhir'
+    return a === b ? a : `${a} s/d ${b}`
+  }
+  return 'Semua tanggal'
+}
+
+/** Label tanggal export hari ini: "7 Januari 2026". */
+export function exportTanggalLabel(now: Date = new Date()): string {
+  return now.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })
+}

@@ -137,7 +137,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .scr-anim-push, .scr-anim-pop, .scr-anim-zoom, .scr-anim-sheet, .scr-anim-tab,
-  .step-pop, .step-halo {
+  .step-pop, .step-halo, .toast-in {
     animation: none !important;
   }
   :where(button:not(:disabled):active) { transform: none; }
@@ -163,6 +163,15 @@
 }
 .step-halo {
   animation: step-halo 2s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+/* Toast sukses global — slide-up + fade-in yang halus. */
+@keyframes toast-in {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.toast-in {
+  animation: toast-in 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
