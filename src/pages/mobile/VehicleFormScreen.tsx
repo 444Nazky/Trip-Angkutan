@@ -399,7 +399,7 @@ export default function VehicleFormScreen({ go, onBack }: VehicleFormScreenProps
   }
 
   return (
-    <div className="flex flex-col justify-start px-4 pb-6" style={{ paddingTop: 'calc(env(safe-area-inset-top, 0px) + 12px)' }}>
+    <div className="flex flex-col justify-start px-4 pt-3 pb-6">
       <button
         onClick={() => {
           // Keluar dari form tanpa 1 pun kendaraan lengkap = belum dihitung

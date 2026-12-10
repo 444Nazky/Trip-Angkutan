@@ -513,7 +513,7 @@ export default function RouteSelectScreen({ go, onBack, selectedDockId }: RouteS
   }
 
   return (
-    <div className="flex flex-col justify-start px-4 pb-4" style={{ paddingTop: 'calc(env(safe-area-inset-top, 0px) + 12px)' }}>
+    <div className="flex flex-col justify-start px-4 pt-3 pb-4">
       <button
         onClick={() => (onBack ? onBack() : go(draft.condition ? 'trip-condition' : 'home'))}
         className="inline-flex items-center gap-1 self-start text-slate-500 text-[14px] font-medium mb-4 active:opacity-65"

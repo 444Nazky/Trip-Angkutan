@@ -56,7 +56,7 @@ export default function TripConditionScreen({ go, onBack }: TripConditionScreenP
   // knob toggle ProfileScreen).
 
   return (
-    <div className="flex flex-col justify-start px-4 pb-4" style={{ paddingTop: 'calc(env(safe-area-inset-top, 0px) + 12px)' }}>
+    <div className="flex flex-col justify-start px-4 pt-3 pb-4">
       <button onClick={() => (onBack ? onBack() : go('home'))} className="inline-flex items-center gap-1 self-start text-slate-500 text-[14px] font-medium mb-4 active:opacity-65">
         <ChevronLeft size={16} /> Kembali
       </button>
