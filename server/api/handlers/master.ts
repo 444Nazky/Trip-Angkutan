@@ -1,5 +1,5 @@
 // Master data handlers: regions, dermagas, tariffs.
-import { db, json, auth, requireAdmin, dbDetail } from "../_shared.ts";
+import { db, json, auth, requireAdmin, dbDetail, getOfficerDermagas } from "../_shared.ts";
 import { invalidateTariffCache, getMasterTariffs as getRegionMasterTariffs } from "./tariffRules.ts";
 
 /** Id region/dermaga bertipe uuid di database. */
@@ -376,7 +376,7 @@ export async function getOfflineMasterPack(req: Request): Promise<Response> {
 
     const [regionsRes, platesRes, tariffsRes, typesRes] = await Promise.all([
       db.from("regions").select("id, name, code"),
-      db.from("vehicle_plates").select("plate, status, origin_region_id").eq("is_active", 1),
+      db.from("vehicle_plates").select("plate, status, origin_region_id, unit").eq("is_active", 1),
       db.from("region_tariffs").select("region_id, tariff_type, nominal_tariff, is_active"),
       // Master jenis kendaraan: satu-satunya daftar yang sah. HP memakainya
       // untuk dropdown jenis kendaraan supaya sama persis dengan dashboard
@@ -392,6 +392,26 @@ export async function getOfflineMasterPack(req: Request): Promise<Response> {
     const codeById = new Map<string, string>();
     for (const r of regions) codeById.set(String(r.id), String(r.code ?? ""));
 
+    // Batasi plat ke unit yang diset admin untuk dermaga-dermaga officer.
+    // Tanpa mapping: semua plat ikut (kompatibel mundur). Plat tanpa unit
+    // (termasuk plat default) selalu ikut supaya form tidak kehilangan opsi.
+    let allowedUnits: Set<string> | null = null;
+    if (ctx.role === "officer" && ctx.officerId) {
+      try {
+        const dermagas = await getOfficerDermagas(String(ctx.officerId));
+        const ids = (dermagas ?? []).map((d: any) => String(d.id ?? "")).filter(Boolean);
+        if (ids.length > 0) {
+          const { data: unitRows } = await db.from("dermaga_plate_units").select("unit").in("dermaga_id", ids);
+          const units = [...new Set(((unitRows ?? []) as any[])
+            .map((r: any) => String(r.unit ?? "").trim().toUpperCase())
+            .filter(Boolean))];
+          if (units.length > 0) allowedUnits = new Set(units);
+        }
+      } catch {
+        allowedUnits = null; // gagal baca mapping = jangan filter (fail-open)
+      }
+    }
+
     const plates = ((platesRes.data ?? []) as any[])
       .map((p) => ({
         plate: String(p.plate ?? "").trim().toUpperCase(),
@@ -400,8 +420,10 @@ export async function getOfflineMasterPack(req: Request): Promise<Response> {
         originRegionCode: p.origin_region_id
           ? codeById.get(String(p.origin_region_id)) ?? null
           : null,
+        unit: String(p.unit ?? "").trim().toUpperCase(),
       }))
-      .filter((p) => p.plate && p.status);
+      .filter((p) => p.plate && p.status && (!allowedUnits || !p.unit || allowedUnits.has(p.unit)))
+      .map(({ unit: _unit, ...p }) => p);
 
     const regionTariffs = ((tariffsRes.data ?? []) as any[])
       .map((t) => ({

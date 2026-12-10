@@ -13,7 +13,8 @@ import { getStoredGeofencePoints } from '../../services/geofence'
 import { getStoredOfficers } from '../../services/officers'
 import { getStoredVehicleTypes } from '../../services/vehicleTypes'
 import { getOfflineMaster } from '../../services/offlineMaster'
-import { syncNow, syncOfficerCredentials } from '../../services/sync'
+import { syncNow, syncOfficerCredentials, getSyncQueue, refreshSyncQueue, onTripSynced, onSyncQueueChange } from '../../services/sync'
+import type { SyncItem as QueuedTrip } from '../../services/sync'
 import { useApp } from '../store'
 import type { MobileScreen } from '../types'
 
@@ -123,7 +124,7 @@ function Fraction({ loaded, total }: { loaded: number; total: number }) {
   )
 }
 
-function SyncResultCard({ state }: { state: SyncState }) {
+function SyncResultCard({ state, label, checkLabel = 'cek server...' }: { state: SyncState; label: string; checkLabel?: string }) {
   const isDone = state.phase === 'done'
   const acc = accumulate(state.items)
   // Ringkasan "gagal ..." selalu tampil merah; "sukses ..." tetap hijau.
@@ -153,12 +154,13 @@ function SyncResultCard({ state }: { state: SyncState }) {
   return (
     <div
       data-testid="sync-result-card"
+      data-card={label}
       aria-live="polite"
       className="tcard"
       style={{ padding: 16 }}
     >
       <div className="flex items-center justify-between gap-3">
-        <p className="text-sm font-bold text-slate-900">{title}</p>
+        <p className="text-sm font-bold text-slate-900">{label}: {title}</p>
         <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${badgeClass}`}>
           {badge}
         </span>
@@ -184,7 +186,7 @@ function SyncResultCard({ state }: { state: SyncState }) {
             <div className="min-w-0 flex-1">
               <div className="flex items-start justify-between gap-2">
                 <p className="text-[12px] leading-snug text-slate-700">
-                  cek server...
+                  {checkLabel}
                 </p>
                 <Fraction loaded={progressToLoaded(state.checkProgress, 1)} total={1} />
               </div>
@@ -245,12 +247,21 @@ export default function EndpointScreen({ go }: EndpointScreenProps = {}) {
   }
 
   const [busy, setBusy] = useState(false)
-  const [syncing, setSyncing] = useState(false)
-  const [status, setStatus] = useState<string | null>(null)
-  const [failed, setFailed] = useState(false)
-  const [syncState, setSyncState] = useState<SyncState>(IDLE_SYNC)
+  // Kartu Unduh (admin → HP) dan kartu Upload (HP → admin) punya state sendiri.
+  const [downloading, setDownloading] = useState(false)
+  const [uploading, setUploading] = useState(false)
+  const [downloadStatus, setDownloadStatus] = useState<string | null>(null)
+  const [uploadStatus, setUploadStatus] = useState<string | null>(null)
+  const [downloadFailed, setDownloadFailed] = useState(false)
+  const [uploadFailed, setUploadFailed] = useState(false)
+  const [downloadState, setDownloadState] = useState<SyncState>(IDLE_SYNC)
+  const [uploadState, setUploadState] = useState<SyncState>(IDLE_SYNC)
+  const [pendingCount, setPendingCount] = useState(0)
+  const [sessionStatus, setSessionStatus] = useState<string | null>(null)
+  const [sessionFailed, setSessionFailed] = useState(false)
 
-  const syncingRef = useRef(false)
+  const downloadingRef = useRef(false)
+  const uploadingRef = useRef(false)
   const busyRef = useRef(false)
   const timersRef = useRef<Array<ReturnType<typeof setTimeout>>>([])
   const intervalsRef = useRef<Array<ReturnType<typeof setInterval>>>([])
@@ -303,16 +314,23 @@ export default function EndpointScreen({ go }: EndpointScreenProps = {}) {
   }
 
   function setCheckProgress(value: number) {
-    setSyncState(prev => (prev.phase === 'running' ? { ...prev, checkProgress: value } : prev))
+    setDownloadState(prev => (prev.phase === 'running' ? { ...prev, checkProgress: value } : prev))
   }
 
+  // Jumlah antrean upload live untuk badge kartu Upload.
+  useEffect(() => {
+    const off = onSyncQueueChange(count => setPendingCount(count))
+    return off
+  }, [])
+
   async function handleReloadSession() {
-    if (busyRef.current || syncingRef.current) return
+    if (busyRef.current || downloadingRef.current || uploadingRef.current) return
     busyRef.current = true
-    setSyncState(IDLE_SYNC)
+    setDownloadState(IDLE_SYNC)
+    setUploadState(IDLE_SYNC)
     setBusy(true)
-    setStatus(null)
-    setFailed(false)
+    setSessionStatus(null)
+    setSessionFailed(false)
     try {
       // Refresh = paksa login ulang nyata dari kredensial/PIN tersimpan supaya
       // token basi (401/403) benar-benar ditukar dengan token baru. Dulu hanya
@@ -325,37 +343,38 @@ export default function EndpointScreen({ go }: EndpointScreenProps = {}) {
         ok = await renewSessionIfNeeded().catch(() => false)
       }
       if (!ok) {
-        setFailed(true)
-        setStatus('sesi habis, login PIN lagi')
+        setSessionFailed(true)
+        setSessionStatus('sesi habis, login PIN lagi')
         return
       }
       const res = await prefetchAllCriticalData({ force: true })
       const routeCount = res.routes?.length ?? 0
       const pointCount = res.geofencePoints?.length ?? 0
       if (res.success) {
-        setFailed(false)
-        setStatus(`sesi ok: ${routeCount} rute, ${pointCount} titik`)
+        setSessionFailed(false)
+        setSessionStatus(`sesi ok: ${routeCount} rute, ${pointCount} titik`)
       } else {
-        setFailed(true)
+        setSessionFailed(true)
         const detail = res.errors.length > 0 ? res.errors[0] : 'coba lagi atau login ulang.'
-        setStatus(`sesi ok, sinkron gagal: ${detail}`)
+        setSessionStatus(`sesi ok, sinkron gagal: ${detail}`)
       }
     } catch {
-      setFailed(true)
-      setStatus('gagal muat sesi, login lagi')
+      setSessionFailed(true)
+      setSessionStatus('gagal muat sesi, login lagi')
     } finally {
       busyRef.current = false
       setBusy(false)
     }
   }
 
-  async function handleSyncFromAdmin() {
-    if (syncingRef.current || busyRef.current) return
-    syncingRef.current = true
-    setSyncing(true)
-    setStatus(null)
-    setFailed(false)
-    setSyncState({
+  /** Kartu UNDUH: tarik data master admin → HP (prefetch force + animasi). */
+  async function handleDownload() {
+    if (downloadingRef.current || uploadingRef.current || busyRef.current) return
+    downloadingRef.current = true
+    setDownloading(true)
+    setDownloadStatus(null)
+    setDownloadFailed(false)
+    setDownloadState({
       phase: 'running',
       checkProgress: 0,
       items: [],
@@ -375,13 +394,13 @@ export default function EndpointScreen({ go }: EndpointScreenProps = {}) {
 
         if (!res.ok) {
           const reason = res.error ?? 'sambungan terputus, coba lagi'
-          setSyncState(prev => ({
+          setDownloadState(prev => ({
             ...prev,
             phase: 'error',
             error: reason,
           }))
-          setFailed(true)
-          setStatus(`gagal, ${reason}`)
+          setDownloadFailed(true)
+          setDownloadStatus(`gagal, ${reason}`)
           return
         }
 
@@ -394,38 +413,36 @@ export default function EndpointScreen({ go }: EndpointScreenProps = {}) {
         }]
         const guestAcc = accumulate(officerItems)
         const guestLine = resultLine(guestAcc.done, guestAcc.total, true)
-        setSyncState(prev => ({
+        setDownloadState(prev => ({
           ...prev,
           phase: 'done',
           finishedAt: formatClock(new Date()),
           items: officerItems,
           summary: guestLine,
         }))
-        setFailed(false)
-        setStatus(guestLine)
+        setDownloadFailed(false)
+        setDownloadStatus(guestLine)
         await delay(400)
         go?.('profile')
       } catch {
-        setSyncState(prev => ({
+        setDownloadState(prev => ({
           ...prev,
           phase: 'error',
           error: 'gagal, sambungan terputus, coba lagi',
         }))
-        setFailed(true)
-        setStatus('gagal, sambungan terputus, coba lagi')
+        setDownloadFailed(true)
+        setDownloadStatus('gagal, sambungan terputus, coba lagi')
       } finally {
-        syncingRef.current = false
-        setSyncing(false)
+        downloadingRef.current = false
+        setDownloading(false)
       }
       return
     }
 
     try {
       // Selalu tarik data terbaru dari server (force) — tidak ada lagi
-      // jalur "tidak ada perubahan": setiap sinkron menampilkan loading
-      // dan daftar item seperti di atas.
-      // Jalankan prefetch sambil progress berjalan — hasil tetap ditunggu
-      // sebelum item rute/dermaga/geofence ditampilkan.
+      // jalur "tidak ada perubahan": setiap unduhan menampilkan loading
+      // dan daftar item satu per satu.
       const prefetch = prefetchAllCriticalData({ force: true })
       const checkAnimation = animateProgress(0, 88, 1100, setCheckProgress)
       const minimumVisible = delay(900)
@@ -433,22 +450,17 @@ export default function EndpointScreen({ go }: EndpointScreenProps = {}) {
 
       if (!res.success) {
         const reason = res.errors[0] ?? 'sambungan terputus, coba lagi'
-        setSyncState(prev => ({
+        setDownloadState(prev => ({
           ...prev,
           phase: 'error',
           error: reason,
         }))
-        setFailed(true)
-        setStatus(`gagal, ${reason}`)
+        setDownloadFailed(true)
+        setDownloadStatus(`gagal, ${reason}`)
         return
       }
 
       await animateProgress(88, 100, 420, setCheckProgress)
-
-      // Sudah login: unduh data operasional + upload trip pending.
-      const upload = await syncNow().catch(() => ({ synced: 0, failed: 0, reachable: false }))
-      const tripTotal = upload.synced + upload.failed
-      const tripText = resultLine(upload.synced, tripTotal, upload.failed === 0, upload.reachable === false)
 
       const routes = res.routes ?? getStoredRoutes()
       const geofences = res.geofencePoints ?? getStoredGeofencePoints()
@@ -515,25 +527,14 @@ export default function EndpointScreen({ go }: EndpointScreenProps = {}) {
           progress: 0,
           total: tariffCount,
         },
-        {
-          key: 'trips',
-          text: tripText,
-          progress: 100,
-          total: tripTotal,
-        },
       ]
 
       // Tampilkan satu per satu supaya terlihat bertahap, bukan sekaligus.
-      // Item trip sudah final (progress 100), sisanya dianimasikan.
       for (let i = 0; i < items.length; i++) {
         const item = items[i]
-        setSyncState(prev => ({ ...prev, items: [...prev.items, item] }))
-        if (item.progress >= 100) {
-          await delay(100)
-          continue
-        }
+        setDownloadState(prev => ({ ...prev, items: [...prev.items, item] }))
         await animateProgress(0, 100, 520, value => {
-          setSyncState(prev => ({
+          setDownloadState(prev => ({
             ...prev,
             items: prev.items.map((row, index) =>
               index === i ? { ...row, progress: value } : row,
@@ -547,25 +548,129 @@ export default function EndpointScreen({ go }: EndpointScreenProps = {}) {
         row.progress >= 100 ? row : { ...row, progress: 100 },
       )
       const finalAcc = accumulate(finalItems)
-      const uploadFailed = upload.failed > 0
-      const finalLine = resultLine(finalAcc.done, finalAcc.total, !uploadFailed, upload.reachable === false)
-      setSyncState(prev => ({
+      const finalLine = resultLine(finalAcc.done, finalAcc.total, true)
+      setDownloadState(prev => ({
         ...prev,
         phase: 'done',
         finishedAt: formatClock(new Date()),
         summary: finalLine,
       }))
-      setFailed(uploadFailed)
-      setStatus(finalLine)
+      setDownloadFailed(false)
+      setDownloadStatus(finalLine)
     } catch {
-      setSyncState(prev => ({
+      setDownloadState(prev => ({
         ...prev,
         phase: 'error',
         error: 'gagal, sambungan terputus, coba lagi',
       }))
     } finally {
-      syncingRef.current = false
-      setSyncing(false)
+      downloadingRef.current = false
+      setDownloading(false)
+    }
+  }
+
+  /** Label baris antrean upload: rute + tanggal, mundur ke Trip N. */
+  function uploadRowLabel(trip: QueuedTrip['trip'], index: number): string {
+    const route = trip.routeCode || trip.route || [trip.routeFrom, trip.routeTo].filter(Boolean).join(' → ')
+    const when = trip.date || trip.time || ''
+    const head = route || `Trip ${index + 1}`
+    return when ? `${head} · ${when}` : head
+  }
+
+  /** Kartu UPLOAD: kirim trip yang belum sinkron ke admin, terpantau per baris. */
+  async function handleUpload() {
+    if (uploadingRef.current || downloadingRef.current || busyRef.current) return
+    uploadingRef.current = true
+    setUploading(true)
+    setUploadStatus(null)
+    setUploadFailed(false)
+    setUploadState({
+      phase: 'running',
+      checkProgress: 100,
+      items: [],
+      finishedAt: null,
+      error: null,
+      summary: null,
+    })
+
+    const finish = (summary: string, failed: boolean, items: SyncItem[]) => {
+      setUploadState(prev => ({
+        ...prev,
+        phase: 'done',
+        finishedAt: formatClock(new Date()),
+        items,
+        summary,
+      }))
+      setUploadFailed(failed)
+      setUploadStatus(summary)
+    }
+
+    try {
+      // Muat ulang antrean supaya daftar baris sesuai isi IndexedDB terbaru.
+      refreshSyncQueue()
+      await delay(300)
+      const queue = getSyncQueue()
+      const total = queue.length
+      const failOf = (failed: number, reachable: boolean) =>
+        resultLine(Math.max(0, total - failed), total, failed === 0 && reachable !== false, reachable === false)
+
+      const idByMap = new Map(queue.map(q => [q.syncId, q.trip.id]))
+      setUploadState(prev => ({
+        ...prev,
+        items: queue.map((q, i) => ({ key: q.syncId, text: uploadRowLabel(q.trip, i), progress: 0, total: 1 })),
+      }))
+      // Antrean kosong: tetap lanjut ke syncNow supaya antre pembatalan
+      // ikut terproses dan konektivitas terverifikasi.
+
+      // Tandai baris selesai begitu server mengonfirmasi trip-nya.
+      const offSynced = onTripSynced(tripId => {
+        const key = [...idByMap.entries()].find(([, tid]) => tid === tripId)?.[0]
+        setUploadState(prev => {
+          if (prev.phase !== 'running') return prev
+          let marked = false
+          const items = prev.items.map(row => {
+            if (!marked && (row.key === key || (!key && row.progress < 100))) {
+              marked = true
+              return { ...row, progress: 100 }
+            }
+            return row
+          })
+          return { ...prev, items }
+        })
+      })
+
+      let res: { synced: number; failed: number; reachable?: boolean }
+      try {
+        res = await syncNow()
+      } catch {
+        res = { synced: 0, failed: total, reachable: false }
+      } finally {
+        offSynced()
+      }
+
+      if (res.reachable === false && res.synced === 0 && res.failed === 0) {
+        finish(resultLine(0, total, false, true), true, queue.map((q, i) => ({
+          key: q.syncId, text: uploadRowLabel(q.trip, i), progress: 0, total: 1,
+        })))
+        return
+      }
+
+      finish(
+        failOf(res.failed, res.reachable !== false),
+        res.failed > 0 || res.reachable === false,
+        queue.map((q, i) => ({ key: q.syncId, text: uploadRowLabel(q.trip, i), progress: 100, total: 1 })),
+      )
+    } catch {
+      setUploadState(prev => ({
+        ...prev,
+        phase: 'error',
+        error: 'gagal, sambungan terputus, coba lagi',
+      }))
+      setUploadFailed(true)
+      setUploadStatus('gagal, sambungan terputus, coba lagi')
+    } finally {
+      uploadingRef.current = false
+      setUploading(false)
     }
   }
 
@@ -579,32 +684,83 @@ export default function EndpointScreen({ go }: EndpointScreenProps = {}) {
           type="button"
           data-testid="refresh-button"
           onClick={() => void handleReloadSession()}
-          disabled={busy || syncing}
-          className={`tbtn-primary flex w-full items-center justify-center gap-2 rounded-2xl px-4 py-3 text-sm font-bold transition-colors disabled:cursor-not-allowed${busy || syncing ? ' tbtn-disabled' : ''}`}
+          disabled={busy || downloading || uploading}
+          className={`tbtn-primary flex w-full items-center justify-center gap-2 rounded-2xl px-4 py-3 text-sm font-bold transition-colors disabled:cursor-not-allowed${busy || downloading || uploading ? ' tbtn-disabled' : ''}`}
         >
           <RefreshCw size={16} className={busy ? 'animate-spin' : ''} />
           {busy ? 'Memproses…' : 'Refresh'}
         </button>
-        <button
-          type="button"
-          data-testid="sync-button"
-          onClick={() => void handleSyncFromAdmin()}
-          disabled={busy || syncing}
-          className={`tbtn-secondary flex w-full items-center justify-center gap-2 rounded-2xl px-4 py-3 text-sm font-bold transition-colors disabled:cursor-not-allowed${busy || syncing ? ' tbtn-disabled' : ''}`}
-        >
-          {syncing ? (
-            <Loader2 size={16} className="animate-spin" />
-          ) : (
-            <CloudDownload size={16} />
-          )}
-          {syncing ? 'sinkron...' : 'Sinkronisasi'}
-        </button>
-        {status && (
-          <p className={`mt-2 text-[12px] ${failed ? 'text-red-600' : 'text-emerald-700'}`}>
-            {status}
+        {sessionStatus && (
+          <p className={`mt-2 text-[12px] ${sessionFailed ? 'text-red-600' : 'text-emerald-700'}`}>
+            {sessionStatus}
           </p>
         )}
-        {syncState.phase !== 'idle' && <SyncResultCard state={syncState} />}
+
+        {/* Kartu UNDUH: data admin → HP */}
+        <section aria-label="Unduh data" className="tcard space-y-3 p-4">
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <h3 className="text-sm font-bold text-slate-900">Unduh</h3>
+              <p className="text-[11px] text-slate-500">Sinkronisasi data admin dashboard ke HP.</p>
+            </div>
+            <CloudDownload size={18} className="shrink-0 text-blue-600" />
+          </div>
+          <button
+            type="button"
+            data-testid="download-button"
+            onClick={() => void handleDownload()}
+            disabled={busy || downloading || uploading}
+            className="flex w-full items-center justify-center gap-2 rounded-2xl bg-blue-600 px-4 py-3 text-sm font-bold text-white transition-colors hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {downloading ? (
+              <Loader2 size={16} className="animate-spin" />
+            ) : (
+              <CloudDownload size={16} />
+            )}
+            {downloading ? 'Mengunduh...' : 'Unduh Data'}
+          </button>
+          {downloadStatus && (
+            <p data-testid="download-status" className={`text-[12px] ${downloadFailed ? 'text-red-600' : 'text-emerald-700'}`}>
+              {downloadStatus}
+            </p>
+          )}
+          {downloadState.phase !== 'idle' && <SyncResultCard label="Unduh" state={downloadState} />}
+        </section>
+
+        {/* Kartu UPLOAD: trip belum sinkron → admin */}
+        <section aria-label="Upload trip" className="tcard space-y-3 p-4">
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <h3 className="text-sm font-bold text-slate-900">Upload</h3>
+              <p className="text-[11px] text-slate-500">Kirim trip yang belum sinkron ke admin dashboard.</p>
+            </div>
+            <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${pendingCount > 0 ? 'bg-amber-50 text-amber-700' : 'bg-emerald-50 text-emerald-700'}`}>
+              {pendingCount > 0 ? `${pendingCount} menunggu` : 'Bersih'}
+            </span>
+          </div>
+          <button
+            type="button"
+            data-testid="upload-button"
+            onClick={() => void handleUpload()}
+            disabled={busy || downloading || uploading}
+            className="tbtn-secondary flex w-full items-center justify-center gap-2 rounded-2xl px-4 py-3 text-sm font-bold transition-colors disabled:cursor-not-allowed"
+          >
+            {uploading ? (
+              <Loader2 size={16} className="animate-spin" />
+            ) : (
+              <CloudDownload size={16} className="rotate-180" />
+            )}
+            {uploading ? 'Mengupload...' : 'Upload Trip'}
+          </button>
+          {uploadStatus && (
+            <p data-testid="upload-status" className={`text-[12px] ${uploadFailed ? 'text-red-600' : 'text-emerald-700'}`}>
+              {uploadStatus}
+            </p>
+          )}
+          {uploadState.phase !== 'idle' && (
+            <SyncResultCard label="Upload" state={uploadState} checkLabel="menyiapkan antrean..." />
+          )}
+        </section>
       </div>
     </div>
   )

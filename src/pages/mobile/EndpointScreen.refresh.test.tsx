@@ -44,6 +44,13 @@ vi.mock('../store', () => ({
 vi.mock('../../services/sync', () => ({
   syncNow: async () => ({ synced: 0, failed: 0, reachable: true }),
   syncOfficerCredentials: async () => ({ ok: true, count: 0 }),
+  getSyncQueue: () => [],
+  refreshSyncQueue: () => {},
+  onTripSynced: () => () => {},
+  onSyncQueueChange: (cb: (count: number, queue: unknown[]) => void) => {
+    cb(0, [])
+    return () => {}
+  },
 }))
 
 let container: HTMLDivElement
@@ -137,7 +144,7 @@ describe('Refresh sesi di halaman server (mobile)', () => {
     expect(container.textContent).not.toContain('sesi ok:')
   })
 
-  it('menonaktifkan Refresh dan Sinkronisasi selama refresh berjalan', async () => {
+  it('menonaktifkan Refresh, Unduh, dan Upload selama refresh berjalan', async () => {
     let resolveRefresh: (value: boolean) => void = () => {}
     refreshMock.mockImplementation(() => new Promise<boolean>(resolve => {
       resolveRefresh = resolve
@@ -147,7 +154,8 @@ describe('Refresh sesi di halaman server (mobile)', () => {
     await clickRefresh()
 
     expect(button('refresh-button').disabled).toBe(true)
-    expect(button('sync-button').disabled).toBe(true)
+    expect(button('download-button').disabled).toBe(true)
+    expect(button('upload-button').disabled).toBe(true)
     expect(button('refresh-button').textContent).toContain('Memproses…')
 
     await act(async () => {
@@ -156,7 +164,8 @@ describe('Refresh sesi di halaman server (mobile)', () => {
     })
 
     expect(button('refresh-button').disabled).toBe(false)
-    expect(button('sync-button').disabled).toBe(false)
+    expect(button('download-button').disabled).toBe(false)
+    expect(button('upload-button').disabled).toBe(false)
   })
 
   it('refresh sukses tidak memunculkan kartu progres fraksi/%', async () => {

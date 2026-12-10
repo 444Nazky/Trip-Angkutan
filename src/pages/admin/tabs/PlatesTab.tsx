@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
-import { Download, Pencil, Search } from 'lucide-react'
+import { createPortal } from 'react-dom'
+import { Download, Pencil, Search, X } from 'lucide-react'
 import { fetchPlates, createPlate, updatePlate, deletePlate, movePlateStatus, type PlateRecord, type PlateStatus } from '../../../services/plates'
 import { fetchRegions, type Region } from '../../../services/regions'
 import { downloadXlsx, metaRows, tanggalLabel } from '../../../services/xlsx'
@@ -20,10 +21,18 @@ const GROUP_LABEL: Record<PlateStatus, string> = {
   tambahan: 'Tambahan',
 }
 
+/** Plat default untuk kendaraan tanpa no. polisi — jangan dihapus, selalu di paling atas. */
+const DEFAULT_PLATE_KEYS = new Set(['KB9997INT', 'KB9998LKL'])
+export function isDefaultPlate(p: { plate: string }): boolean {
+  return DEFAULT_PLATE_KEYS.has(String(p.plate || '').toUpperCase().replace(/[^A-Z0-9]/g, ''))
+}
+
 export function PlatesTab({ plates, onPlatesChange, showToast }: PlatesTabProps) {
   const [regions, setRegions] = useState<Region[]>([])
   const [plateForm, setPlateForm] = useState({ plate: '', sid: '', unit: '', application: '', objectType: '', originRegionId: '', status: 'internal' as PlateStatus })
   const [editPlateId, setEditPlateId] = useState<string | null>(null)
+  /** Popup edit di tempat — supaya tidak perlu scroll ke form atas. */
+  const [editOpen, setEditOpen] = useState(false)
   const [plateState, setPlateState] = useState<'idle' | 'loading' | 'ready' | 'offline'>('idle')
   const [search, setSearch] = useState('')
   /** Filter golongan memakai kolom `status` (internal/lokal/eksternal/tambahan). */
@@ -50,6 +59,7 @@ export function PlatesTab({ plates, onPlatesChange, showToast }: PlatesTabProps)
   const resetForm = () => {
     setPlateForm({ plate: '', sid: '', unit: '', application: '', objectType: '', originRegionId: '', status: 'internal' })
     setEditPlateId(null)
+    setEditOpen(false)
   }
 
   const handleSave = async () => {
@@ -79,6 +89,9 @@ export function PlatesTab({ plates, onPlatesChange, showToast }: PlatesTabProps)
   }
 
   const handleDel = async (id: string) => {
+    if (plates.find(p => p.id === id && isDefaultPlate(p))) {
+      return showToast('Plat default tidak boleh dihapus', 'error')
+    }
     if (!confirm('Hapus no. polisi ini?')) return
     const res = await deletePlate(id)
     if (!res.ok) return showToast(res.reason ?? 'No. polisi gagal dihapus karena server menolak permintaan', 'error')
@@ -167,6 +180,8 @@ export function PlatesTab({ plates, onPlatesChange, showToast }: PlatesTabProps)
 
   const renderRows = (group: PlateStatus) => {
     const rows = basePlates.filter(p => p.status === group)
+    // Plat default selalu di paling atas dengan deskripsi Default.
+    rows.sort((a, b) => Number(isDefaultPlate(b)) - Number(isDefaultPlate(a)))
     if (rows.length === 0) {
       return (
         <tr>
@@ -186,6 +201,9 @@ export function PlatesTab({ plates, onPlatesChange, showToast }: PlatesTabProps)
         <td className="p-4 border-2 border-slate-200">{p.origin_region_name || <span className="text-slate-400">Semua Region</span>}</td>
         <td className="p-4 border-2 border-slate-200">
           <span className={`px-2 py-1 rounded-full text-[10px] font-bold ${statusColor(p.status)}`}>{p.status}</span>
+          {isDefaultPlate(p) && (
+            <span className="ml-1 px-2 py-1 rounded-full text-[10px] font-bold bg-slate-800 text-white" title="Plat default untuk kendaraan tanpa no. polisi">Default</span>
+          )}
         </td>
         <td className="p-4 border-2 border-slate-200 text-right">
           {group === 'tambahan' ? (
@@ -208,7 +226,7 @@ export function PlatesTab({ plates, onPlatesChange, showToast }: PlatesTabProps)
               >
                 {movingId === p.id ? 'Menyimpan…' : 'Simpan'}
               </button>
-              <button onClick={() => { setEditPlateId(p.id); setPlateForm({ plate: formatPlateNumber(p.plate), sid: p.sid || '', unit: p.unit || '', application: p.application || '', objectType: p.object_type || '', originRegionId: p.origin_region_id || '', status: p.status }) }}
+              <button onClick={() => { setEditPlateId(p.id); setPlateForm({ plate: formatPlateNumber(p.plate), sid: p.sid || '', unit: p.unit || '', application: p.application || '', objectType: p.object_type || '', originRegionId: p.origin_region_id || '', status: p.status }); setEditOpen(true) }}
                 title={`Edit ${p.plate}`}
                 aria-label={`Edit ${p.plate}`}
                 className="text-blue-600 inline-flex items-center"><Pencil size={14} /></button>
@@ -216,7 +234,7 @@ export function PlatesTab({ plates, onPlatesChange, showToast }: PlatesTabProps)
             </span>
           ) : (
             <>
-              <button onClick={() => { setEditPlateId(p.id); setPlateForm({ plate: formatPlateNumber(p.plate), sid: p.sid || '', unit: p.unit || '', application: p.application || '', objectType: p.object_type || '', originRegionId: p.origin_region_id || '', status: p.status }) }}
+              <button onClick={() => { setEditPlateId(p.id); setPlateForm({ plate: formatPlateNumber(p.plate), sid: p.sid || '', unit: p.unit || '', application: p.application || '', objectType: p.object_type || '', originRegionId: p.origin_region_id || '', status: p.status }); setEditOpen(true) }}
                 title={`Edit ${p.plate}`}
                 aria-label={`Edit ${p.plate}`}
                 className="text-blue-600 mr-4 inline-flex items-center"><Pencil size={14} /></button>
@@ -227,6 +245,43 @@ export function PlatesTab({ plates, onPlatesChange, showToast }: PlatesTabProps)
       </tr>
     ))
   }
+
+  /** Field form plat — dipakai ulang di form tambah (atas) dan popup edit. */
+  const renderPlateFields = () => (
+    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-4">
+      <div><label className="text-[11px] text-slate-500 block mb-1">No. Polisi *</label>
+        <input value={plateForm.plate}
+          onChange={e => setPlateForm({ ...plateForm, plate: formatPlateNumber(sanitizePlateInput(e.target.value)) })}
+          placeholder="B 1234 XY" inputMode="text" maxLength={11}
+          className="w-full border rounded-xl px-3 py-2 text-sm font-mono tracking-wide uppercase" /></div>
+      <div><label className="text-[11px] text-slate-500 block mb-1">SID</label>
+        <input value={plateForm.sid} onChange={e => setPlateForm({...plateForm, sid: e.target.value})}
+          placeholder="SID" className="w-full border rounded-xl px-3 py-2 text-sm font-mono tracking-wide" /></div>
+      <div><label className="text-[11px] text-slate-500 block mb-1">UNIT</label>
+        <input value={plateForm.unit} onChange={e => setPlateForm({...plateForm, unit: e.target.value})}
+          placeholder="Unit" className="w-full border rounded-xl px-3 py-2 text-sm" /></div>
+      <div><label className="text-[11px] text-slate-500 block mb-1">APPLICATION</label>
+        <input value={plateForm.application} onChange={e => setPlateForm({...plateForm, application: e.target.value})}
+          placeholder="Application" className="w-full border rounded-xl px-3 py-2 text-sm" /></div>
+      <div><label className="text-[11px] text-slate-500 block mb-1">OBJECT TYPE</label>
+        <input value={plateForm.objectType} onChange={e => setPlateForm({...plateForm, objectType: e.target.value})}
+          placeholder="Object type" className="w-full border rounded-xl px-3 py-2 text-sm" /></div>
+      <div><label className="text-[11px] text-slate-500 block mb-1">Region Asal</label>
+        <select value={plateForm.originRegionId} onChange={e => setPlateForm({...plateForm, originRegionId: e.target.value})}
+          className="w-full border rounded-xl px-3 py-2 text-sm">
+          <option value="">Semua Region</option>
+          {regions.map(r => <option key={r.id} value={r.id}>{r.name}</option>)}
+        </select></div>
+      <div><label className="text-[11px] text-slate-500 block mb-1">Status</label>
+        <select value={plateForm.status} onChange={e => setPlateForm({...plateForm, status: e.target.value as PlateStatus})}
+          className="w-full border rounded-xl px-3 py-2 text-sm">
+          <option value="internal">internal</option>
+          <option value="lokal">lokal</option>
+          <option value="eksternal">eksternal</option>
+          <option value="tambahan">tambahan</option>
+        </select></div>
+    </div>
+  )
 
   return (
     <div className="space-y-4">
@@ -245,45 +300,12 @@ export function PlatesTab({ plates, onPlatesChange, showToast }: PlatesTabProps)
       </div>
 
       <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm max-w-3xl">
-        <h3 className="font-bold mb-4">{editPlateId ? 'Edit Nomor Polisi' : 'Daftar Nomor Polisi Baru'}</h3>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-4">
-          <div><label className="text-[11px] text-slate-500 block mb-1">No. Polisi *</label>
-            <input value={plateForm.plate}
-              onChange={e => setPlateForm({ ...plateForm, plate: formatPlateNumber(sanitizePlateInput(e.target.value)) })}
-              placeholder="B 1234 XY" inputMode="text" maxLength={11}
-              className="w-full border rounded-xl px-3 py-2 text-sm font-mono tracking-wide uppercase" /></div>
-          <div><label className="text-[11px] text-slate-500 block mb-1">SID (opsional)</label>
-            <input value={plateForm.sid} onChange={e => setPlateForm({...plateForm, sid: e.target.value})}
-              placeholder="SID" className="w-full border rounded-xl px-3 py-2 text-sm font-mono tracking-wide" /></div>
-          <div><label className="text-[11px] text-slate-500 block mb-1">UNIT (opsional)</label>
-            <input value={plateForm.unit} onChange={e => setPlateForm({...plateForm, unit: e.target.value})}
-              placeholder="Unit" className="w-full border rounded-xl px-3 py-2 text-sm" /></div>
-          <div><label className="text-[11px] text-slate-500 block mb-1">APPLICATION (opsional)</label>
-            <input value={plateForm.application} onChange={e => setPlateForm({...plateForm, application: e.target.value})}
-              placeholder="Application" className="w-full border rounded-xl px-3 py-2 text-sm" /></div>
-          <div><label className="text-[11px] text-slate-500 block mb-1">OBJECT TYPE (opsional)</label>
-            <input value={plateForm.objectType} onChange={e => setPlateForm({...plateForm, objectType: e.target.value})}
-              placeholder="Object type" className="w-full border rounded-xl px-3 py-2 text-sm" /></div>
-          <div><label className="text-[11px] text-slate-500 block mb-1">Region Asal</label>
-            <select value={plateForm.originRegionId} onChange={e => setPlateForm({...plateForm, originRegionId: e.target.value})}
-              className="w-full border rounded-xl px-3 py-2 text-sm">
-              <option value="">Semua Region</option>
-              {regions.map(r => <option key={r.id} value={r.id}>{r.name}</option>)}
-            </select></div>
-          <div><label className="text-[11px] text-slate-500 block mb-1">Status</label>
-            <select value={plateForm.status} onChange={e => setPlateForm({...plateForm, status: e.target.value as PlateStatus})}
-              className="w-full border rounded-xl px-3 py-2 text-sm">
-              <option value="internal">internal</option>
-              <option value="lokal">lokal</option>
-              <option value="eksternal">eksternal</option>
-              <option value="tambahan">tambahan</option>
-            </select></div>
-        </div>
+        <h3 className="font-bold mb-4">Daftar Nomor Polisi Baru</h3>
+        {renderPlateFields()}
         <div className="flex gap-3">
-          {editPlateId && <button onClick={resetForm} className="flex-1 py-3 rounded-xl border text-slate-700 font-semibold">Batal</button>}
           <button onClick={() => void handleSave()}
-            className={`${editPlateId ? 'flex-1' : 'w-48'} py-3 bg-blue-600 text-white rounded-xl font-semibold hover:bg-blue-700`}>
-            {editPlateId ? 'Update' : 'Daftarkan'}
+            className="w-48 py-3 bg-blue-600 text-white rounded-xl font-semibold hover:bg-blue-700">
+            Daftarkan
           </button>
         </div>
       </div>
@@ -366,7 +388,7 @@ export function PlatesTab({ plates, onPlatesChange, showToast }: PlatesTabProps)
           >
             <header className="flex flex-wrap items-center justify-between gap-2 bg-slate-800 px-5 py-3">
               <h4 className="font-bold text-white">
-                {group === 'tambahan' ? 'Tambahan — plat baru dari mobile' : `Golongan ${GROUP_LABEL[group]}`}
+                {group === 'tambahan' ? 'Tambahan' : `Golongan ${GROUP_LABEL[group]}`}
               </h4>
               {group === 'tambahan' && (
                 <p className="text-[11px] text-purple-300">
@@ -386,6 +408,37 @@ export function PlatesTab({ plates, onPlatesChange, showToast }: PlatesTabProps)
             </div>
           </section>
         ))
+      )}
+
+      {/* Popup edit di tempat — edit tanpa scroll ke form atas. */}
+      {editOpen && createPortal(
+        <div className="fixed inset-0 z-[100] bg-black/50 flex items-center justify-center p-4" onClick={() => resetForm()}>
+          <div className="w-full max-w-3xl max-h-[90vh] overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl" onClick={e => e.stopPropagation()}>
+            <div className="mb-4 flex items-start justify-between gap-3">
+              <div>
+                <h3 className="font-bold text-slate-900">Edit Nomor Polisi</h3>
+                <p className="text-[12px] text-slate-500">Ubah data langsung di sini tanpa scroll ke atas.</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => resetForm()}
+                aria-label="Tutup popup edit"
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+              >
+                <X size={16} />
+              </button>
+            </div>
+            {renderPlateFields()}
+            <div className="flex gap-3">
+              <button onClick={() => resetForm()} className="flex-1 py-3 rounded-xl border text-slate-700 font-semibold">Batal</button>
+              <button onClick={() => void handleSave()}
+                className="flex-1 py-3 bg-blue-600 text-white rounded-xl font-semibold hover:bg-blue-700">
+                Update
+              </button>
+            </div>
+          </div>
+        </div>,
+        document.body,
       )}
     </div>
   )

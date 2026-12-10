@@ -19,6 +19,7 @@ import * as trps from "./handlers/trips.ts";
 import * as rprt from "./handlers/reports.ts";
 import * as ofc from "./handlers/officers.ts";
 import * as plt from "./handlers/plates.ts";
+import * as dpu from "./handlers/dermagaUnits.ts";
 import * as upd from "./handlers/appVersion.ts";
 import * as srvst from "./handlers/serverStats.ts";
 import * as imp from "./handlers/import.ts";
@@ -90,9 +91,10 @@ function cacheRouteFor(parts: string[], method: string): string | null {
 function cacheScope(ctx: OfficerClaims | null): string {
   if (ctx?.role === "admin") return "admin";
   if (ctx?.role === "officer") {
-    // Region-scoped master payloads (e.g. /master/tariffs) must never share a
-    // cache entry between officers of different regions.
-    return `officer:${ctx.regionId ?? ctx.officerId ?? "unknown"}`;
+    // Paket offline difilter per unit dermaga milik officer (lihat
+    // getOfflineMasterPack), jadi cache tidak boleh dibagi — bahkan antar
+    // officer satu region sekalipun.
+    return `officer:${ctx.officerId ?? "unknown"}`;
   }
   return "anon";
 }
@@ -117,6 +119,9 @@ function invalidationTargets(parts: string[], method: string): string[] {
       return ["/tariffs", "/master/tariffs"];
     case "plates":
       // Master plat ikut/compose paket offline → cache paket harus dibuang.
+      return ["/master/offline"];
+    case "dermaga-units":
+      // Peta unit-dermaga mengubah isi paket offline per officer.
       return ["/master/offline"];
     case "region-tariffs":
       // Perubahan tarif region mempengaruhi paket offline & UI tabel region.
@@ -307,9 +312,19 @@ async function route(req: Request, url: URL, parts: string[]): Promise<Response>
     return notFound();
   }
 
+  // ---------------- unit no. polisi per dermaga (pengaturan admin) ----------------
+  if (a === "dermaga-units") {
+    if (req.method === "GET" && !b) return await dpu.getDermagaUnits(req);
+    if ((req.method === "PUT" || req.method === "PATCH") && !b) return await dpu.putDermagaUnits(req);
+    return notFound();
+  }
+  if (a === "plate-units") {
+    if (req.method === "GET" && !b) return await dpu.getPlateUnits(req);
+    return notFound();
+  }
+
   // ---------------- /plates ----------------
-  if (a === "plates") {
-    if (req.method === "GET" && !b) return await plt.getPlates(req, url);
+  if (a === "plates") {    if (req.method === "GET" && !b) return await plt.getPlates(req, url);
     if (req.method === "POST" && b === "check") return await plt.checkPlate(req);
     if (req.method === "POST" && !b) return await plt.createPlate(req);
     // "Pindah" kartu Tambahan -> golongan utama. Harus SEBELUM PUT /plates/:id

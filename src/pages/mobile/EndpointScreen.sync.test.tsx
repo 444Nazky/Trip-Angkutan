@@ -6,6 +6,8 @@
  * dengan animasi loading — tidak ada lagi jalur "terbaru / tidak ada
  * perubahan".
  *
+ * Kartu dipisah dua: "Unduh" (admin → HP) dan "Upload" (trip → admin).
+ *
  * Kontrak fraksi (lihat EndpointScreen.tsx):
  * - tiap baris item + baris "cek server..." menampilkan fraksi lewat komponen
  *   Fraction (`data-testid="fraction"`), bukan persen (`%`).
@@ -42,6 +44,13 @@ vi.mock('../store', () => ({
 vi.mock('../../services/sync', () => ({
   syncNow: s.now,
   syncOfficerCredentials: s.creds,
+  getSyncQueue: () => [],
+  refreshSyncQueue: () => {},
+  onTripSynced: () => () => {},
+  onSyncQueueChange: (cb: (count: number, queue: unknown[]) => void) => {
+    cb(0, [])
+    return () => {}
+  },
 }))
 
 let container: HTMLDivElement
@@ -84,48 +93,49 @@ async function renderScreen() {
   })
 }
 
-/** Semua teks fraksi yang tampil di kartu hasil, berurutan dari atas. */
-function fractionsInCard(): string[] {
-  const card = container.querySelector('[data-testid="sync-result-card"]')
+/** Kartu hasil berdasarkan label ("Unduh" / "Upload"). */
+function cardEl(label: 'Unduh' | 'Upload'): Element | null {
+  return container.querySelector(`[data-testid="sync-result-card"][data-card="${label}"]`)
+}
+
+/** Semua teks fraksi yang tampil di kartu, berurutan dari atas. */
+function fractionsInCard(label: 'Unduh' | 'Upload'): string[] {
+  const card = cardEl(label)
   if (!card) return []
   return Array.from(card.querySelectorAll('[data-testid="fraction"]')).map(
     el => el.textContent ?? '',
   )
 }
 
-/** Badge di kepala kartu hasil (akumulasi real-time saat berjalan, jam selesai bila done). */
-function cardBadge(): string | null {
-  const card = container.querySelector('[data-testid="sync-result-card"]')
+/** Badge di kepala kartu (akumulasi real-time saat berjalan, jam selesai bila done). */
+function cardBadge(label: 'Unduh' | 'Upload'): string | null {
+  const card = cardEl(label)
   return card?.querySelector('span.rounded-full')?.textContent ?? null
 }
 
-/** Ringkasan di dalam kartu hasil. */
-function summaryText(): string | null {
-  return container.querySelector('[data-testid="sync-summary"]')?.textContent ?? null
+/** Ringkasan di dalam kartu. */
+function summaryText(label: 'Unduh' | 'Upload'): string | null {
+  return cardEl(label)?.querySelector('[data-testid="sync-summary"]')?.textContent ?? null
 }
 
-/** Status di bawah tombol (di luar kartu hasil). */
-function statusBelowButtons(): string | null {
-  const card = container.querySelector('[data-testid="sync-result-card"]')
-  const wrap = card?.parentElement
-  if (!wrap) return null
-  const p = Array.from(wrap.children).find(el => el.tagName === 'P')
-  return p?.textContent ?? null
+/** Kelas warna ringkasan di dalam kartu. */
+function summaryClass(label: 'Unduh' | 'Upload'): string {
+  return cardEl(label)?.querySelector('[data-testid="sync-summary"]')?.className ?? ''
 }
 
 /** Fraksi pada baris yang memuat label tertentu (mis. "2 petugas dari master petugas" → "2/2"). */
-function fractionForRowWith(label: string): string | null {
-  const card = container.querySelector('[data-testid="sync-result-card"]')
+function fractionForRowWith(label: 'Unduh' | 'Upload', rowLabel: string): string | null {
+  const card = cardEl(label)
   if (!card) return null
   const labelEl = Array.from(card.querySelectorAll('p')).find(p =>
-    (p.textContent ?? '').includes(label),
+    (p.textContent ?? '').includes(rowLabel),
   )
   const box = labelEl?.closest('div.min-w-0')
   return box?.querySelector('[data-testid="fraction"]')?.textContent ?? null
 }
 
-function cardText(): string {
-  return container.querySelector('[data-testid="sync-result-card"]')?.textContent ?? ''
+function cardText(label: 'Unduh' | 'Upload'): string {
+  return cardEl(label)?.textContent ?? ''
 }
 
 describe('helper fraksi (unit)', () => {
@@ -177,36 +187,36 @@ describe('helper fraksi (unit)', () => {
   })
 })
 
-describe('sinkronisasi dari Admin Dashboard (mobile)', () => {
-  it('menonaktifkan kedua tombol dan menampilkan kartu progres saat berjalan', async () => {
+describe('kartu Unduh (admin → HP)', () => {
+  it('menonaktifkan tombol dan menampilkan kartu progres saat berjalan', async () => {
     await renderScreen()
 
-    const syncButton = container.querySelector<HTMLButtonElement>('[data-testid="sync-button"]')
-    expect(syncButton).not.toBeNull()
+    const downloadButton = container.querySelector<HTMLButtonElement>('[data-testid="download-button"]')
+    expect(downloadButton).not.toBeNull()
 
     await act(async () => {
-      syncButton!.click()
+      downloadButton!.click()
     })
 
-    expect(container.textContent).toContain('sinkron...')
+    expect(container.textContent).toContain('Unduh: sinkron...')
     expect(container.textContent).toContain('cek server...')
 
     // Badge berjalan memakai fraksi akumulasi, bukan persen.
-    expect(cardBadge()).toMatch(/^sukses \d+\/\d+$/)
-    expect(cardText()).not.toContain('%')
+    expect(cardBadge('Unduh')).toMatch(/^sukses \d+\/\d+$/)
+    expect(cardText('Unduh')).not.toContain('%')
 
-    const refreshButton = container.querySelector<HTMLButtonElement>('[data-testid="refresh-button"]')
-    expect(syncButton!.disabled).toBe(true)
-    expect(refreshButton!.disabled).toBe(true)
-    expect(syncButton!.textContent).toContain('sinkron...')
+    const uploadButton = container.querySelector<HTMLButtonElement>('[data-testid="upload-button"]')
+    expect(downloadButton!.disabled).toBe(true)
+    expect(uploadButton!.disabled).toBe(true)
+    expect(downloadButton!.textContent).toContain('Mengunduh...')
   })
 
   it('selalu menarik data dan menampilkan daftar item meski tidak ada perubahan', async () => {
     await renderScreen()
 
-    const syncButton = container.querySelector<HTMLButtonElement>('[data-testid="sync-button"]')
+    const downloadButton = container.querySelector<HTMLButtonElement>('[data-testid="download-button"]')
     await act(async () => {
-      syncButton!.click()
+      downloadButton!.click()
     })
 
     await act(async () => {
@@ -214,8 +224,7 @@ describe('sinkronisasi dari Admin Dashboard (mobile)', () => {
     })
 
     expect(prefetchMock).toHaveBeenCalledWith({ force: true })
-    expect(s.now).toHaveBeenCalledTimes(1)
-    expect(container.textContent).toContain('sukses')
+    expect(s.now).not.toHaveBeenCalled()
     // Tidak ada lagi output "terbaru / tidak ada perubahan".
     expect(container.textContent).not.toContain('terbaru')
     expect(container.textContent).not.toContain('tidak ada perubahan')
@@ -223,16 +232,14 @@ describe('sinkronisasi dari Admin Dashboard (mobile)', () => {
     expect(container.textContent).toContain('0 rute dari master rute')
     expect(container.textContent).toContain('0 petugas dari master petugas')
     // total=0 → "0/0", bukan NaN dan bukan persen.
-    expect(summaryText()).toBe('sukses 0/0')
-    expect(statusBelowButtons()).toBe('sukses 0/0')
-    expect(container.querySelector('[data-testid="sync-summary"]')?.className).toContain('text-emerald-700')
-    expect(cardText()).not.toContain('%')
-    expect(cardText()).not.toContain('NaN')
+    expect(summaryText('Unduh')).toBe('sukses 0/0')
+    expect(container.querySelector('[data-testid="download-status"]')?.textContent).toBe('sukses 0/0')
+    expect(summaryClass('Unduh')).toContain('text-emerald-700')
+    expect(cardText('Unduh')).not.toContain('%')
+    expect(cardText('Unduh')).not.toContain('NaN')
 
-    const refreshButton = container.querySelector<HTMLButtonElement>('[data-testid="refresh-button"]')
-    expect(syncButton!.disabled).toBe(false)
-    expect(refreshButton!.disabled).toBe(false)
-    expect(syncButton!.textContent).toContain('Sinkronisasi')
+    expect(downloadButton!.disabled).toBe(false)
+    expect(downloadButton!.textContent).toContain('Unduh Data')
   }, 15000)
 
   it('mode tamu: hanya tarik kredensial petugas lalu ke Profil', async () => {
@@ -240,9 +247,9 @@ describe('sinkronisasi dari Admin Dashboard (mobile)', () => {
     s.creds.mockResolvedValue({ ok: true, count: 2 })
     await renderScreen()
 
-    const syncButton = container.querySelector<HTMLButtonElement>('[data-testid="sync-button"]')
+    const downloadButton = container.querySelector<HTMLButtonElement>('[data-testid="download-button"]')
     await act(async () => {
-      syncButton!.click()
+      downloadButton!.click()
     })
 
     await act(async () => {
@@ -254,15 +261,15 @@ describe('sinkronisasi dari Admin Dashboard (mobile)', () => {
     expect(s.now).not.toHaveBeenCalled()
     expect(container.textContent).toContain('2 petugas dari master petugas')
     // Tiap baris memakai fraksi: cek server 1/1, master petugas 2/2.
-    expect(fractionsInCard()).toEqual(['1/1', '2/2'])
-    expect(fractionForRowWith('2 petugas dari master petugas')).toBe('2/2')
+    expect(fractionsInCard('Unduh')).toEqual(['1/1', '2/2'])
+    expect(fractionForRowWith('Unduh', '2 petugas dari master petugas')).toBe('2/2')
     // Ringkasan di kartu konsisten dengan status di bawah tombol.
-    expect(summaryText()).toBe('sukses 2/2')
-    expect(statusBelowButtons()).toBe('sukses 2/2')
+    expect(summaryText('Unduh')).toBe('sukses 2/2')
+    expect(container.querySelector('[data-testid="download-status"]')?.textContent).toBe('sukses 2/2')
     // Done: badge berupa jam selesai, tanpa simbol %.
-    expect(cardBadge()).toMatch(/^\d{2}:\d{2}$/)
-    expect(cardText()).not.toContain('%')
-    expect(cardText()).not.toContain('NaN')
+    expect(cardBadge('Unduh')).toMatch(/^\d{2}:\d{2}$/)
+    expect(cardText('Unduh')).not.toContain('%')
+    expect(cardText('Unduh')).not.toContain('NaN')
     expect(goMock).toHaveBeenCalledWith('profile')
   })
 
@@ -271,9 +278,9 @@ describe('sinkronisasi dari Admin Dashboard (mobile)', () => {
     s.creds.mockResolvedValue({ ok: false, count: 0, error: 'sambungan terputus, coba lagi' })
     await renderScreen()
 
-    const syncButton = container.querySelector<HTMLButtonElement>('[data-testid="sync-button"]')
+    const downloadButton = container.querySelector<HTMLButtonElement>('[data-testid="download-button"]')
     await act(async () => {
-      syncButton!.click()
+      downloadButton!.click()
     })
 
     await act(async () => {
@@ -282,12 +289,13 @@ describe('sinkronisasi dari Admin Dashboard (mobile)', () => {
 
     expect(container.textContent).toContain('gagal')
     expect(container.textContent).toContain('sambungan terputus, coba lagi')
+    expect(container.querySelector('[data-testid="download-status"]')?.className).toContain('text-red-600')
     expect(prefetchMock).not.toHaveBeenCalled()
     expect(s.now).not.toHaveBeenCalled()
     expect(goMock).not.toHaveBeenCalled()
   })
 
-  it('login: unduh operasional + upload trip, ringkasan memakai fraksi akumulasi', async () => {
+  it('unduh operasional + ringkasan memakai fraksi akumulasi', async () => {
     prefetchMock.mockImplementation(async () => {
       localStorage.setItem('trip.routes.v2', JSON.stringify({
         dock1: [
@@ -311,49 +319,84 @@ describe('sinkronisasi dari Admin Dashboard (mobile)', () => {
         errors: [],
       }
     })
-    s.now.mockResolvedValue({ synced: 1, failed: 1, reachable: false })
     await renderScreen()
 
-    const syncButton = container.querySelector<HTMLButtonElement>('[data-testid="sync-button"]')
+    const downloadButton = container.querySelector<HTMLButtonElement>('[data-testid="download-button"]')
     await act(async () => {
-      syncButton!.click()
+      downloadButton!.click()
     })
 
     // Di tengah jalan: badge terakumulasi real-time dalam format fraksi.
     await act(async () => {
       await new Promise(r => setTimeout(r, 2200))
     })
-    expect(cardBadge()).toMatch(/^sukses \d+\/\d+$/)
-    expect(cardText()).not.toContain('%')
+    expect(cardBadge('Unduh')).toMatch(/^sukses \d+\/\d+$/)
+    expect(cardText('Unduh')).not.toContain('%')
 
     await act(async () => {
       await new Promise(r => setTimeout(r, 7000))
     })
 
     expect(prefetchMock).toHaveBeenCalledWith({ force: true })
-    expect(s.now).toHaveBeenCalledTimes(1)
+    // Kartu Unduh tidak ikut mengupload trip.
+    expect(s.now).not.toHaveBeenCalled()
     expect(container.textContent).toContain('2 petugas dari master petugas')
     expect(container.textContent).toContain('2 rute dari master rute')
-    // Tiap baris item menampilkan fraksi sesuai totalnya (cek 1/1, rute 2/2,
-    // dermaga 1/1, petugas 2/2, geofence 1/1, plat 4/4, wilayah 1/1,
-    // kendaraan 3/3, tarif 5/5, trip 2/2).
-    expect(fractionsInCard()).toEqual([
-      '1/1', '2/2', '1/1', '2/2', '1/1', '4/4', '1/1', '3/3', '5/5', '2/2',
+    // Tiap baris item menampilkan fraksi sesuai totalnya.
+    expect(fractionsInCard('Unduh')).toEqual([
+      '1/1', '2/2', '1/1', '2/2', '1/1', '4/4', '1/1', '3/3', '5/5',
     ])
-    expect(fractionForRowWith('2 rute dari master rute')).toBe('2/2')
-    expect(fractionForRowWith('2 petugas dari master petugas')).toBe('2/2')
-    // Baris trip membawa fraksinya sendiri …
-    expect(container.textContent).toContain('gagal 1/2, sambungan terputus, coba lagi')
-    // … sementara ringkasan + status memakai fraksi akumulasi semua item:
-    // 2+1+2+1+4+1+3+5+2 = 21.
-    expect(summaryText()).toBe('gagal 21/21, sambungan terputus, coba lagi')
-    expect(statusBelowButtons()).toBe('gagal 21/21, sambungan terputus, coba lagi')
-    // Teks gagal berwarna merah, bukan hijau.
-    expect(container.querySelector('[data-testid="sync-summary"]')?.className).toContain('text-red-600')
+    expect(fractionForRowWith('Unduh', '2 rute dari master rute')).toBe('2/2')
+    expect(fractionForRowWith('Unduh', '2 petugas dari master petugas')).toBe('2/2')
+    // Ringkasan + status: 2+1+2+1+4+1+3+5 = 19.
+    expect(summaryText('Unduh')).toBe('sukses 19/19')
+    expect(container.querySelector('[data-testid="download-status"]')?.textContent).toBe('sukses 19/19')
     // Tidak ada simbol % pada indikator progres, tidak ada NaN.
-    expect(cardText()).not.toContain('%')
-    expect(cardText()).not.toContain('NaN')
-    expect(cardBadge()).toMatch(/^\d{2}:\d{2}$/)
+    expect(cardText('Unduh')).not.toContain('%')
+    expect(cardText('Unduh')).not.toContain('NaN')
+    expect(cardBadge('Unduh')).toMatch(/^\d{2}:\d{2}$/)
     expect(goMock).not.toHaveBeenCalled()
   }, 15000)
+})
+
+describe('kartu Upload (HP → admin)', () => {
+  it('antrean kosong: langsung sukses 0/0', async () => {
+    await renderScreen()
+
+    const uploadButton = container.querySelector<HTMLButtonElement>('[data-testid="upload-button"]')
+    await act(async () => {
+      uploadButton!.click()
+    })
+
+    await act(async () => {
+      await new Promise(r => setTimeout(r, 1000))
+    })
+
+    expect(s.now).toHaveBeenCalledTimes(1)
+    expect(summaryText('Upload')).toBe('sukses 0/0')
+    expect(container.querySelector('[data-testid="upload-status"]')?.textContent).toBe('sukses 0/0')
+    expect(summaryClass('Upload')).toContain('text-emerald-700')
+    expect(uploadButton!.disabled).toBe(false)
+    expect(uploadButton!.textContent).toContain('Upload Trip')
+  })
+
+  it('gagal koneksi: ringkasan merah diawali "gagal"', async () => {
+    s.now.mockRejectedValueOnce(new Error('offline'))
+    await renderScreen()
+
+    const uploadButton = container.querySelector<HTMLButtonElement>('[data-testid="upload-button"]')
+    await act(async () => {
+      uploadButton!.click()
+    })
+
+    await act(async () => {
+      await new Promise(r => setTimeout(r, 1000))
+    })
+
+    expect(summaryText('Upload')).toBe('gagal 0/0, sambungan terputus, coba lagi')
+    expect(summaryClass('Upload')).toContain('text-red-600')
+    expect(container.querySelector('[data-testid="upload-status"]')?.textContent).toBe(
+      'gagal 0/0, sambungan terputus, coba lagi',
+    )
+  })
 })

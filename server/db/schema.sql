@@ -28,6 +28,14 @@ CREATE TABLE IF NOT EXISTS dermagas (
   created_at timestamptz DEFAULT CURRENT_TIMESTAMP
 );
 
+-- Unit no. polisi yang boleh ditarik per dermaga (diatur admin di Pengaturan).
+CREATE TABLE IF NOT EXISTS dermaga_plate_units (
+  dermaga_id uuid NOT NULL CONSTRAINT dermaga_plate_units_dermaga_id_fkey REFERENCES dermagas(id) ON DELETE CASCADE,
+  unit text NOT NULL,
+  created_at timestamptz DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (dermaga_id, unit)
+);
+
 CREATE TABLE IF NOT EXISTS routes (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   dermaga_id uuid CONSTRAINT routes_dermaga_id_fkey REFERENCES dermagas(id) ON DELETE CASCADE,

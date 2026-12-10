@@ -325,9 +325,25 @@ export default function VehicleFormScreen({ go, onBack }: VehicleFormScreenProps
   }, [draft.ocrResult, patchDraft])
 
   const openCamera = (mode: 'photo' | 'ocr') => {
+    cameraLeavingRef.current = true
     patchDraft({ cameraFrom: 'vehicle-form', cameraMode: mode })
     go('camera')
   }
+
+  // Keluar layar TANPA lewat tombol kembali (mis. pindah tab bawah,
+  // yang meng-unmount form): bila belum ada 1 pun kendaraan tersimpan
+  // dan bukan mode edit, draft belum dihitung — hapus seluruh isian.
+  // Pengecualian: berangkat ke kamera (akan kembali ke form).
+  const draftRef = useRef(draft)
+  draftRef.current = draft
+  const cameraLeavingRef = useRef(false)
+  useEffect(() => () => {
+    const d = draftRef.current
+    if (!cameraLeavingRef.current && d.editVehicleIndex == null && d.vehicles.length === 0) {
+      resetDraft()
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   const pushVehicle = () => {
     if (!validatePlateInput()) {

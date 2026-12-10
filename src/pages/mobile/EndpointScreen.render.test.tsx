@@ -26,6 +26,13 @@ vi.mock('../store', () => ({
 vi.mock('../../services/sync', () => ({
   syncNow: async () => ({ synced: 0, failed: 0, reachable: true }),
   syncOfficerCredentials: async () => ({ ok: true, count: 0 }),
+  getSyncQueue: () => [],
+  refreshSyncQueue: () => {},
+  onTripSynced: () => () => {},
+  onSyncQueueChange: (cb: (count: number, queue: unknown[]) => void) => {
+    cb(0, [])
+    return () => {}
+  },
 }))
 
 let container: HTMLDivElement
