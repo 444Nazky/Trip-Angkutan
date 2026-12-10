@@ -358,18 +358,18 @@ export function OfficersTab({ officers, onSaveOfficers, showToast }: OfficersTab
               <span className="text-[11px] font-semibold text-slate-300">({groupOfficers.length} petugas)</span>
             </div>
             <div className="overflow-x-auto">
-            <table className="table-slim w-full min-w-[720px] border-collapse text-[12px]">
-              <thead className="bg-slate-100 text-[10px] uppercase tracking-wide text-slate-500">
-                <tr><th className="border border-slate-200 px-2 py-1.5 text-left">Nama</th><th className="border border-slate-200 px-2 py-1.5 text-left">Username</th><th className="border border-slate-200 px-2 py-1.5 text-left">Dermaga</th><th className="border border-slate-200 px-2 py-1.5 text-left">Rute</th><th className="border border-slate-200 px-2 py-1.5 text-left">Status</th><th className="border border-slate-200 px-2 py-1.5 text-left">Aksi</th></tr>
+            <table className="table-slim table-slim-roomy w-full min-w-[720px] border-collapse text-[12px]">
+ <thead className="bg-slate-100 text-[10px] uppercase tracking-wide text-slate-500">
+ <tr><th className="border px-2 py-1.5 text-left">Nama</th><th className="border px-2 py-1.5 text-left">Username</th><th className="border px-2 py-1.5 text-left">Dermaga</th><th className="border px-2 py-1.5 text-left">Rute</th><th className="border px-2 py-1.5 text-left">Status</th><th className="border px-2 py-1.5 text-left">Aksi</th></tr>
               </thead>
               <tbody>
                 {groupOfficers.map((o, oIdx) => {
                   const localIdx = localOfficers.indexOf(o)
                   return (
                     <tr key={o.id} className={`${oIdx % 2 === 1 ? 'bg-slate-50/40' : ''} hover:bg-slate-50`}>
-                      <td className="border border-slate-200 px-2 py-1"><p className="text-[12px] font-bold">{o.name}</p></td>
-                      <td className="border border-slate-200 px-2 py-1"><span className="font-mono text-[12px] text-slate-500">{o.username ? `@${o.username}` : '—'}</span></td>
-                      <td className="border border-slate-200 px-2 py-1">
+ <td className="border px-2 py-1"><p className="text-[12px] font-bold">{o.name}</p></td>
+ <td className="border px-2 py-1"><span className="font-mono text-[12px] text-slate-500">{o.username ? `@${o.username}` : '—'}</span></td>
+ <td className="border px-2 py-1">
                         {(o.dermagaAccess ?? []).length === 0 || !o.dermagaAccess?.[0]?.id
                           ? <span className="text-[12px] text-slate-300">—</span>
                           : <span className="flex flex-wrap gap-1">
@@ -380,12 +380,12 @@ export function OfficersTab({ officers, onSaveOfficers, showToast }: OfficersTab
                         }
 
                       </td>
-                      <td className="max-w-xs border border-slate-200 px-2 py-1 text-[11px] text-slate-600">
+ <td className="max-w-xs border px-2 py-1 text-[11px] text-slate-600">
                         <span className="line-clamp-2" title={formatOfficerRoutes(o)}>
                           {formatOfficerRoutes(o)}
                         </span>
                       </td>
-                      <td className="border border-slate-200 px-2 py-1">
+ <td className="border px-2 py-1">
                         <button
                           type="button"
                           onClick={() => toggleOffStatus(localIdx)}
@@ -395,7 +395,7 @@ export function OfficersTab({ officers, onSaveOfficers, showToast }: OfficersTab
                           {o.status}
                         </button>
                       </td>
-                      <td className="border border-slate-200 px-2 py-1">
+ <td className="border px-2 py-1">
                         <div className="flex items-center gap-1">
                           <button
                             type="button"

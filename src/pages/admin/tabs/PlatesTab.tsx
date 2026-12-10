@@ -195,7 +195,7 @@ export function PlatesTab({ plates, onPlatesChange, showToast }: PlatesTabProps)
     if (rows.length === 0) {
       return (
         <tr>
-          <td colSpan={8} className="text-center text-slate-400">
+ <td colSpan={8} className="text-center text-slate-400">
             {plates.length === 0 ? 'Belum ada nomor polisi terdaftar' : 'Tidak ada nomor polisi di golongan ini'}
           </td>
         </tr>
@@ -203,19 +203,19 @@ export function PlatesTab({ plates, onPlatesChange, showToast }: PlatesTabProps)
     }
     return rows.map((p) => (
       <tr key={p.id}>
-        <td className="font-mono">{p.sid || <span className="text-slate-400">-</span>}</td>
-        <td className="font-mono font-bold tracking-wide">{p.plate}</td>
-        <td>{p.unit || ''}</td>
-        <td>{p.application || ''}</td>
-        <td>{p.object_type || ''}</td>
-        <td>{p.origin_region_name || <span className="text-slate-400">Semua Region</span>}</td>
-        <td>
+ <td className="font-mono">{p.sid || <span className="text-slate-400">-</span>}</td>
+ <td className="font-mono font-bold tracking-wide">{p.plate}</td>
+ <td>{p.unit || ''}</td>
+ <td>{p.application || ''}</td>
+ <td>{p.object_type || ''}</td>
+ <td>{p.origin_region_name || <span className="text-slate-400">Semua Region</span>}</td>
+ <td>
           <span className="tbadge">{p.status}</span>
           {isDefaultPlate(p) && (
             <span className="tbadge" title="Plat default untuk kendaraan tanpa no. polisi">Default</span>
           )}
         </td>
-        <td className="text-right">
+ <td className="text-right">
           {group === 'tambahan' ? (
             <span className="inline-flex flex-wrap items-center justify-end gap-1">
               <select
@@ -408,8 +408,8 @@ export function PlatesTab({ plates, onPlatesChange, showToast }: PlatesTabProps)
                 {!collapsed[group] && (
                   <div className="overflow-x-auto">
                     <table className="table-slim w-full min-w-[640px] border-collapse text-[12px]">
-                      <thead className="text-[10px] uppercase tracking-wide">
-                        <tr><th className="text-left">SID</th><th className="text-left">No. Polisi</th><th className="text-left">UNIT</th><th className="text-left">APPLICATION</th><th className="text-left">OBJECT TYPE</th><th className="text-left">Region Asal</th><th className="text-left">Status</th><th className="text-right">Aksi</th></tr>
+ <thead className="text-[10px] uppercase tracking-wide">
+ <tr><th className="text-left">SID</th><th className="text-left">No. Polisi</th><th className="text-left">UNIT</th><th className="text-left">APPLICATION</th><th className="text-left">OBJECT TYPE</th><th className="text-left">Region Asal</th><th className="text-left">Status</th><th className="text-right">Aksi</th></tr>
                       </thead>
                       <tbody className="text-[12px]">
                         {renderRows(group)}

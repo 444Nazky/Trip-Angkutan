@@ -398,7 +398,7 @@ export function RegionTab({ showToast }: RegionTabProps) {
         key={d.id}
         className={alt ? 'bg-slate-50/40' : ''}
       >
-        <td>
+ <td>
           {isEditing ? (
             <input
               value={editingName}
@@ -415,7 +415,7 @@ export function RegionTab({ showToast }: RegionTabProps) {
             <span className="font-mono font-semibold">{labelOf(d)}</span>
           )}
         </td>
-        <td>
+ <td>
           {routeCount === null ? (
             <span className="tbadge">rute: tidak termuat</span>
           ) : routeCount > 0 ? (
@@ -426,7 +426,7 @@ export function RegionTab({ showToast }: RegionTabProps) {
             <span className="tbadge">0 rute</span>
           )}
         </td>
-        <td>
+ <td>
           {officers === null ? (
             <span className="tbadge">petugas: tidak termuat</span>
           ) : users.length > 0 ? (
@@ -437,7 +437,7 @@ export function RegionTab({ showToast }: RegionTabProps) {
             <span className="tbadge">0 petugas</span>
           )}
         </td>
-        <td className="text-right whitespace-nowrap">
+ <td className="text-right whitespace-nowrap">
           {isEditing ? (
             <div className="inline-flex items-center gap-2">
               <button
@@ -557,18 +557,18 @@ export function RegionTab({ showToast }: RegionTabProps) {
           <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
             <div className="overflow-x-auto">
               <table className="table-slim w-full min-w-[700px] border-collapse">
-                <thead>
+ <thead>
                   <tr>
-                    <th className="text-left">Dermaga</th>
-                    <th className="text-left w-[150px]">Rute</th>
-                    <th className="text-left w-[150px]">Petugas</th>
-                    <th className="text-right w-[120px]">Aksi</th>
+ <th className="text-left">Dermaga</th>
+ <th className="text-left w-[150px]">Rute</th>
+ <th className="text-left w-[150px]">Petugas</th>
+ <th className="text-right w-[120px]">Aksi</th>
                   </tr>
                 </thead>
                 <tbody>
                   {state === 'offline' && (
                     <tr>
-                      <td colSpan={4} className="text-center">
+ <td colSpan={4} className="text-center">
                         Server tidak bisa dihubungi. Tekan
                         <span className="font-bold"> Muat ulang</span> setelah server hidup.
                       </td>
@@ -577,7 +577,7 @@ export function RegionTab({ showToast }: RegionTabProps) {
 
                   {state === 'loading' && (
                     <tr>
-                      <td colSpan={4} className="text-center">
+ <td colSpan={4} className="text-center">
                         <span className="inline-block animate-pulse">Memuat data wilayah…</span>
                       </td>
                     </tr>
@@ -585,7 +585,7 @@ export function RegionTab({ showToast }: RegionTabProps) {
 
                   {state === 'ready' && regionsWithDermaga.length === 0 && orphans.length === 0 && (
                     <tr>
-                      <td colSpan={4} className="text-center">
+ <td colSpan={4} className="text-center">
                         {orderedRegions.length === 0
                           ? 'Belum ada wilayah di database.'
                           : 'Belum ada dermaga di database. Tambahkan lewat form di samping.'}
@@ -603,7 +603,7 @@ export function RegionTab({ showToast }: RegionTabProps) {
                       return (
                         <Fragment key={region.id}>
                           <tr className="tsub-head">
-                            <td colSpan={4}>
+ <td colSpan={4}>
                               <span className="inline-flex items-center gap-2">
                                 <Landmark size={13} /> {labelOf(region)}
                               </span>
@@ -624,7 +624,7 @@ export function RegionTab({ showToast }: RegionTabProps) {
 
                           {isCollapsed ? null : shown.length === 0 ? (
                             <tr>
-                              <td colSpan={4}>
+ <td colSpan={4}>
                                 Tidak ada dermaga yang cocok dengan pencarian
                               </td>
                             </tr>
@@ -638,7 +638,7 @@ export function RegionTab({ showToast }: RegionTabProps) {
                   {state === 'ready' && orphans.length > 0 && (
                     <Fragment>
                       <tr className="tsub-head">
-                        <td colSpan={4}>
+ <td colSpan={4}>
                           <span className="inline-flex items-center gap-2">
                             <TriangleAlert size={13} /> Dermaga tanpa wilayah ({orphans.length}) — wilayahnya sudah tidak
                             ada di database
@@ -655,7 +655,7 @@ export function RegionTab({ showToast }: RegionTabProps) {
                       </tr>
                       {collapsed.has(ORPHAN_KEY) ? null : visibleOrphans.length === 0 ? (
                         <tr>
-                          <td colSpan={4}>
+ <td colSpan={4}>
                             Tidak ada dermaga yatim yang cocok dengan pencarian
                           </td>
                         </tr>

@@ -538,20 +538,20 @@ export function RoutesTab({ showToast }: RoutesTabProps) {
           <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
             <div className="overflow-x-auto">
             <table className="table-slim w-full min-w-[880px] border-collapse">
-              <thead>
+ <thead>
                 <tr>
-                  <th className="text-center w-[44px]" title="Tarik untuk menyusun urutan">
+ <th className="text-center w-[44px]" title="Tarik untuk menyusun urutan">
                     <GripVertical size={13} className="mx-auto text-slate-400" />
                   </th>
-                  <th className="text-left">Nama Rute</th>
-                  <th className="text-left w-[120px]">Asal</th>
-                  <th className="text-left w-[120px]">Tujuan</th>
-                  <th className="text-right w-[150px]">Aksi</th>
+ <th className="text-left">Nama Rute</th>
+ <th className="text-left w-[120px]">Asal</th>
+ <th className="text-left w-[120px]">Tujuan</th>
+ <th className="text-right w-[150px]">Aksi</th>
                 </tr>
               </thead>
               <tbody>
                 {visibleRoutes.length === 0 && (
-                  <tr><td colSpan={5} className="text-center">
+ <tr><td colSpan={5} className="text-center">
                     {routeState === 'offline' ? 'Offline' : 'Belum ada rute'}
                   </td></tr>
                 )}
@@ -563,7 +563,7 @@ export function RoutesTab({ showToast }: RoutesTabProps) {
                   return (
                   <React.Fragment key={regionName}>
                     <tr className="tsub-head">
-                      <td colSpan={5}>
+ <td colSpan={5}>
                         <span>{regionName}</span>
                         <span className="tbadge">{Object.keys(regions).length} dermaga · {regionRoutes.length} rute</span>
                         <button
@@ -582,7 +582,7 @@ export function RoutesTab({ showToast }: RoutesTabProps) {
                       return (
                       <React.Fragment key={dermagaName}>
                         <tr className="tsub-head">
-                          <td colSpan={5}>
+ <td colSpan={5}>
                             <span>{dermagaName}</span>
                             <span className="tbadge">{routes.length} rute</span>
                             <button
@@ -614,7 +614,7 @@ export function RoutesTab({ showToast }: RoutesTabProps) {
                               dragOverRouteId === r.id ? 'ring-2 ring-inset ring-blue-400' : ''
                             } ${draggingRouteId === r.id ? 'opacity-40' : ''}`}
                           >
-                            <td className="text-center align-middle">
+ <td className="text-center align-middle">
                               <button
                                 type="button"
                                 draggable
@@ -631,10 +631,10 @@ export function RoutesTab({ showToast }: RoutesTabProps) {
                                 <GripVertical size={15} />
                               </button>
                             </td>
-                            <td className="font-mono font-semibold">{r.name}</td>
-                            <td className="font-mono whitespace-nowrap">{r.route_from}</td>
-                            <td className="font-mono whitespace-nowrap">{r.route_to}</td>
-                            <td className="text-right whitespace-nowrap">
+ <td className="font-mono font-semibold">{r.name}</td>
+ <td className="font-mono whitespace-nowrap">{r.route_from}</td>
+ <td className="font-mono whitespace-nowrap">{r.route_to}</td>
+ <td className="text-right whitespace-nowrap">
                               <button onClick={() => startEdit(r)} title={`Edit ${r.name}`} aria-label={`Edit ${r.name}`} className="tact tact-edit">
                                 <Pencil size={13} />
                               </button>

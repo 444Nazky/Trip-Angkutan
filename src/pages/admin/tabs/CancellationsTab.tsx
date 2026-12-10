@@ -500,15 +500,15 @@ export function CancellationsTab({ showToast, onClose }: CancellationsTabProps) 
         ) : (
           <div className="overflow-x-auto">
             <table className="table-slim w-full text-[12px]">
-              <thead className="bg-[var(--admin-surface-sunken)] text-[10px] uppercase tracking-wide text-[var(--admin-text-muted)]">
+ <thead className="bg-[var(--admin-surface-sunken)] text-[10px] uppercase tracking-wide text-[var(--admin-text-muted)]">
                 <tr>
-                  <th className="border-b-2 border-[var(--admin-border)] px-2 py-1.5 text-left">No Trip / Info Group</th>
-                  <th className="border-b-2 border-[var(--admin-border)] px-2 py-1.5 text-left">Waktu Batal</th>
-                  <th className="border-b-2 border-[var(--admin-border)] px-2 py-1.5 text-left">Golongan</th>
-                  <th className="border-b-2 border-[var(--admin-border)] px-2 py-1.5 text-left">Jenis Kendaraan</th>
-                  <th className="border-b-2 border-[var(--admin-border)] px-2 py-1.5 text-left">No. Polisi</th>
-                  <th className="border-b-2 border-[var(--admin-border)] px-2 py-1.5 text-left">Petugas Autorisasi</th>
-                  <th className="border-b-2 border-[var(--admin-border)] px-2 py-1.5 text-left">Foto</th>
+ <th className="border-b-2 px-2 py-1.5 text-left">No Trip / Info Group</th>
+ <th className="border-b-2 px-2 py-1.5 text-left">Waktu Batal</th>
+ <th className="border-b-2 px-2 py-1.5 text-left">Golongan</th>
+ <th className="border-b-2 px-2 py-1.5 text-left">Jenis Kendaraan</th>
+ <th className="border-b-2 px-2 py-1.5 text-left">No. Polisi</th>
+ <th className="border-b-2 px-2 py-1.5 text-left">Petugas Autorisasi</th>
+ <th className="border-b-2 px-2 py-1.5 text-left">Foto</th>
                 </tr>
               </thead>
               <tbody>
@@ -522,7 +522,7 @@ export function CancellationsTab({ showToast, onClose }: CancellationsTabProps) 
                         data-testid="cancel-group-header"
                         className="tsub-head cursor-pointer bg-[var(--admin-surface-inverse)] text-[var(--admin-text-inverse)] transition-colors hover:bg-[var(--admin-surface-inverse-hover)]"
                       >
-                        <td colSpan={7} className="px-2 py-1.5">
+ <td colSpan={7} className="px-2 py-1.5">
                           <span className="flex flex-wrap items-center gap-2">
                             <span className="flex items-center gap-1.5">
                               <ChevronRight size={12}
@@ -546,7 +546,7 @@ export function CancellationsTab({ showToast, onClose }: CancellationsTabProps) 
                               data-testid="cancel-date-header"
                               className="tsub-head cursor-pointer bg-[var(--admin-surface-sunken)] transition-colors hover:bg-[var(--admin-surface-hover)]"
                             >
-                              <td colSpan={7} className="py-1 pl-6 pr-2">
+ <td colSpan={7} className="py-1 pl-6 pr-2">
                                 <span className="flex flex-wrap items-center gap-2">
                                   <span className="flex items-center gap-1.5">
                                     <ChevronRight size={12}
@@ -579,26 +579,26 @@ export function CancellationsTab({ showToast, onClose }: CancellationsTabProps) 
                                     data-testid="cancel-vehicle-row"
                                     className="cursor-pointer border-b border-[var(--admin-border-subtle)] transition-colors hover:bg-[var(--admin-surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--admin-accent)]"
                                   >
-                                    <td className="py-1 pl-8 pr-2 font-mono text-[11px] font-bold text-[var(--admin-text-soft)]">{c.no_cancel}</td>
-                                    <td className="whitespace-nowrap px-2 py-1 text-[11px] text-[var(--admin-text-muted)]">
+ <td className="py-1 pl-8 pr-2 font-mono text-[11px] font-bold text-[var(--admin-text-soft)]">{c.no_cancel}</td>
+ <td className="whitespace-nowrap px-2 py-1 text-[11px] text-[var(--admin-text-muted)]">
                                       {cancelTimeLabel(c.cancelled_at)}
                                     </td>
-                                    <td className="px-2 py-1">
+ <td className="px-2 py-1">
                                       <span className={`tbadge rounded px-2 py-0.5 text-[10px] font-semibold border ${golBadgeClass(v?.category)}`}>
                                         {v?.category?.trim() || '-'}
                                       </span>
                                     </td>
-                                    <td className="px-2 py-1 text-[var(--admin-text-muted)]">{v?.type?.trim() || '-'}</td>
-                                    <td className="px-2 py-1 font-mono text-[var(--admin-text-soft)]">{v?.plate?.trim() || '-'}</td>
-                                    <td className="px-2 py-1 text-[var(--admin-text-soft)]">{c.officer_name || '-'}</td>
-                                    <td className="px-2 py-1">
+ <td className="px-2 py-1 text-[var(--admin-text-muted)]">{v?.type?.trim() || '-'}</td>
+ <td className="px-2 py-1 font-mono text-[var(--admin-text-soft)]">{v?.plate?.trim() || '-'}</td>
+ <td className="px-2 py-1 text-[var(--admin-text-soft)]">{c.officer_name || '-'}</td>
+ <td className="px-2 py-1">
                                       <CancelPhotoThumbs photos={c.photos} count={c.photo_count} />
                                     </td>
                                   </tr>
 
                                   {isOpen && (
                                     <tr>
-                                      <td colSpan={7} className="bg-[var(--admin-surface-muted)] px-8 py-1 text-[11px] text-[var(--admin-text-muted)]">
+ <td colSpan={7} className="bg-[var(--admin-surface-muted)] px-8 py-1 text-[11px] text-[var(--admin-text-muted)]">
                                         <span className="font-bold text-[var(--admin-text-soft)]">alasan =</span>{' '}
                                         {typedCancelReason(c.reason, c.note) || '-'}
                                       </td>
