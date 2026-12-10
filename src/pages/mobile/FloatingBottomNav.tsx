@@ -108,8 +108,8 @@ export default function FloatingBottomNav({ activeScreen, onNavigate }: Floating
 
   return (
     <>
-      <div className="shrink-0 px-4 pb-7 pt-2">
-        <nav className="bottom-nav-glass bg-white rounded-2xl shadow-lg border border-slate-100 flex justify-around items-center py-3 px-2">
+      <div className="shrink-0 pb-7 pt-2">
+        <nav className="bnav bottom-nav-glass bg-white rounded-[24px] shadow-lg border border-slate-100 flex justify-around items-center py-3 px-2">
           {navItems.map(({ id, label, icon: Icon }) => {
             const isActive = activeScreen === id
             const locked = id === 'location' && isGuest
@@ -117,8 +117,8 @@ export default function FloatingBottomNav({ activeScreen, onNavigate }: Floating
               <button
                 key={id}
                 onClick={() => handleNavClick(id)}
-                className={`relative flex flex-col items-center gap-1 px-2 py-1.5 rounded-2xl transition-all active:scale-95 ${
-                  isActive ? 'nav-active-pill text-blue-600 font-semibold bg-blue-50' : 'text-slate-400 hover:text-slate-600'
+                className={`relative flex flex-col items-center gap-1 px-2 py-1.5 rounded-xl transition-all active:scale-95 ${
+                  isActive ? 'bnav-active nav-active-pill text-blue-600 font-semibold bg-blue-50' : 'text-slate-400 hover:text-slate-600'
                 }`}
               >
                 <Icon size={20} strokeWidth={isActive ? 2.5 : 1.8} />
@@ -155,7 +155,7 @@ export default function FloatingBottomNav({ activeScreen, onNavigate }: Floating
             <div className="flex gap-2">
               <button
                 onClick={closeConfirmDialog}
-                className="flex-1 rounded-xl border border-slate-200 bg-transparent py-2.5 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-50"
+                className="tbtn-secondary flex-1 rounded-xl border border-slate-200 bg-transparent py-2.5 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-50"
               >
                 Batal
               </button>
@@ -164,8 +164,8 @@ export default function FloatingBottomNav({ activeScreen, onNavigate }: Floating
                 disabled={confirmDialog.countdown > 0}
                 className={`flex-1 rounded-xl py-2.5 text-sm font-semibold text-white transition-all ${
                   confirmDialog.countdown > 0
-                    ? 'bg-slate-300 cursor-not-allowed'
-                    : 'bg-blue-600 hover:bg-blue-700 active:scale-[0.98]'
+                    ? 'tbtn-disabled bg-slate-300 cursor-not-allowed'
+                    : 'tbtn-primary bg-blue-600 hover:bg-blue-700 active:scale-[0.98]'
                 }`}
               >
                 {confirmDialog.countdown > 0 ? `Yakin (${confirmDialog.countdown})` : 'Yakin'}

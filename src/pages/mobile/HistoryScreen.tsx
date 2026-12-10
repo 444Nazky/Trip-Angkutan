@@ -180,7 +180,7 @@ export default function HistoryScreen({ go }: HistoryScreenProps) {
   const unsyncedCount = myTrips.length - syncedCount
 
   return (
-    <div className="page-enter anim-stagger px-4 pt-2 pb-4 space-y-4">
+    <div className="page-enter anim-stagger px-4 pt-2 pb-4 space-y-3">
       <div className="flex items-center justify-between">
         <h2 className="font-black text-slate-900 text-[20px]">Riwayat Trip</h2>
         <ConnectionIndicator />
@@ -202,7 +202,7 @@ export default function HistoryScreen({ go }: HistoryScreenProps) {
 
       {/* Draft trip yang belum terkirim — bisa dilanjutkan, dikirim, atau dibatalkan */}
       {draftActive && (
-        <section className="rounded-2xl border border-amber-200 bg-amber-50 p-4">
+        <section className="talert-warn rounded-2xl p-4">
           <div className="flex items-start justify-between gap-2">
             <div className="flex min-w-0 items-center gap-2.5">
               <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-700">
@@ -256,14 +256,14 @@ export default function HistoryScreen({ go }: HistoryScreenProps) {
             {expired ? (
               <button
                 onClick={() => go('trip-summary')}
-                className="flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-slate-900 py-2.5 text-[12px] font-semibold text-white hover:bg-slate-800 active:scale-[0.99]"
+                className="tbtn-primary flex flex-1 items-center justify-center gap-1.5 rounded-xl py-2.5 text-[12px] font-semibold active:scale-[0.99]"
               >
                 Kirim Trip <ChevronRight size={14} />
               </button>
             ) : (
               <button
                 onClick={() => go(draftResumeTarget(draft))}
-                className="flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-slate-900 py-2.5 text-[12px] font-semibold text-white hover:bg-slate-800 active:scale-[0.99]"
+                className="tbtn-primary flex flex-1 items-center justify-center gap-1.5 rounded-xl py-2.5 text-[12px] font-semibold active:scale-[0.99]"
               >
                 Lanjutkan <ChevronRight size={14} />
               </button>
@@ -272,7 +272,7 @@ export default function HistoryScreen({ go }: HistoryScreenProps) {
               onClick={() => {
                 if (window.confirm('Hapus draft ini? Isian yang belum dikirim akan hilang.')) resetDraft()
               }}
-              className="flex items-center justify-center gap-1.5 rounded-xl border border-red-200 bg-white px-4 py-2.5 text-[11px] font-semibold text-red-600 hover:bg-red-50"
+              className="tbtn-delete flex items-center justify-center gap-1.5 rounded-xl px-4 py-2.5 text-[11px] font-semibold"
             >
               <Trash2 size={13} /> Hapus
             </button>
@@ -317,7 +317,7 @@ export default function HistoryScreen({ go }: HistoryScreenProps) {
       {/* List */}
       <div className="space-y-3">
         {filtered.length === 0 && (
-          <div className="bg-white rounded-2xl p-8 shadow-sm border border-slate-100 text-center">
+          <div className="tcard p-8 shadow-sm text-center">
             <div className="w-14 h-14 rounded-2xl bg-slate-100 flex items-center justify-center mx-auto mb-4">
               <Truck size={24} className="text-slate-400" />
             </div>
@@ -336,7 +336,7 @@ export default function HistoryScreen({ go }: HistoryScreenProps) {
             tabIndex={0}
             onClick={() => { setDetailTripId(t.id); go('history-detail') }}
             onKeyDown={e => { if (e.key === 'Enter') { setDetailTripId(t.id); go('history-detail') } }}
-            className="w-full cursor-pointer bg-white rounded-2xl p-4 shadow-sm border border-slate-100 flex items-start gap-3 text-left hover:shadow-md active:scale-[0.98] transition-all"
+            className="tcard w-full cursor-pointer p-4 shadow-sm flex items-start gap-3 text-left hover:shadow-md active:scale-[0.98] transition-all"
           >
             <div className={`w-12 h-12 rounded-xl flex items-center justify-center shrink-0 ${t.load === 'Ada Muatan' ? 'bg-blue-100' : 'bg-slate-100'}`}>
               <Truck size={20} className={t.load === 'Ada Muatan' ? 'text-blue-500' : 'text-slate-400'} />

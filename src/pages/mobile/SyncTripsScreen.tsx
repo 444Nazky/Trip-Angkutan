@@ -51,13 +51,13 @@ export default function SyncTripsScreen({ go, onBack }: SyncTripsScreenProps) {
   }
 
   return (
-    <div className="space-y-4 px-4 pb-4 pt-2">
+    <div className="space-y-3 px-4 pb-4 pt-2">
       <div className="flex items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-2">
           <button
             onClick={onBack}
             aria-label="Kembali"
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 active:scale-95"
+            className="tbtn-secondary flex h-9 w-9 shrink-0 items-center justify-center rounded-xl active:scale-95"
           >
             <ArrowLeft size={17} />
           </button>
@@ -73,7 +73,7 @@ export default function SyncTripsScreen({ go, onBack }: SyncTripsScreenProps) {
       </div>
 
       {rows.length === 0 ? (
-        <div className="rounded-2xl border border-slate-100 bg-white px-6 py-10 text-center shadow-sm">
+        <div className="tcard px-6 py-10 text-center shadow-sm">
           <CheckCircle2 size={30} className="mx-auto text-emerald-500" />
           <p className="mt-3 text-[14px] font-bold text-slate-700">Semua trip sudah tersinkron</p>
           <p className="mt-1 text-[12px] text-slate-400">Tidak ada data yang menunggu.</p>
@@ -83,7 +83,7 @@ export default function SyncTripsScreen({ go, onBack }: SyncTripsScreenProps) {
           {rows.map(({ trip, status }) => (
             <div
               key={trip.id}
-              className="rounded-2xl border border-slate-100 bg-white p-4 shadow-sm"
+              className="tcard p-4 shadow-sm"
             >
               <div className="flex items-start gap-3">
                 <button

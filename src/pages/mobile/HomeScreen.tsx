@@ -71,9 +71,12 @@ export default function HomeScreen({ go, onStartTrip }: HomeScreenProps) {
   }, [draftCounted, hasPartialDraft, onStartTrip, resetDraft])
 
   return (
-    <div className="page-enter anim-stagger flex flex-col px-4 pt-2 pb-4" style={{ gap: 16 }}>
+    <div className="page-enter anim-stagger flex flex-col px-4 pt-2 pb-4" style={{ gap: 14 }}>
       {/* Trip CTA */}
-      <div className="bg-gradient-to-br from-blue-600 to-blue-700 rounded-[28px] p-5 relative overflow-hidden min-h-[190px]">
+      <div
+        className="rounded-2xl border border-white/15 p-5 relative overflow-hidden min-h-[190px]"
+        style={{ background: 'linear-gradient(135deg, #1D4ED8 0%, #2563EB 100%)' }}
+      >
         <div className="absolute right-4 top-4 w-24 h-24 rounded-full bg-white/10" />
         <div className="absolute right-10 bottom-3 w-14 h-14 rounded-full bg-blue-800/40" />
         <div className="relative">
@@ -93,14 +96,14 @@ export default function HomeScreen({ go, onStartTrip }: HomeScreenProps) {
                 <>
                   <button
                     onClick={handleContinueDraft}
-                    className="btn-dark-primary bg-white text-blue-700 font-bold py-3.5 rounded-2xl text-[14px] hover:bg-blue-50 active:scale-95 transition-all w-full flex items-center justify-center gap-2 shadow-lg"
+                    className="tbtn-hero btn-dark-primary bg-white text-blue-700 font-bold py-3.5 rounded-xl text-[14px] hover:bg-blue-50 active:scale-95 transition-all w-full flex items-center justify-center gap-2 shadow-lg"
                   >
                     Lanjutkan Trip <ArrowRight size={16} />
                   </button>
                   {/* Mulai trip baru terkunci selama draft belum dikirim. */}
                   <button
                     onClick={() => setLockToastOpen(true)}
-                    className="w-full rounded-2xl border border-white/35 bg-white/10 py-2.5 px-3 text-[12px] font-bold text-blue-100 flex items-center justify-center gap-1.5 hover:bg-white/20 active:scale-[0.99] transition-all"
+                    className="tbtn-secondary w-full rounded-xl border border-white/35 bg-white/10 py-2.5 px-3 text-[12px] font-bold text-blue-100 flex items-center justify-center gap-1.5 hover:bg-white/20 active:scale-[0.99] transition-all"
                   >
                     <Lock size={13} /> Mulai Trip (terkunci)
                   </button>
@@ -108,7 +111,7 @@ export default function HomeScreen({ go, onStartTrip }: HomeScreenProps) {
               ) : (
                 <button
                   onClick={handleStart}
-                  className="btn-dark-primary bg-white text-blue-700 font-bold py-3.5 rounded-2xl text-[14px] hover:bg-blue-50 active:scale-95 transition-all w-full flex items-center justify-center gap-2 shadow-lg"
+                  className="tbtn-hero btn-dark-primary bg-white text-blue-700 font-bold py-3.5 rounded-xl text-[14px] hover:bg-blue-50 active:scale-95 transition-all w-full flex items-center justify-center gap-2 shadow-lg"
                 >
                   Mulai Trip <ArrowRight size={16} />
                 </button>
@@ -118,7 +121,7 @@ export default function HomeScreen({ go, onStartTrip }: HomeScreenProps) {
             <div className="space-y-2">
               <button
                 onClick={() => logout()}
-                className="btn-dark-primary bg-white text-blue-700 font-bold py-3.5 rounded-2xl text-[14px] hover:bg-blue-50 active:scale-95 transition-all w-full flex items-center justify-center gap-2 shadow-lg"
+                className="tbtn-primary btn-dark-primary bg-white text-blue-700 font-bold py-3.5 rounded-xl text-[14px] hover:bg-blue-50 active:scale-95 transition-all w-full flex items-center justify-center gap-2 shadow-lg"
               >
                 Login <ArrowRight size={16} />
               </button>
@@ -135,7 +138,7 @@ export default function HomeScreen({ go, onStartTrip }: HomeScreenProps) {
       </div>
 
       {sequence.hasTrip && sequence.nextCode && (
-        <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 hover:bg-amber-100 transition-colors">
+        <div className="talert-warn rounded-2xl border border-amber-200 bg-amber-50 p-4 hover:bg-amber-100 transition-colors">
           <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.16em] text-amber-700">
             <ArrowRight size={13} /> Trip Selanjutnya
           </div>

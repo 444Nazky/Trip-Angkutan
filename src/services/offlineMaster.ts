@@ -20,7 +20,7 @@
 
 import { api } from './api'
 
-export type PlateStatus = 'internal' | 'lokal' | 'eksternal'
+export type PlateStatus = 'internal' | 'lokal' | 'eksternal' | 'tambahan'
 
 export interface OfflinePlate {
   /** Kunci pencocokan: huruf+angka saja, tanpa spasi (mis. "B1234XY"). */
@@ -79,7 +79,7 @@ export function normalizePlateKey(raw: unknown): string {
 }
 
 function isPlateStatus(raw: unknown): raw is PlateStatus {
-  return raw === 'internal' || raw === 'lokal' || raw === 'eksternal'
+  return raw === 'internal' || raw === 'lokal' || raw === 'eksternal' || raw === 'tambahan'
 }
 
 function parsePack(raw: string | null): OfflineMasterPack | null {

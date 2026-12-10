@@ -26,6 +26,15 @@ export interface PlateCheck {
   tariffAmount: number
   /** true bila hasil dihitung dari cache lokal (server tidak terjangkau). */
   offline?: boolean
+  /**
+   * true bila plat TIDAK ada di master (kandidat 'tambahan').
+   *
+   * Flag kontrak dengan dashboard admin: plat baru yang belum terdaftar
+   * dikirim dengan status 'tambahan' (lihat VehicleFormScreen), bukan
+   * ditebak menjadi lokal/eksternal. Hanya flag baca — tidak mengubah
+   * penentuan status di bawah.
+   */
+  isNew?: boolean
 }
 
 
@@ -43,7 +52,8 @@ const PLATE_CACHE_TTL = 5 * 60 * 1000
  * - plat terdaftar internal  -> internal (tidak ditagih)
  * - plat terdaftar lokal     -> lokal, atau eksternal bila region asal != region cek
  * - plat terdaftar eksternal -> eksternal
- * - plat tidak terdaftar    -> lokal (bila region asal = region cek)
+ * - plat 'tambahan'/tidak terdaftar -> lokal (bila region asal = region cek)
+ *   atau eksternal (bila beda)
  *
  * Mengembalikan null bila paket master offline belum pernah ditarik.
  */
@@ -67,17 +77,20 @@ export function checkPlateOffline(
 
   let status: PlateStatus
   let origin: string | null
-  if (registered?.status === 'internal') {
+  // 'tambahan' = plat baru dari mobile yang belum digolongkan: tarifnya
+  // mengikuti aturan plat tak terdaftar (lokal/eksternal menurut region).
+  const regStatus = registered?.status === 'tambahan' ? null : registered?.status
+  if (regStatus === 'internal') {
     status = 'internal'
-    origin = registered.originRegionId || checkpointRegionId
-  } else if (registered?.status) {
-    status = registered.status
-    origin = registered.originRegionId || originRegionId || checkpointRegionId
+    origin = registered!.originRegionId || checkpointRegionId
+  } else if (regStatus) {
+    status = regStatus
+    origin = registered!.originRegionId || originRegionId || checkpointRegionId
     if (status === 'lokal' && origin && checkpointRegionId && origin !== checkpointRegionId) {
       status = 'eksternal'
     }
   } else {
-    origin = originRegionId || checkpointRegionId
+    origin = registered?.originRegionId || originRegionId || checkpointRegionId
     status = origin && checkpointRegionId && origin !== checkpointRegionId ? 'eksternal' : 'lokal'
   }
 
@@ -96,6 +109,7 @@ export function checkPlateOffline(
     checkpointRegionCode: getOfflineRegionCode(checkpointRegionId),
     tariffAmount,
     offline: true,
+    isNew: !registered,
   }
 }
 
@@ -112,6 +126,10 @@ export async function checkPlate(
     originRegionId: originRegionId || undefined,
   })
   if (res.ok && res.data) {
+    // Lengkapi flag kontrak tanpa mengubah isi jawaban server: plat yang
+    // menurut server tidak ada di master (found=false) adalah kandidat
+    // 'tambahan' di form kendaraan.
+    if (res.data.isNew === undefined) res.data.isNew = res.data.found !== true
     plateCheckCache.set(key, { at: Date.now(), data: res.data })
     return res.data
   }
@@ -163,6 +181,15 @@ export async function updatePlate(
 ): Promise<ActionResult> {
   const res = await api.put(`/plates/${id}`, input)
   return toActionResult(res, 'No. polisi gagal diperbarui karena server menolak permintaan')
+}
+
+/** Pindah plat kartu Tambahan ke golongan utama (PUT /plates/:id/status). */
+export async function movePlateStatus(
+  id: string,
+  status: 'internal' | 'lokal' | 'eksternal',
+): Promise<ActionResult> {
+  const res = await api.put(`/plates/${id}/status`, { status })
+  return toActionResult(res, 'Status plat gagal dipindahkan karena server menolak permintaan')
 }
 
 export async function deletePlate(id: string): Promise<ActionResult> {

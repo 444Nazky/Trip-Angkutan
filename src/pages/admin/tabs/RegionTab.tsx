@@ -35,7 +35,7 @@ import {
   type Route,
 } from '../../../services/dermagas'
 import { api } from '../../../services/api'
-import { downloadXlsx } from '../../../services/xlsx'
+import { downloadXlsx, metaRows, tanggalLabel } from '../../../services/xlsx'
 import type { BackendOfficerRow } from '../components/types'
 
 interface RegionTabProps {
@@ -244,7 +244,13 @@ export function RegionTab({ showToast }: RegionTabProps) {
     }
     downloadXlsx(
       `master-dermaga-${new Date().toISOString().slice(0, 10)}.xlsx`,
-      [{ name: 'Master Dermaga', rows: [header, ...rows] }],
+      [{ name: 'Master Dermaga', rows: [
+        ...metaRows(`Master data dermaga. Diekspor pada tanggal ${tanggalLabel()}`, [
+          ['Filter Pencarian', query.trim() || 'Semua'],
+          ['Jumlah Baris', rows.length],
+        ]),
+        header, ...rows,
+      ] }],
     )
     showToast('Master Dermaga (.xlsx) diunduh')
   }

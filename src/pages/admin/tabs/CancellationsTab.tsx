@@ -10,7 +10,7 @@ import {
 } from '../../../services/trips'
 import { api } from '../../../services/api'
 import { typedCancelReason } from '../../../services/cancelReasons'
-import { downloadXlsx } from '../../../services/xlsx'
+import { downloadXlsx, metaRows, tanggalLabel } from '../../../services/xlsx'
 
 interface CancellationsTabProps {
   showToast: (msg: string, type?: 'success' | 'error') => void
@@ -279,7 +279,13 @@ export function CancellationsTab({ showToast, onClose }: CancellationsTabProps) 
       ),
     ]
     downloadXlsx('pembatalan-trip.xlsx', [
-      { name: 'Pembatalan Trip', rows: [header, ...body] },
+      { name: 'Pembatalan Trip', rows: [
+        ...metaRows(`Laporan pembatalan trip. Diekspor pada tanggal ${tanggalLabel()}`, [
+          ['Rentang', RANGE_PRESETS.find(p => p.key === range)?.label ?? range],
+          ['Jumlah Pembatalan', rows.length],
+        ]),
+        header, ...body,
+      ] },
       { name: 'Detail Kendaraan', rows: vehicleRows },
     ])
     showToast('Pembatalan Trip (.xlsx) diunduh')

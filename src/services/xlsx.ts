@@ -4,6 +4,29 @@ export interface XlsxSheet {
   rows: (string | number | null | undefined)[][]
 }
 
+/**
+ * Blok meta standar di atas tabel ekspor: judul + waktu cetak + pasangan
+ * label-nilai (filter yang diterapkan, jumlah data) + baris kosong pemisah.
+ * Dipakai SEMUA ekspor master/laporan agar konsisten.
+ */
+export function metaRows(
+  title: string,
+  pairs: [string, string | number][] = [],
+  now = new Date(),
+): (string | number | null)[][] {
+  return [
+    [title],
+    ['Dicetak', now.toLocaleString('id-ID')],
+    ...pairs.map(([k, v]): (string | number | null)[] => [k, v]),
+    [],
+  ]
+}
+
+/** "10 Desember 2026" — label tanggal ekspor ala Indonesia. */
+export function tanggalLabel(date = new Date()): string {
+  return date.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })
+}
+
 
 
 const CRC_TABLE = (() => {

@@ -145,10 +145,10 @@ export default function HistoryDetailScreen({ go, onBack }: HistoryDetailScreenP
   if (!t) {
     return (
       <div className="px-4 pt-2 pb-4">
-        <button onClick={back} className="flex items-center gap-1.5 text-slate-500 text-[13px] mb-4 hover:text-slate-700 font-medium">
+        <button onClick={back} className="tbtn-secondary flex items-center gap-1.5 rounded-xl px-3 py-2 text-[13px] font-medium mb-4">
           <ChevronLeft size={16} /> Kembali
         </button>
-        <div className="bg-white rounded-2xl p-8 shadow-sm border border-slate-100 text-center">
+        <div className="tcard p-8 shadow-sm text-center">
           <p className="text-[13px] font-bold text-slate-700">Belum ada trip</p>
           <p className="text-[11px] text-slate-400 mt-1">Trip yang Anda catat akan muncul di sini</p>
         </div>
@@ -204,7 +204,7 @@ export default function HistoryDetailScreen({ go, onBack }: HistoryDetailScreenP
   return (
     <div className="px-4 pt-2 pb-4">
       <div className="flex items-center justify-between mb-4">
-        <button onClick={back} className="flex items-center gap-1.5 text-slate-500 text-[13px] hover:text-slate-700 font-medium">
+        <button onClick={back} className="tbtn-secondary flex items-center gap-1.5 rounded-xl px-3 py-2 text-[13px] font-medium">
           <ChevronLeft size={16} /> Kembali
         </button>
       </div>
@@ -246,13 +246,13 @@ export default function HistoryDetailScreen({ go, onBack }: HistoryDetailScreenP
         <div className="mb-4 grid grid-cols-2 gap-2">
           <button
             onClick={() => setAuthAction('edit')}
-            className="flex items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white py-2.5 text-[12px] font-bold text-slate-700"
+            className="tbtn-edit flex items-center justify-center gap-1.5 rounded-xl py-2.5 text-[12px] font-bold"
           >
             <Pencil size={14} /> Edit Trip
           </button>
           <button
             onClick={() => setAuthAction('add-vehicle')}
-            className="flex items-center justify-center gap-1.5 rounded-xl bg-[#0F172A] py-2.5 text-[12px] font-bold text-white"
+            className="tbtn-primary flex items-center justify-center gap-1.5 rounded-xl py-2.5 text-[12px] font-bold"
           >
             <Plus size={14} /> Tambah Kendaraan
           </button>
@@ -260,7 +260,7 @@ export default function HistoryDetailScreen({ go, onBack }: HistoryDetailScreenP
       )}
 
       {!isSynced && !t.canceled && (
-        <div className="mb-4 flex items-center gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-3.5">
+        <div className="talert-warn mb-4 flex items-center gap-3 rounded-2xl p-3.5">
           <CloudOff size={17} className="shrink-0 text-amber-600" />
           <div className="min-w-0 flex-1">
             <p className="text-[12px] font-bold text-amber-800">Trip belum tersinkron ke server</p>
@@ -282,7 +282,7 @@ export default function HistoryDetailScreen({ go, onBack }: HistoryDetailScreenP
 
       {/* ── Detail Kendaraan (HANYA untuk Trip Muatan) ── */}
       {!isEmptyTrip && (
-        <div className="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 mb-3">
+        <div className="tcard p-4 shadow-sm mb-3">
           <p className="text-[11px] font-bold text-slate-500 mb-3 uppercase tracking-wide">Detail Kendaraan ({vehicles.length})</p>
           {vehicles.map((v, i) => {
             const label = unitLabel(vehicles, i)
@@ -314,7 +314,7 @@ export default function HistoryDetailScreen({ go, onBack }: HistoryDetailScreenP
       )}
 
       {/* ── Foto Kendaraan ── */}
-      <div className="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 mb-3">
+      <div className="tcard p-4 shadow-sm mb-3">
         <p className="text-[11px] font-bold text-slate-500 uppercase tracking-wide mb-3">
           Foto Kendaraan{!isEmptyTrip ? ` (${vehiclePhotos.length})` : ''}
         </p>
@@ -330,7 +330,7 @@ export default function HistoryDetailScreen({ go, onBack }: HistoryDetailScreenP
         )}
 
         {photoStuck && !isEmptyTrip && (
-          <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 mb-3 flex items-start gap-2">
+          <div className="talert-warn rounded-xl p-3 mb-3 flex items-start gap-3">
             <AlertTriangle size={14} className="text-amber-600 shrink-0 mt-0.5" />
             <p className="text-[11px] text-amber-800 leading-snug">
               Foto belum lengkap{missingVehicles.length > 0 && (
@@ -377,11 +377,11 @@ export default function HistoryDetailScreen({ go, onBack }: HistoryDetailScreenP
       </div>
 
       {/* ── Foto: swafoto petugas + ponton secara keseluruhan ── */}
-      <div className="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 mb-3">
+      <div className="tcard p-4 shadow-sm mb-3">
         <p className="text-[11px] font-bold text-slate-500 uppercase tracking-wide mb-3">Foto</p>
 
         {brokenCount > 0 && (
-          <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 mb-3 flex items-start gap-2">
+          <div className="talert-warn rounded-xl p-3 mb-3 flex items-start gap-3">
             <AlertTriangle size={14} className="text-amber-600 shrink-0 mt-0.5" />
             <p className="text-[11px] text-amber-800 leading-snug">
               {brokenCount} foto tidak dapat dimuat dari perangkat.
@@ -446,7 +446,7 @@ export default function HistoryDetailScreen({ go, onBack }: HistoryDetailScreenP
             ? 'bg-red-50 border-red-200'
             : cancelState === 'sent'
               ? 'bg-emerald-50 border-emerald-200'
-              : 'bg-amber-50 border-amber-200'
+              : 'talert-warn'
         }`}>
           <div className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${
             cancelState === 'failed' ? 'bg-red-100' : cancelState === 'sent' ? 'bg-emerald-100' : 'bg-amber-100'
@@ -486,7 +486,7 @@ export default function HistoryDetailScreen({ go, onBack }: HistoryDetailScreenP
           ? 'bg-red-50 border-red-200'
           : isSynced
             ? 'bg-emerald-50 border-emerald-200'
-            : 'bg-amber-50 border-amber-200'
+            : 'talert-warn'
       }`}>
         <div className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${
           sendFailed ? 'bg-red-100' : isSynced ? 'bg-emerald-100' : 'bg-amber-100'

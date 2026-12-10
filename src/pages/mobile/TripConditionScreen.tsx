@@ -42,11 +42,17 @@ export default function TripConditionScreen({ go, onBack }: TripConditionScreenP
     // Putih terang HANYA saat tema gelap aplikasi aktif — diatur di index.css
     // via `html[data-mobile-theme="dark"] button.condition-selected`.
     // Jangan pakai `dark:` Tailwind: itu mengikuti OS, bukan toggle aplikasi.
-    return key === 'muatan' ? 'border-blue-500 bg-blue-50 condition-selected' : 'border-slate-400 bg-slate-50 condition-selected'
+    // `sel-card-selected` = kontrak tema (theme/tokens.css): bg #EFF6FF /
+    // rgba(37,99,235,.14) + outline 1.5px #2563EB/#3B82F6. Kelas outline lama
+    // dipertahankan sebagai basis light mode.
+    return key === 'muatan'
+      ? 'border-blue-500 bg-blue-50 condition-selected sel-card-selected'
+      : 'border-slate-400 bg-slate-50 condition-selected sel-card-selected'
   }
   const dotColor = (key: string) => {
     if (condition !== key) return 'border-slate-200'
-    return key === 'muatan' ? 'border-blue-500 bg-blue-500 condition-dot' : 'border-slate-500 bg-slate-500 condition-dot'
+    // Radio selalu biru saat opsi aktif (kedua opsi status).
+    return 'border-blue-500 bg-blue-500 condition-dot'
   }
 
   return (
@@ -82,7 +88,7 @@ export default function TripConditionScreen({ go, onBack }: TripConditionScreenP
               ocrError: undefined,
             })
           }}
-          className={`w-full rounded-3xl p-5 text-left border-2 transition-all ${borderClass('kosong')}`}
+          className={`w-full rounded-2xl p-5 text-left border-2 transition-all ${borderClass('kosong')}`}
         >
           <div className="flex items-start gap-4">
             <div className={`w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 ${bgForCondition('kosong')}`}>
@@ -106,7 +112,7 @@ export default function TripConditionScreen({ go, onBack }: TripConditionScreenP
             setCondition('muatan')
             patchDraft({ condition: 'muatan' })
           }}
-          className={`w-full rounded-3xl p-5 text-left border-2 transition-all ${borderClass('muatan')}`}
+          className={`w-full rounded-2xl p-5 text-left border-2 transition-all ${borderClass('muatan')}`}
         >
           <div className="flex items-start gap-4">
             <div className={`w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 ${bgForCondition('muatan')}`}>
@@ -128,7 +134,7 @@ export default function TripConditionScreen({ go, onBack }: TripConditionScreenP
       <button
         onClick={() => go('route-select')}
         disabled={!condition}
-        className="btn-dark-primary w-full bg-[#0F172A] text-white font-bold py-4 rounded-2xl text-[13px] disabled:opacity-40 hover:bg-slate-800 active:scale-[0.98] transition-all"
+        className={`tbtn-primary btn-dark-primary w-full bg-[#0F172A] text-white font-bold py-4 rounded-xl text-[13px] hover:bg-slate-800 active:scale-[0.98] transition-all disabled:cursor-not-allowed ${!condition ? 'tbtn-disabled' : ''}`}
       >
         {condition === 'muatan' ? 'Lanjut Pilih Rute' : condition === 'kosong' ? 'Lanjut Pilih Rute' : 'Pilih Status Muatan'}
       </button>

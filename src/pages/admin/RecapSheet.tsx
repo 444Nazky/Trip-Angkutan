@@ -94,6 +94,9 @@ export default function RecapSheet() {
       `rekap-trip-${new Date().toISOString().slice(0, 10)}.xlsx`,
       [{ name: 'Rekap Trip', rows: [
         [`Laporan rekap trip tanggal ${reportRentangLabel(filters)}. Diekspor pada tanggal ${exportTanggalLabel()}`],
+        ['Dicetak', new Date().toLocaleString('id-ID')],
+        ['Rentang Tanggal', reportRentangLabel(filters)],
+        ['Filter Golongan', filters.golongan || 'Semua'],
         [],
         header, ...body, ['', 'Total All Golongan', total.empty, total.loaded, total.total, total.revenue],
       ] }],

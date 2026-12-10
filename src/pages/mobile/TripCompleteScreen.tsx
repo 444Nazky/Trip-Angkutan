@@ -53,7 +53,7 @@ export default function TripCompleteScreen({ go }: TripCompleteScreenProps) {
       }
     : pending
       ? {
-          tone: 'border-amber-200 bg-amber-50',
+          tone: 'talert-warn',
           icon: 'text-amber-500',
           text: 'text-amber-700',
           title: 'Menunggu Sinkronisasi',
@@ -127,13 +127,13 @@ export default function TripCompleteScreen({ go }: TripCompleteScreenProps) {
       <div className="flex gap-3 w-full">
         <button
           onClick={() => go('history-detail')}
-          className="flex-1 py-3.5 rounded-2xl border-2 border-slate-200 text-slate-700 font-semibold text-[13px] hover:bg-slate-50"
+          className="tbtn-secondary flex-1 rounded-xl py-3.5 text-[13px] font-semibold"
         >
           Lihat Detail
         </button>
         <button
           onClick={() => go('home')}
-          className="flex-1 py-3.5 rounded-2xl bg-blue-600 text-white font-bold text-[13px] hover:bg-blue-700"
+          className="tbtn-primary flex-1 rounded-xl py-3.5 text-[13px] font-bold"
         >
           Kembali ke Home
         </button>

@@ -1,12 +1,9 @@
 import { useState, useEffect } from 'react'
 import { Download, Pencil, Search } from 'lucide-react'
-import { fetchPlates, createPlate, updatePlate, deletePlate, type PlateRecord, type PlateStatus } from '../../../services/plates'
+import { fetchPlates, createPlate, updatePlate, deletePlate, movePlateStatus, type PlateRecord, type PlateStatus } from '../../../services/plates'
 import { fetchRegions, type Region } from '../../../services/regions'
-import { downloadXlsx } from '../../../services/xlsx'
+import { downloadXlsx, metaRows, tanggalLabel } from '../../../services/xlsx'
 import { formatPlateNumber, sanitizePlateInput, validatePlate } from '../../../utils/plateFormatter'
-
-
-
 
 interface PlatesTabProps {
   plates: PlateRecord[]
@@ -14,7 +11,14 @@ interface PlatesTabProps {
   showToast: (msg: string, type?: 'success' | 'error') => void
 }
 
-
+type MainGolongan = 'internal' | 'lokal' | 'eksternal'
+const GROUP_ORDER: PlateStatus[] = ['internal', 'lokal', 'eksternal', 'tambahan']
+const GROUP_LABEL: Record<PlateStatus, string> = {
+  internal: 'Internal',
+  lokal: 'Lokal',
+  eksternal: 'Eksternal',
+  tambahan: 'Tambahan',
+}
 
 export function PlatesTab({ plates, onPlatesChange, showToast }: PlatesTabProps) {
   const [regions, setRegions] = useState<Region[]>([])
@@ -22,10 +26,13 @@ export function PlatesTab({ plates, onPlatesChange, showToast }: PlatesTabProps)
   const [editPlateId, setEditPlateId] = useState<string | null>(null)
   const [plateState, setPlateState] = useState<'idle' | 'loading' | 'ready' | 'offline'>('idle')
   const [search, setSearch] = useState('')
-  /** Filter golongan memakai kolom `status` (internal/lokal/eksternal). */
+  /** Filter golongan memakai kolom `status` (internal/lokal/eksternal/tambahan). */
   const [filterGolongan, setFilterGolongan] = useState<'all' | PlateStatus>('all')
   /** Filter region asal ('' = semua region). */
   const [filterRegion, setFilterRegion] = useState('')
+  /** Tujuan "Pindah" per baris kartu Tambahan. */
+  const [moveTarget, setMoveTarget] = useState<Record<string, MainGolongan>>({})
+  const [movingId, setMovingId] = useState<string | null>(null)
 
   useEffect(() => {
     if (plateState !== 'idle') return
@@ -82,16 +89,48 @@ export function PlatesTab({ plates, onPlatesChange, showToast }: PlatesTabProps)
     showToast('No. polisi dihapus')
   }
 
+  /** Pindah satu baris kartu Tambahan ke golongan utama (PUT /plates/:id/status). */
+  const handleMove = async (id: string) => {
+    const target = moveTarget[id]
+    if (!target) return showToast('Pilih golongan tujuan dulu (Internal/Lokal/Eksternal)', 'error')
+    setMovingId(id)
+    try {
+      const res = await movePlateStatus(id, target)
+      if (!res.ok) return showToast(res.reason ?? 'Status plat gagal dipindahkan karena server menolak permintaan', 'error')
+      const fresh = await fetchPlates()
+      if (fresh) onPlatesChange(fresh)
+      setMoveTarget(prev => {
+        const next = { ...prev }
+        delete next[id]
+        return next
+      })
+      showToast(`No. polisi dipindah ke ${target}`)
+    } finally {
+      setMovingId(null)
+    }
+  }
+
   const statusColor = (s: string) =>
-    s === 'internal' ? 'bg-slate-800 text-white' : s === 'lokal' ? 'bg-blue-100 text-blue-700' : 'bg-amber-100 text-amber-700'
+    s === 'internal' ? 'bg-slate-800 text-white'
+      : s === 'lokal' ? 'bg-blue-100 text-blue-700'
+      : s === 'eksternal' ? 'bg-amber-100 text-amber-700'
+      : 'bg-purple-100 text-purple-700'
 
   const q = search.trim().toLowerCase()
-  const visiblePlates = plates.filter(p => {
-    if (filterGolongan !== 'all' && p.status !== filterGolongan) return false
+  /** Basis kartu: saring pencarian + region, BELUM saring golongan. */
+  const basePlates = plates.filter(p => {
     if (filterRegion && String(p.origin_region_id ?? '') !== filterRegion) return false
     if (!q) return true
     return `${p.plate} ${p.owner ?? ''} ${p.origin_region_name ?? ''} ${p.status}`.toLowerCase().includes(q)
   })
+  const countBy: Record<PlateStatus, number> = { internal: 0, lokal: 0, eksternal: 0, tambahan: 0 }
+  for (const p of basePlates) {
+    if (p.status === 'internal' || p.status === 'lokal' || p.status === 'eksternal' || p.status === 'tambahan') {
+      countBy[p.status] += 1
+    }
+  }
+  const groupsToShow = GROUP_ORDER.filter(g => filterGolongan === 'all' || g === filterGolongan)
+  const visiblePlates = basePlates.filter(p => filterGolongan === 'all' || p.status === filterGolongan)
 
   const exportPlates = () => {
     if (visiblePlates.length === 0) {
@@ -107,9 +146,77 @@ export function PlatesTab({ plates, onPlatesChange, showToast }: PlatesTabProps)
     ])
     downloadXlsx(
       `master-kendaraan-${new Date().toISOString().slice(0, 10)}.xlsx`,
-      [{ name: 'Master Kendaraan', rows: [header, ...body] }],
+      [{ name: 'Master Kendaraan', rows: [
+        ...metaRows(`Master data kendaraan. Diekspor pada tanggal ${tanggalLabel()}`, [
+          ['Filter Pencarian', search.trim() || 'Semua'],
+          ['Filter Region', filterRegion ? (regions.find(r => String(r.id) === filterRegion)?.name ?? filterRegion) : 'Semua'],
+          ['Filter Golongan', filterGolongan === 'all' ? 'Semua' : GROUP_LABEL[filterGolongan]],
+          ['Jumlah No. Polisi', visiblePlates.length],
+        ]),
+        header, ...body,
+      ] }],
     )
     showToast('Master Kendaraan (.xlsx) diunduh')
+  }
+
+  const renderRows = (group: PlateStatus) => {
+    const rows = basePlates.filter(p => p.status === group)
+    if (rows.length === 0) {
+      return (
+        <tr>
+          <td colSpan={5} className="p-6 text-center text-slate-400 border border-slate-200">
+            {plates.length === 0 ? 'Belum ada nomor polisi terdaftar' : 'Tidak ada nomor polisi di golongan ini'}
+          </td>
+        </tr>
+      )
+    }
+    return rows.map((p, i) => (
+      <tr key={p.id} className={`${i % 2 === 1 ? 'bg-slate-50/40' : ''} hover:bg-slate-50 transition-colors duration-150`}>
+        <td className="p-4 border border-slate-200 font-mono font-bold tracking-wide">{p.plate}</td>
+        <td className="p-4 border border-slate-200">{p.owner || <span className="text-slate-300">—</span>}</td>
+        <td className="p-4 border border-slate-200">{p.origin_region_name || <span className="text-slate-400">Semua Region</span>}</td>
+        <td className="p-4 border border-slate-200">
+          <span className={`px-2 py-1 rounded-full text-[10px] font-bold ${statusColor(p.status)}`}>{p.status}</span>
+        </td>
+        <td className="p-4 border border-slate-200 text-right">
+          {group === 'tambahan' ? (
+            <span className="inline-flex flex-wrap items-center justify-end gap-2">
+              <select
+                value={moveTarget[p.id] ?? ''}
+                onChange={e => setMoveTarget(prev => ({ ...prev, [p.id]: e.target.value as MainGolongan }))}
+                aria-label={`Pindah ${p.plate} ke golongan`}
+                className="rounded-lg border border-purple-200 bg-purple-50 px-2 py-1.5 text-xs text-slate-700 focus:outline-none focus:ring-2 focus:ring-purple-500"
+              >
+                <option value="">Pindah ke…</option>
+                <option value="internal">Internal</option>
+                <option value="lokal">Lokal</option>
+                <option value="eksternal">Eksternal</option>
+              </select>
+              <button
+                onClick={() => void handleMove(p.id)}
+                disabled={!moveTarget[p.id] || movingId === p.id}
+                className="rounded-lg bg-purple-600 px-2.5 py-1.5 text-xs font-semibold text-white transition hover:bg-purple-700 disabled:opacity-50"
+              >
+                {movingId === p.id ? 'Menyimpan…' : 'Simpan'}
+              </button>
+              <button onClick={() => { setEditPlateId(p.id); setPlateForm({ plate: formatPlateNumber(p.plate), owner: p.owner || '', originRegionId: p.origin_region_id || '', status: p.status }) }}
+                title={`Edit ${p.plate}`}
+                aria-label={`Edit ${p.plate}`}
+                className="text-blue-600 inline-flex items-center"><Pencil size={14} /></button>
+              <button onClick={() => void handleDel(p.id)} className="text-red-500 font-bold text-sm">Hapus</button>
+            </span>
+          ) : (
+            <>
+              <button onClick={() => { setEditPlateId(p.id); setPlateForm({ plate: formatPlateNumber(p.plate), owner: p.owner || '', originRegionId: p.origin_region_id || '', status: p.status }) }}
+                title={`Edit ${p.plate}`}
+                aria-label={`Edit ${p.plate}`}
+                className="text-blue-600 mr-4 inline-flex items-center"><Pencil size={14} /></button>
+              <button onClick={() => void handleDel(p.id)} className="text-red-500 font-bold text-sm">Hapus</button>
+            </>
+          )}
+        </td>
+      </tr>
+    ))
   }
 
   return (
@@ -151,6 +258,7 @@ export function PlatesTab({ plates, onPlatesChange, showToast }: PlatesTabProps)
               <option value="internal">internal</option>
               <option value="lokal">lokal</option>
               <option value="eksternal">eksternal</option>
+              <option value="tambahan">tambahan</option>
             </select></div>
         </div>
         <div className="flex gap-3">
@@ -160,6 +268,33 @@ export function PlatesTab({ plates, onPlatesChange, showToast }: PlatesTabProps)
             {editPlateId ? 'Update' : 'Daftarkan'}
           </button>
         </div>
+      </div>
+
+      {/* Kartu ringkasan per golongan + Tambahan */}
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {GROUP_ORDER.map(g => (
+          <button
+            key={g}
+            type="button"
+            onClick={() => setFilterGolongan(prev => (prev === g ? 'all' : g))}
+            aria-pressed={filterGolongan === g}
+            title={g === 'tambahan' ? 'Plat baru dari mobile yang belum digolongkan' : `Tampilkan kartu ${GROUP_LABEL[g]}`}
+            className={`rounded-2xl border bg-white p-4 text-left shadow-sm transition hover:shadow ${
+              g === 'tambahan' ? 'border-purple-200' : 'border-slate-200'
+            } ${filterGolongan === g ? 'ring-2 ring-blue-500' : ''}`}
+          >
+            <div className="text-[11px] font-bold uppercase tracking-wide text-slate-500">
+              {g === 'tambahan' ? 'Tambahan (dari mobile)' : GROUP_LABEL[g]}
+            </div>
+            <div className="mt-1 flex items-center gap-2">
+              <span className="text-2xl font-black text-slate-900">{countBy[g]}</span>
+              <span className={`px-2 py-1 rounded-full text-[10px] font-bold ${statusColor(g)}`}>{g}</span>
+            </div>
+            <div className="mt-1 text-[11px] text-slate-500">
+              {g === 'tambahan' ? 'Belum digolongkan — pindahkan ke kartu utama' : `${countBy[g]} nomor polisi`}
+            </div>
+          </button>
+        ))}
       </div>
 
       <div className="flex flex-wrap items-center gap-3">
@@ -182,6 +317,7 @@ export function PlatesTab({ plates, onPlatesChange, showToast }: PlatesTabProps)
           <option value="internal">Internal</option>
           <option value="lokal">Lokal</option>
           <option value="eksternal">Eksternal</option>
+          <option value="tambahan">Tambahan</option>
         </select>
         <select
           value={filterRegion}
@@ -203,38 +339,43 @@ export function PlatesTab({ plates, onPlatesChange, showToast }: PlatesTabProps)
         </button>
       </div>
 
-      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-        <div className="overflow-x-auto">
-        <table className="w-full min-w-[640px] border-collapse text-sm">
-          <thead className="bg-slate-100 text-slate-500 text-[10px] uppercase tracking-wide">
-            <tr><th className="text-left p-4 border border-slate-200">No. Polisi</th><th className="text-left p-4 border border-slate-200">Pemilik</th><th className="text-left p-4 border border-slate-200">Region Asal</th><th className="text-left p-4 border border-slate-200">Status</th><th className="text-right p-4 border border-slate-200">Aksi</th></tr>
-          </thead>
-          <tbody>
-            {plateState === 'loading' ? (
-              <tr><td colSpan={5} className="p-6 text-center text-slate-400 animate-pulse border border-slate-200">Memuat...</td></tr>
-            ) : visiblePlates.length === 0 ? (
-              <tr><td colSpan={5} className="p-6 text-center text-slate-400 border border-slate-200">{plates.length === 0 ? 'Belum ada nomor polisi terdaftar' : 'Tidak ada nomor polisi yang cocok dengan filter'}</td></tr>
-            ) : visiblePlates.map((p, i) => (
-              <tr key={p.id} className={`${i % 2 === 1 ? 'bg-slate-50/40' : ''} hover:bg-slate-50 transition-colors duration-150`}>
-                <td className="p-4 border border-slate-200 font-mono font-bold tracking-wide">{p.plate}</td>
-                <td className="p-4 border border-slate-200">{p.owner || <span className="text-slate-300">—</span>}</td>
-                <td className="p-4 border border-slate-200">{p.origin_region_name || <span className="text-slate-400">Semua Region</span>}</td>
-                <td className="p-4 border border-slate-200">
-                  <span className={`px-2 py-1 rounded-full text-[10px] font-bold ${statusColor(p.status)}`}>{p.status}</span>
-                </td>
-                <td className="p-4 border border-slate-200 text-right">
-                  <button onClick={() => { setEditPlateId(p.id); setPlateForm({ plate: formatPlateNumber(p.plate), owner: p.owner || '', originRegionId: p.origin_region_id || '', status: p.status }) }}
-                    title={`Edit ${p.plate}`}
-                    aria-label={`Edit ${p.plate}`}
-                    className="text-blue-600 mr-4 inline-flex items-center"><Pencil size={14} /></button>
-                  <button onClick={() => void handleDel(p.id)} className="text-red-500 font-bold text-sm">Hapus</button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+      {plateState === 'loading' ? (
+        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 text-center text-slate-400 animate-pulse">
+          Memuat...
         </div>
-      </div>
+      ) : (
+        groupsToShow.map(group => (
+          <section
+            key={group}
+            aria-label={`Kartu ${GROUP_LABEL[group]}`}
+            className={`bg-white rounded-2xl border shadow-sm overflow-hidden ${group === 'tambahan' ? 'border-purple-200' : 'border-slate-200'}`}
+          >
+            <header className="flex flex-wrap items-center justify-between gap-2 px-5 pt-4 pb-2">
+              <h4 className="font-bold text-slate-900">
+                {group === 'tambahan' ? 'Tambahan — plat baru dari mobile' : `Golongan ${GROUP_LABEL[group]}`}
+                <span className={`ml-2 px-2 py-0.5 rounded-full text-[10px] font-bold ${statusColor(group)}`}>
+                  {basePlates.filter(p => p.status === group).length} plat
+                </span>
+              </h4>
+              {group === 'tambahan' && (
+                <p className="text-[11px] text-purple-700">
+                  Pilih tujuan di tiap baris lalu Simpan untuk memindah ke kartu utama.
+                </p>
+              )}
+            </header>
+            <div className="overflow-x-auto">
+            <table className="w-full min-w-[640px] border-collapse text-sm">
+              <thead className="bg-slate-100 text-slate-500 text-[10px] uppercase tracking-wide">
+                <tr><th className="text-left p-4 border border-slate-200">No. Polisi</th><th className="text-left p-4 border border-slate-200">Pemilik</th><th className="text-left p-4 border border-slate-200">Region Asal</th><th className="text-left p-4 border border-slate-200">Status</th><th className="text-right p-4 border border-slate-200">Aksi</th></tr>
+              </thead>
+              <tbody>
+                {renderRows(group)}
+              </tbody>
+            </table>
+            </div>
+          </section>
+        ))
+      )}
     </div>
   )
 }

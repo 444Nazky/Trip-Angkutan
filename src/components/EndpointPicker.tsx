@@ -219,14 +219,14 @@ export default function EndpointPicker({ onApplied, withHeader = true, showExtra
         <button
           onClick={() => void handleTestAndApply()}
           disabled={busy}
-          className="rounded-lg bg-blue-600 px-4 py-2 text-xs font-bold text-white transition-colors hover:bg-blue-700 disabled:opacity-50"
+          className={`rounded-lg px-4 py-2 text-xs font-bold transition-colors ${busy ? 'tbtn-disabled' : 'tbtn-primary'}`}
         >
           {busy ? 'Memproses…' : 'Simpan & Terapkan'}
         </button>
         <button
           onClick={() => void handleTestOnly()}
           disabled={busy}
-          className="flex items-center gap-1.5 rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50 disabled:opacity-50"
+          className="tbtn-secondary flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold transition-colors disabled:opacity-50"
         >
           <RefreshCw size={13} /> Tes Koneksi
         </button>

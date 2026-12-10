@@ -1,0 +1,244 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   SISTEM TOKEN WARNA (light default + dark via html[data-mobile-theme="dark"])
+   JANGAN pakai variant `dark:` Tailwind (ikut OS) — dark hanya via atribut
+   data-mobile-theme="dark" milik aplikasi. Light = default (tanpa selector).
+   Nama kelas dipakai agen lain persis — jangan ganti nama.
+   ═════════════════════════════════════════════════════════════════════════ */
+
+/* ── Base: light default; dark via atribut aplikasi ─────────────────────── */
+body,
+.app-root {
+  background-color: #f3f6fa;
+  color: #0f172a;
+}
+html[data-mobile-theme="dark"] body,
+html[data-mobile-theme="dark"] .app-root {
+  background-color: #080d16;
+  color: #f8fafc;
+}
+
+/* ── Tombol utama (sama di kedua tema) ──────────────────────────────────── */
+.tbtn-primary {
+  background-color: #2563eb;
+  color: #ffffff;
+  font-weight: 600;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 12px;
+  box-shadow: 0 4px 14px rgba(37, 99, 235, 0.35);
+}
+.tbtn-primary:hover {
+  background-color: #1d4ed8;
+}
+
+/* ── Tombol hero ────────────────────────────────────────────────────────── */
+.tbtn-hero {
+  background-color: #ffffff;
+  color: #1d4ed8;
+}
+html[data-mobile-theme="dark"] .tbtn-hero {
+  background-color: rgba(15, 23, 42, 0.85);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+/* ── Tombol sekunder ────────────────────────────────────────────────────── */
+.tbtn-secondary {
+  background-color: #ffffff;
+  border: 1px solid #cbd5e1;
+  color: #0f172a;
+}
+html[data-mobile-theme="dark"] .tbtn-secondary {
+  background-color: #182234;
+  border-color: rgba(255, 255, 255, 0.14);
+  color: #f8fafc;
+}
+
+/* ── Tombol nonaktif ────────────────────────────────────────────────────── */
+.tbtn-disabled {
+  background-color: #e2e8f0;
+  color: #94a3b8;
+}
+html[data-mobile-theme="dark"] .tbtn-disabled {
+  background-color: #162032;
+  border: 1px solid rgba(255, 255, 255, 0.05);
+  color: #475569;
+}
+
+/* ── Tombol amber ───────────────────────────────────────────────────────── */
+.tbtn-amber {
+  background-color: #fffbeb;
+  border: 1px solid #fde68a;
+  color: #b45309;
+}
+html[data-mobile-theme="dark"] .tbtn-amber {
+  background-color: rgba(245, 158, 11, 0.15);
+  border-color: rgba(245, 158, 11, 0.35);
+  color: #fbbf24;
+}
+
+/* ── Tombol ikon edit (ikon ikut warna color) ───────────────────────────── */
+.tbtn-edit {
+  background-color: #f8fafc;
+  border: 1px solid #e2e8f0;
+  color: #94a3b8;
+}
+.tbtn-edit svg {
+  color: #94a3b8;
+}
+html[data-mobile-theme="dark"] .tbtn-edit {
+  background-color: #182234;
+  border-color: rgba(255, 255, 255, 0.1);
+  color: #94a3b8;
+}
+html[data-mobile-theme="dark"] .tbtn-edit svg {
+  color: #94a3b8;
+}
+
+/* ── Tombol ikon delete (ikon ikut warna color) ─────────────────────────── */
+.tbtn-delete {
+  background-color: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #ef4444;
+}
+.tbtn-delete svg {
+  color: #ef4444;
+}
+html[data-mobile-theme="dark"] .tbtn-delete {
+  background-color: rgba(239, 68, 68, 0.12);
+  border-color: rgba(239, 68, 68, 0.3);
+  color: #ef4444;
+}
+html[data-mobile-theme="dark"] .tbtn-delete svg {
+  color: #ef4444;
+}
+
+/* ── Kartu ──────────────────────────────────────────────────────────────── */
+.tcard {
+  border-radius: 16px;
+  background-color: #ffffff;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03);
+}
+html[data-mobile-theme="dark"] .tcard {
+  background-color: #111927;
+  border-color: rgba(255, 255, 255, 0.08);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+
+/* ── Kartu dalam ────────────────────────────────────────────────────────── */
+.tinner {
+  border-radius: 12px;
+  background-color: #f8fafc;
+  border: 1px solid #e2e8f0;
+}
+html[data-mobile-theme="dark"] .tinner {
+  background-color: #182234;
+  border-color: rgba(255, 255, 255, 0.07);
+}
+
+/* ── Alert peringatan (aksen untuk ikon/penekanan) ──────────────────────── */
+.talert-warn {
+  background-color: #fefce8;
+  border: 1px solid #fef08a;
+  color: #854d0e;
+}
+.talert-warn svg,
+.talert-warn .talert-accent {
+  color: #b45309;
+}
+html[data-mobile-theme="dark"] .talert-warn {
+  background-color: rgba(245, 158, 11, 0.1);
+  border-color: rgba(245, 158, 11, 0.25);
+  color: #fde68a;
+}
+html[data-mobile-theme="dark"] .talert-warn svg,
+html[data-mobile-theme="dark"] .talert-warn .talert-accent {
+  color: #fbbf24;
+}
+
+/* ── Slot wajib foto ────────────────────────────────────────────────────── */
+.treq-photo {
+  background-color: #fffdf5;
+  border: 1px solid #fde68a;
+}
+html[data-mobile-theme="dark"] .treq-photo {
+  background-color: #191815;
+  border-color: rgba(245, 158, 11, 0.3);
+}
+
+/* ── Stat header (kosong / muatan / tanpa) ──────────────────────────────── */
+.stat-kosong {
+  background-color: #e0f2fe;
+}
+.stat-muatan {
+  background-color: #dcfce7;
+}
+.stat-tanpa {
+  background-color: #ffedd5;
+}
+.stat-num-kosong {
+  color: #0369a1;
+}
+.stat-num-muatan {
+  color: #15803d;
+}
+.stat-num-tanpa {
+  color: #c2410c;
+}
+html[data-mobile-theme="dark"] .stat-kosong {
+  background-color: #0f213a;
+  outline: 1px solid rgba(59, 130, 246, 0.25);
+}
+html[data-mobile-theme="dark"] .stat-muatan {
+  background-color: #0d2620;
+  outline: 1px solid rgba(16, 185, 129, 0.25);
+}
+html[data-mobile-theme="dark"] .stat-tanpa {
+  background-color: #261d11;
+  outline: 1px solid rgba(245, 158, 11, 0.25);
+}
+html[data-mobile-theme="dark"] .stat-num-kosong {
+  color: #60a5fa;
+}
+html[data-mobile-theme="dark"] .stat-num-muatan {
+  color: #34d399;
+}
+html[data-mobile-theme="dark"] .stat-num-tanpa {
+  color: #fbbf24;
+}
+
+/* ── Kartu opsi terpilih ────────────────────────────────────────────────── */
+.sel-card-selected {
+  background-color: #eff6ff;
+  border: 1.5px solid #2563eb;
+}
+html[data-mobile-theme="dark"] .sel-card-selected {
+  background-color: rgba(37, 99, 235, 0.14);
+  border-color: #3b82f6;
+}
+
+/* ── Bottom nav ─────────────────────────────────────────────────────────── */
+.bnav {
+  border-radius: 24px;
+  margin: 12px;
+  background-color: rgba(255, 255, 255, 0.95);
+}
+html[data-mobile-theme="dark"] .bnav {
+  background-color: rgba(17, 25, 39, 0.9);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+.bnav-active {
+  background-color: rgba(59, 130, 246, 0.18);
+  color: #2563eb;
+}
+.bnav-active svg {
+  color: #2563eb;
+}
+html[data-mobile-theme="dark"] .bnav-active {
+  color: #60a5fa;
+}
+html[data-mobile-theme="dark"] .bnav-active svg {
+  color: #60a5fa;
+}

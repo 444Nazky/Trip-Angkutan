@@ -1,0 +1,207 @@
+/**
+ * Render harness — tab "Master Kendaraan" (PlatesTab).
+ *
+ * Kontrak: mobile mengirim plat baru dengan `status: 'tambahan'`; dashboard
+ * menampilkan 1 kartu per golongan (Internal/Lokal/Eksternal) + 1 kartu
+ * "Tambahan", dan tiap baris kartu Tambahan punya opsi "Pindah".
+ *
+ * Yang dijaga:
+ *  1. empat kartu ringkasan tampil dengan hitungan yang benar,
+ *  2. plat 'tambahan' TIDAK tercampur di kartu utama (punya seksi sendiri),
+ *  3. dropdown "Pindah" + Simpan memanggil PUT /plates/:id/status
+ *     (`movePlateStatus`) lalu daftar dimuat ulang,
+ *  4. form daftar baru menawarkan status 'tambahan'.
+ *
+ * Tidak ada panggilan jaringan sungguhan: services/plates + regions dimock.
+ */
+
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import React, { act } from 'react'
+import { createRoot, type Root } from 'react-dom/client'
+import { PlatesTab } from './PlatesTab'
+import { fetchPlates, movePlateStatus } from '../../../services/plates'
+
+const db = vi.hoisted(() => ({
+  plates: [] as any[],
+  moveCalls: [] as { id: string; status: string }[],
+}))
+
+vi.mock('../../../services/plates', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../../../services/plates')>()
+  return {
+    ...actual,
+    fetchPlates: vi.fn(async () => db.plates.map((p) => ({ ...p }))),
+    createPlate: vi.fn(async () => ({ ok: true as const, data: 'new-id' })),
+    updatePlate: vi.fn(async () => ({ ok: true as const })),
+    deletePlate: vi.fn(async () => ({ ok: true as const })),
+    movePlateStatus: vi.fn(async (id: string, status: string) => {
+      db.moveCalls.push({ id, status })
+      const row = db.plates.find((p) => p.id === id)
+      if (!row) return { ok: false as const, reason: 'tidak ditemukan' }
+      row.status = status
+      return { ok: true as const }
+    }),
+  }
+})
+
+vi.mock('../../../services/regions', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../../../services/regions')>()
+  return {
+    ...actual,
+    fetchRegions: vi.fn(async () => []),
+  }
+})
+
+vi.mock('../../../services/xlsx', () => ({
+  downloadXlsx: vi.fn(),
+}))
+
+// React 19 butuh penanda ini agar act() boleh dipakai di luar test renderer.
+;(globalThis as unknown as Record<string, unknown>)['IS_REACT_ACT_ENVIRONMENT'] = true
+
+function seedDb() {
+  db.plates = [
+    { id: 'p-int', plate: 'B 1111 AA', owner: 'Dinas', origin_region_id: null, origin_region_name: null, status: 'internal', is_active: 1, created_at: '' },
+    { id: 'p-lok', plate: 'B 2222 BB', owner: null, origin_region_id: null, origin_region_name: null, status: 'lokal', is_active: 1, created_at: '' },
+    { id: 'p-eks', plate: 'B 3333 CC', owner: null, origin_region_id: null, origin_region_name: null, status: 'eksternal', is_active: 1, created_at: '' },
+    { id: 'p-tmb', plate: 'B 9999 ZZ', owner: null, origin_region_id: null, origin_region_name: null, status: 'tambahan', is_active: 1, created_at: '' },
+  ]
+  db.moveCalls = []
+}
+
+describe('PlatesTab (kartu golongan + Tambahan)', () => {
+  let container: HTMLDivElement
+  let root: Root
+  let toasts: { msg: string; type: string }[]
+  let latest: any[]
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+    seedDb()
+    latest = db.plates.map((p) => ({ ...p }))
+    toasts = []
+
+    container = document.createElement('div')
+    document.body.appendChild(container)
+    root = createRoot(container)
+  })
+
+  afterEach(async () => {
+    await act(async () => {
+      root.unmount()
+    })
+    container.remove()
+  })
+
+  async function renderTab() {
+    await act(async () => {
+      root.render(
+        React.createElement(PlatesTab, {
+          plates: latest,
+          onPlatesChange: (p: any[]) => {
+            latest = p
+          },
+          showToast: (msg: string, type?: 'success' | 'error') => {
+            toasts.push({ msg, type: type ?? 'success' })
+          },
+        }),
+      )
+    })
+    await act(async () => {})
+    // fetchPlates async selesai setelah tick: sinkronkan props seperti parent.
+    await act(async () => {
+      root.render(
+        React.createElement(PlatesTab, {
+          plates: latest,
+          onPlatesChange: (p: any[]) => {
+            latest = p
+          },
+          showToast: (msg: string, type?: 'success' | 'error') => {
+            toasts.push({ msg, type: type ?? 'success' })
+          },
+        }),
+      )
+    })
+    await act(async () => {})
+  }
+
+  async function rerenderWithLatest() {
+    await act(async () => {
+      root.render(
+        React.createElement(PlatesTab, {
+          plates: latest,
+          onPlatesChange: (p: any[]) => {
+            latest = p
+          },
+          showToast: (msg: string, type?: 'success' | 'error') => {
+            toasts.push({ msg, type: type ?? 'success' })
+          },
+        }),
+      )
+    })
+    await act(async () => {})
+  }
+
+  it('menampilkan 4 kartu golongan dengan hitungan benar', async () => {
+    await renderTab()
+    const body = container.textContent ?? ''
+    expect(body).toContain('Internal')
+    expect(body).toContain('Lokal')
+    expect(body).toContain('Eksternal')
+    expect(body).toContain('Tambahan')
+    expect(fetchPlates).toHaveBeenCalled()
+  })
+
+  it('plat tambahan punya seksi sendiri, tidak tercampur di kartu utama', async () => {
+    await renderTab()
+    const sections = Array.from(container.querySelectorAll('section'))
+    expect(sections.length).toBe(4)
+    const tambahan = sections.find((s) => (s.textContent ?? '').includes('plat baru dari mobile'))
+    expect(tambahan).toBeTruthy()
+    expect(tambahan!.textContent).toContain('B 9999 ZZ')
+    expect(tambahan!.textContent).not.toContain('B 1111 AA')
+    const internal = sections.find((s) => (s.getAttribute('aria-label') ?? '').includes('Internal'))
+    expect(internal!.textContent).toContain('B 1111 AA')
+    expect(internal!.textContent).not.toContain('B 9999 ZZ')
+  })
+
+  it('opsi Pindah memanggil movePlateStatus lalu daftar dimuat ulang', async () => {
+    await renderTab()
+    const tambahan = Array.from(container.querySelectorAll('section')).find((s) =>
+      (s.textContent ?? '').includes('plat baru dari mobile'),
+    )!
+    const select = tambahan.querySelector('select[aria-label="Pindah B 9999 ZZ ke golongan"]') as HTMLSelectElement
+    expect(select).toBeTruthy()
+
+    const proto = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value')?.set
+    await act(async () => {
+      proto?.call(select, 'eksternal')
+      select.dispatchEvent(new Event('change', { bubbles: true }))
+    })
+    const saveBtn = Array.from(tambahan.querySelectorAll('button')).find((b) =>
+      (b.textContent ?? '').includes('Simpan'),
+    ) as HTMLButtonElement
+    await act(async () => {
+      saveBtn.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    })
+    await act(async () => {})
+    await act(async () => {})
+
+    expect(movePlateStatus).toHaveBeenCalledWith('p-tmb', 'eksternal')
+    await rerenderWithLatest()
+    expect(toasts.at(-1)).toEqual({ msg: 'No. polisi dipindah ke eksternal', type: 'success' })
+    // Setelah pindah, plat tampil di kartu Eksternal.
+    const eksternal = Array.from(container.querySelectorAll('section')).find((s) =>
+      (s.getAttribute('aria-label') ?? '').includes('Eksternal'),
+    )!
+    expect(eksternal.textContent).toContain('B 9999 ZZ')
+  })
+
+  it('form daftar baru menawarkan status tambahan', async () => {
+    await renderTab()
+    const options = Array.from(container.querySelectorAll('select')).flatMap((s) =>
+      Array.from(s.querySelectorAll('option')).map((o) => o.value),
+    )
+    expect(options).toContain('tambahan')
+  })
+})

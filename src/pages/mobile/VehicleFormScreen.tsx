@@ -3,6 +3,7 @@ import { ChevronLeft, Camera, Ban, Search, X, RefreshCw } from 'lucide-react'
 import { golonganFor, unitLabel, useApp, vehicleTariff } from '../store'
 import { checkPlate, type PlateCheck } from '../../services/plates'
 import {
+  findOfflinePlate,
   getOfflineMaster,
   normalizePlateKey,
   pullOfflineMaster,
@@ -30,6 +31,16 @@ interface VehicleFormScreenProps {
 
 const TYPE_PLACEHOLDER = 'Pilih jenis kendaraan'
 const CATEGORY_PLACEHOLDER = 'Pilih kategori'
+
+/**
+ * Status master plat -> kategori form. Satu-satunya pemetaan yang dipakai
+ * auto-pilih kategori (lihat applyAutoCategory di bawah).
+ */
+const PLATE_STATUS_CATEGORY: Record<string, string> = {
+  internal: 'Internal',
+  lokal: 'Lokal',
+  eksternal: 'Eksternal',
+}
 
 
 
@@ -108,10 +119,11 @@ export default function VehicleFormScreen({ go, onBack }: VehicleFormScreenProps
   }, [masterTypes, tariffs])
   const categories = ['Internal', 'Eksternal', 'Lokal']
   const platesByStatus = useMemo(() => {
-    const grouped: Record<'internal' | 'lokal' | 'eksternal', string[]> = {
+    const grouped: Record<'internal' | 'lokal' | 'eksternal' | 'tambahan', string[]> = {
       internal: [],
       lokal: [],
       eksternal: [],
+      tambahan: [],
     }
     for (const row of offlinePlates) grouped[row.status].push(row.plate)
     return grouped
@@ -171,6 +183,28 @@ export default function VehicleFormScreen({ go, onBack }: VehicleFormScreenProps
   }
   const activeStep = sequentialDone >= 4 ? -1 : sequentialDone
 
+  // `setField` menutup `draft.vehicleForm`, jadi identitasnya berubah setiap
+  // render. Lanjutan async `runCheck` (jawaban server) bisa tiba setelah form
+  // berubah — baca form terbaru lewat ref supaya auto-kategori tidak
+  // menimpa ketikan/format plat yang lebih baru.
+  const vehicleFormRef = useRef(draft.vehicleForm)
+  useEffect(() => { vehicleFormRef.current = draft.vehicleForm }, [draft.vehicleForm])
+
+  /**
+   * Pilih kategori OTOMATIS dari status master plat.
+   *
+   * Hanya dipakai bila plat dikenali master (internal/lokal/eksternal).
+   * Plat tak dikenal TIDAK menyentuh kategori — tetap pilihan manual
+   * petugas. Aturan muatan ikut dijaga seperti `setField`.
+   */
+  const applyAutoCategory = (status: string | null | undefined) => {
+    const auto = (status && PLATE_STATUS_CATEGORY[status]) || ''
+    if (!auto || vehicleFormRef.current.category === auto) return
+    const next = { ...vehicleFormRef.current, category: auto }
+    if (!loadChoiceApplies(next.category, next.type)) next.load = 'loaded'
+    patchDraft({ vehicleForm: next })
+  }
+
   const runCheck = async (p: string) => {
     if (!p.trim()) return
     // Kategori Internal wajib cocok dengan master admin. Jangan tampilkan
@@ -181,8 +215,17 @@ export default function VehicleFormScreen({ go, onBack }: VehicleFormScreenProps
       return
     }
     setPlateError('')
+    // Jalur cepat offline: master di perangkat langsung menentukan kategori
+    // tanpa menunggu server (penting saat sinyal hilang di lapangan).
+    const offlineHit = findOfflinePlate(p)
+    if (offlineHit?.status) applyAutoCategory(offlineHit.status)
     const res = await checkPlate(p, null)
     setCheck(res || null)
+    // Plat DIKENALI master (server maupun cache offline, found=true) ->
+    // kategori mengikuti status master, petugas tidak perlu memilih manual.
+    // Plat TAK DIKENAL (found=false / null) -> kategori tetap pilihan manual
+    // petugas, dan penyimpanan memakai status 'tambahan' (lihat pushVehicle).
+    if (res?.found && res.status) applyAutoCategory(res.status)
   }
 
   const setField = (p: Partial<{ plate: string; type: string; category: string; load: 'loaded' | 'empty' }>) => {
@@ -291,6 +334,19 @@ export default function VehicleFormScreen({ go, onBack }: VehicleFormScreenProps
       return false
     }
     if (!isFormComplete) return false
+    // Kontrak dengan dashboard admin:
+    // - plat TERDAFTAR  -> plateStatus = status normal (internal/lokal/eksternal)
+    // - plat TAK TERDAFTAR (kasus eksternal/lokal baru) -> plateStatus = 'tambahan'
+    //   agar masuk kartu "Tambahan" di dashboard. Kategori form tetap apa yang
+    //   terlihat (hasil auto-pilih atau pilihan manual) supaya validasi server
+    //   (Internal/Eksternal/Lokal) tetap lolos; yang menandai "baru" hanyalah
+    //   plateStatus/status di payload.
+    // `check` diutamakan (jawaban server terbaru); cache offline sebagai
+    // cadangan saat server tidak terjangkau.
+    const offlineHit = findOfflinePlate(plate)
+    const isNew = check != null ? (check.isNew ?? !check.found) : !offlineHit
+    const resolvedStatus = check?.status ?? offlineHit?.status ?? null
+    const plateStatus = !isNew && resolvedStatus ? resolvedStatus : 'tambahan'
     // Kategori = pilihan petugas (Internal / Eksternal / Lokal).
     // Golongan = gol master tarif (I..V) — BEDA hal, jangan dicampur.
     // Kendaraan Internal tidak ditagih (kebijakan: tarif Internal = Rp 0),
@@ -308,7 +364,7 @@ export default function VehicleFormScreen({ go, onBack }: VehicleFormScreenProps
       photoCapturedAt: draft.vPhotoCapturedAt,
       photoLatitude: draft.vPhotoLatitude,
       photoLongitude: draft.vPhotoLongitude,
-      plateStatus: check?.status,
+      plateStatus,
     }
     if (isEditing) patchDraftVehicle(editingIndex, entry)
     else addVehicle(entry)
@@ -610,15 +666,8 @@ export default function VehicleFormScreen({ go, onBack }: VehicleFormScreenProps
         }}
         disabled={!isFormComplete || draftLocked}
         className={`w-full py-3.5 mt-4 rounded-xl font-semibold text-sm transition-colors disabled:cursor-not-allowed ${
-          isFormComplete && !draftLocked
-            ? 'text-white hover:brightness-95'
-            : 'bg-slate-200 text-slate-400'
+          isFormComplete && !draftLocked ? 'tbtn-primary' : 'tbtn-disabled'
         }`}
-        style={
-          isFormComplete && !draftLocked
-            ? { backgroundColor: '#2563EB', color: '#fff' }
-            : undefined
-        }
       >
         {draftLocked
           ? 'Draft Kedaluwarsa'
@@ -641,7 +690,7 @@ export default function VehicleFormScreen({ go, onBack }: VehicleFormScreenProps
           type="button"
           onClick={() => go('trip-summary')}
           disabled={draftLocked}
-          className="w-full py-3 mt-2 rounded-xl font-semibold text-sm text-slate-600 bg-slate-100 hover:bg-slate-200 transition-colors disabled:opacity-50"
+          className="tbtn-secondary w-full py-3 mt-2 rounded-xl font-semibold text-sm transition-colors disabled:opacity-50"
         >
           Pergi ke Halaman Ringkasan
         </button>

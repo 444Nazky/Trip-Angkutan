@@ -146,7 +146,7 @@ export default function TripSummaryScreen({ go, onBack }: TripSummaryScreenProps
     <div className="min-h-screen bg-slate-100">
       <div className="mx-auto max-w-md">
         <header className="page-enter flex items-center gap-3 border-b border-slate-200 bg-white/90 px-4 py-4 backdrop-blur-sm">
-          <button onClick={() => openConfirmDialog('Apakah Anda yakin ingin kembali?', () => (onBack ? onBack() : go(backTo)))} className="flex h-9 w-9 items-center justify-center rounded-full border border-slate-300 bg-transparent text-slate-600">
+          <button onClick={() => openConfirmDialog('Apakah Anda yakin ingin kembali?', () => (onBack ? onBack() : go(backTo)))} className="tbtn-secondary flex h-9 w-9 items-center justify-center rounded-full">
             <ChevronLeft size={18} />
           </button>
           <div>
@@ -155,7 +155,7 @@ export default function TripSummaryScreen({ go, onBack }: TripSummaryScreenProps
           </div>
         </header>
 
-        <main className="anim-stagger space-y-4 p-4">
+        <main className="anim-stagger space-y-3 p-4">
           <section className="rounded-2xl bg-[#0F172A] p-4 text-white shadow-sm">
             <div className="rounded-xl bg-white/5 p-4 ring-1 ring-white/10">
               <div className="mb-3 flex items-center justify-between gap-3">
@@ -176,7 +176,7 @@ export default function TripSummaryScreen({ go, onBack }: TripSummaryScreenProps
           </section>
 
           {draft.condition !== 'kosong' && (
-          <section className="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200">
+          <section className="tcard p-4 shadow-sm">
             <div className="mb-3 flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <Package size={14} className="text-slate-500" />
@@ -187,7 +187,7 @@ export default function TripSummaryScreen({ go, onBack }: TripSummaryScreenProps
                 {!draftLocked && (
                   <button
                     onClick={handleAddVehicle}
-                    className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-transparent px-2.5 py-1.5 text-[10px] font-semibold text-slate-700 transition-colors hover:bg-slate-50 active:scale-[0.98]"
+                    className="tbtn-secondary inline-flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-[10px] font-semibold transition-colors active:scale-[0.98]"
                   >
                     <Plus size={12} /> Tambah
                   </button>
@@ -196,13 +196,13 @@ export default function TripSummaryScreen({ go, onBack }: TripSummaryScreenProps
             </div>
 
             {vehicles.length === 0 ? (
-              <p className="rounded-xl bg-slate-50 p-3 text-[12px] text-slate-500 ring-1 ring-slate-200">
+              <p className="tinner p-3 text-[12px] text-slate-500">
                 Belum ada kendaraan.
               </p>
             ) : (
               <div className="space-y-2">
                 {vehicles.map((v, i) => (
-                  <div key={`${v.plate}-${i}`} className="flex items-center gap-3 rounded-xl bg-slate-50 p-2.5 ring-1 ring-slate-200">
+                  <div key={`${v.plate}-${i}`} className="tinner flex items-center gap-3 p-2.5">
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-[12px] font-medium text-slate-800">{v.plate}</p>
                       <p className="text-[10px] text-slate-500">
@@ -232,7 +232,7 @@ export default function TripSummaryScreen({ go, onBack }: TripSummaryScreenProps
                         <button
                           onClick={() => { patchDraft({ cameraFrom: 'vehicle-form', cameraMode: 'photo', cameraReturn: 'trip-summary', vehiclePhotoTarget: i }); go('camera') }}
                           disabled={draftLocked}
-                          className="rounded-lg border border-slate-300 bg-transparent px-2.5 py-1.5 text-[10px] font-medium text-slate-600 transition-colors hover:bg-white disabled:opacity-40 disabled:hover:bg-transparent"
+                          className="tbtn-secondary rounded-xl px-2.5 py-1.5 text-[10px] font-medium transition-colors disabled:opacity-40"
                         >
                           Foto
                         </button>
@@ -242,7 +242,7 @@ export default function TripSummaryScreen({ go, onBack }: TripSummaryScreenProps
                       <button
                         onClick={() => { editDraftVehicle(i); go('vehicle-form') }}
                         disabled={draftLocked}
-                        className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-300 bg-transparent text-slate-500 transition-colors hover:bg-white disabled:opacity-40 disabled:hover:bg-transparent"
+                        className="tbtn-edit flex h-8 w-8 items-center justify-center rounded-xl transition-colors disabled:opacity-40"
                         aria-label={`Edit kendaraan ${v.plate}`}
                         title="Edit kendaraan"
                       >
@@ -256,7 +256,7 @@ export default function TripSummaryScreen({ go, onBack }: TripSummaryScreenProps
                           }
                         }}
                         disabled={draftLocked}
-                        className="flex h-8 w-8 items-center justify-center rounded-lg border border-red-200 bg-transparent text-red-500 transition-colors hover:bg-red-50 disabled:opacity-40 disabled:hover:bg-transparent"
+                        className="tbtn-delete flex h-8 w-8 items-center justify-center rounded-xl transition-colors disabled:opacity-40"
                         aria-label={`Hapus kendaraan ${v.plate}`}
                         title="Hapus kendaraan"
                       >
@@ -278,9 +278,9 @@ export default function TripSummaryScreen({ go, onBack }: TripSummaryScreenProps
             </div>
           )}
 
-          <section className={`rounded-2xl border bg-white p-4 shadow-sm ${hasSelfie ? 'border-slate-200 ring-1 ring-slate-100' : 'border-amber-300 ring-1 ring-amber-100'}`}>
+          <section className={`tcard p-4 shadow-sm ${hasSelfie ? '' : 'treq-photo'}`}>
             <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-3">
                 <div className={`flex h-10 w-10 items-center justify-center rounded-xl ${hasSelfie ? 'bg-slate-100 text-slate-600' : 'bg-amber-50 text-amber-600'}`}>
                   <User size={16} />
                 </div>
@@ -294,7 +294,7 @@ export default function TripSummaryScreen({ go, onBack }: TripSummaryScreenProps
               <button
                 onClick={() => { patchDraft({ cameraFrom: 'trip-summary', cameraMode: 'selfie', cameraReturn: 'trip-summary' }); go('camera') }}
                 disabled={draftLocked}
-                className={`rounded-lg border bg-transparent px-3 py-1.5 text-[11px] font-semibold transition-colors disabled:opacity-40 ${hasSelfie ? 'border-slate-300 text-slate-700 hover:bg-slate-50' : 'border-amber-400 text-amber-800 hover:bg-amber-50 active:bg-amber-100'}`}
+                className="tbtn-amber rounded-xl px-3 py-1.5 text-[11px] font-semibold transition-colors disabled:opacity-40"
               >
                 {hasSelfie ? 'Ulangi' : 'Ambil'}
               </button>
@@ -321,9 +321,9 @@ export default function TripSummaryScreen({ go, onBack }: TripSummaryScreenProps
             )}
           </section>
 
-          <section className={`rounded-2xl border bg-white p-4 shadow-sm ${hasProof ? 'border-slate-200 ring-1 ring-slate-100' : 'border-amber-300 ring-1 ring-amber-100'}`}>
+          <section className={`tcard p-4 shadow-sm ${hasProof ? '' : 'treq-photo'}`}>
             <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-3">
                 <div className={`flex h-10 w-10 items-center justify-center rounded-xl ${hasProof ? 'bg-slate-100 text-slate-600' : 'bg-amber-50 text-amber-600'}`}>
                   <Camera size={16} />
                 </div>
@@ -339,7 +339,7 @@ export default function TripSummaryScreen({ go, onBack }: TripSummaryScreenProps
               <button
                 onClick={() => { patchDraft({ cameraFrom: 'trip-summary', cameraMode: 'proof', cameraReturn: 'trip-summary' }); go('camera') }}
                 disabled={draftLocked}
-                className={`rounded-lg border bg-transparent px-3 py-1.5 text-[11px] font-semibold transition-colors disabled:opacity-40 ${hasProof ? 'border-slate-300 text-slate-700 hover:bg-slate-50' : 'border-amber-400 text-amber-800 hover:bg-amber-50 active:bg-amber-100'}`}
+                className="tbtn-amber rounded-xl px-3 py-1.5 text-[11px] font-semibold transition-colors disabled:opacity-40"
               >
                 {hasProof ? 'Ulangi' : 'Ambil'}
               </button>
@@ -371,7 +371,7 @@ export default function TripSummaryScreen({ go, onBack }: TripSummaryScreenProps
           </section>
 
           {!canSubmit && (
-            <p className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-[11px] text-amber-800">
+            <p className="talert-warn rounded-xl px-3 py-2.5 text-[11px]">
               {!hasSelfie
                 ? 'Selfie petugas belum diambil.'
                 : !hasProof
@@ -389,11 +389,11 @@ export default function TripSummaryScreen({ go, onBack }: TripSummaryScreenProps
             </div>
           )}
 
-          <div className="space-y-2 pt-1">
+          <div className="space-y-3 pt-1">
             <button
               onClick={handleSubmit}
               disabled={!canSubmit}
-              className="btn-dark-primary w-full rounded-2xl bg-blue-600 py-3.5 text-sm font-semibold text-white transition-colors hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-40"
+              className={`tbtn-primary w-full rounded-xl py-3.5 text-sm font-semibold transition-colors disabled:cursor-not-allowed ${!canSubmit ? 'tbtn-disabled' : ''}`}
             >
               Kirim Trip
             </button>
@@ -426,7 +426,7 @@ export default function TripSummaryScreen({ go, onBack }: TripSummaryScreenProps
             <div className="flex gap-2">
               <button
                 onClick={closeConfirmDialog}
-                className="flex-1 rounded-xl border border-slate-200 bg-transparent py-2.5 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-50"
+                className="tbtn-secondary flex-1 rounded-xl py-2.5 text-sm font-medium transition-colors"
               >
                 Batal
               </button>
@@ -467,8 +467,7 @@ export default function TripSummaryScreen({ go, onBack }: TripSummaryScreenProps
               type="button"
               onClick={photoPreview.onRetake}
               disabled={draftLocked}
-              className="flex-1 rounded-xl py-2.5 text-sm font-semibold text-white disabled:opacity-50"
-              style={{ backgroundColor: '#2563EB' }}
+              className="tbtn-amber flex-1 rounded-xl py-2.5 text-sm font-semibold disabled:opacity-50"
             >
               Foto Ulang
             </button>
@@ -476,7 +475,7 @@ export default function TripSummaryScreen({ go, onBack }: TripSummaryScreenProps
           <button
             type="button"
             onClick={() => setPhotoPreview(null)}
-            className="flex-1 rounded-xl border border-slate-200 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+            className="tbtn-secondary flex-1 rounded-xl py-2.5 text-sm font-semibold"
           >
             Tutup
           </button>

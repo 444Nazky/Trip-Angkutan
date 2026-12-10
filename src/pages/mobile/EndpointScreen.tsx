@@ -154,7 +154,7 @@ function SyncResultCard({ state }: { state: SyncState }) {
     <div
       data-testid="sync-result-card"
       aria-live="polite"
-      className="rounded-2xl border border-slate-200 bg-white"
+      className="tcard rounded-2xl border border-slate-200 bg-white"
       style={{ padding: 16 }}
     >
       <div className="flex items-center justify-between gap-3">
@@ -571,7 +571,7 @@ export default function EndpointScreen({ go }: EndpointScreenProps = {}) {
 
   return (
     <div className="flex flex-col px-4 pb-6 pt-3" style={{ gap: 16 }}>
-      <div className="rounded-2xl border border-slate-200 bg-white p-4">
+      <div className="tcard rounded-2xl border border-slate-200 bg-white p-4">
         <EndpointPicker showExtraActions={false} showManualInput={false} />
       </div>
       <div className="space-y-2">
@@ -580,7 +580,7 @@ export default function EndpointScreen({ go }: EndpointScreenProps = {}) {
           data-testid="refresh-button"
           onClick={() => void handleReloadSession()}
           disabled={busy || syncing}
-          className="flex w-full items-center justify-center gap-2 rounded-2xl bg-blue-600 px-4 py-3 text-sm font-bold text-white transition-colors hover:bg-blue-700 disabled:opacity-50"
+          className={`tbtn-secondary flex w-full items-center justify-center gap-2 rounded-2xl px-4 py-3 text-sm font-bold transition-colors disabled:opacity-50${busy || syncing ? ' tbtn-disabled' : ''}`}
         >
           <RefreshCw size={16} className={busy ? 'animate-spin' : ''} />
           {busy ? 'Memproses…' : 'Refresh'}
@@ -590,7 +590,7 @@ export default function EndpointScreen({ go }: EndpointScreenProps = {}) {
           data-testid="sync-button"
           onClick={() => void handleSyncFromAdmin()}
           disabled={busy || syncing}
-          className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[#0F172A] px-4 py-3 text-sm font-bold text-white transition-colors hover:bg-[#1E293B] disabled:opacity-50"
+          className={`tbtn-secondary flex w-full items-center justify-center gap-2 rounded-2xl px-4 py-3 text-sm font-bold transition-colors disabled:opacity-50${busy || syncing ? ' tbtn-disabled' : ''}`}
         >
           {syncing ? (
             <Loader2 size={16} className="animate-spin" />

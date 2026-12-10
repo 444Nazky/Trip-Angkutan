@@ -287,6 +287,7 @@ async function route(req: Request, url: URL, parts: string[]): Promise<Response>
   if (a === "reports") {
     if (req.method === "GET" && b === "summary") return await rprt.summary(req, url);
     if (req.method === "GET" && b === "trips" && c === "filters") return await rprt.tripFilters(req);
+    if (req.method === "GET" && b === "trips" && c === "export") return await rprt.tripsExport(req, url);
     if (req.method === "GET" && b === "trips") return await rprt.tripsReport(req, url);
     return notFound();
   }
@@ -311,6 +312,11 @@ async function route(req: Request, url: URL, parts: string[]): Promise<Response>
     if (req.method === "GET" && !b) return await plt.getPlates(req, url);
     if (req.method === "POST" && b === "check") return await plt.checkPlate(req);
     if (req.method === "POST" && !b) return await plt.createPlate(req);
+    // "Pindah" kartu Tambahan -> golongan utama. Harus SEBELUM PUT /plates/:id
+    // supaya "status" tidak dianggap id plat.
+    if ((req.method === "PUT" || req.method === "PATCH") && b && c === "status") {
+      return await plt.updatePlateStatus(req, b);
+    }
     if (req.method === "PUT" && b) return await plt.updatePlate(req, b);
     if (req.method === "DELETE" && b) return await plt.deletePlate(req, b);
     return notFound();

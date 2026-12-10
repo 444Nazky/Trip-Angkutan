@@ -1,6 +1,7 @@
 // Reports handlers (port of backend/src/routes/reports.js) — admin only.
 import { db, json, requireAdmin } from "../_shared.ts";
 import { wibDateRange, wibLastDaysRange } from "../_dateRange.ts";
+import { buildXlsx, type XlsxSheet } from "./xlsx.ts";
 import {
   resolveTariff,
   hasColumn,
@@ -502,5 +503,346 @@ export async function tripFilters(req: Request): Promise<Response> {
   } catch (error) {
     console.error("Filters error:", error);
     return json({ error: "Failed to fetch filter options" }, 500);
+  }
+}
+
+// ── Ekspor spreadsheet sisi server (fallback) ────────────────────────────────
+//
+// GET /reports/trips/export memakai filter & kolom data yang SAMA dengan
+// GET /reports/trips (datanya diambil lewat tripsReport, bukan query ulang),
+// lalu membungkusnya menjadi .xlsx dua sheet: "Laporan Trip dan Kendaraan"
+// + "Rekap Trip". Setiap sheet diawali blok header yang sama:
+// judul → dicetak → rentang → filter → ringkasan → tabel data.
+
+export interface TripExportMetaInput {
+  /** Label rentang untuk judul & baris rentang, mis. "1 Jan 2026 s/d 5 Jan 2026". */
+  rangeTitle: string;
+  /** Label tanggal ekspor hari ini, mis. "10 Desember 2026". */
+  exportDate: string;
+  /** Label waktu unduh, mis. "10 Desember 2026, 14.30.05 WIB". */
+  printedAt: string;
+  dermaga: string;
+  route: string;
+  vehicleType: string;
+  golongan: string;
+  muatan: string;
+  lastSync: string;
+  totalTrip: number;
+  totalUnit: number;
+}
+
+/** Blok header di atas setiap sheet ekspor. Teks singkat & padat. */
+export function buildTripExportMeta(m: TripExportMetaInput): (string | number | null)[][] {
+  return [
+    [`Laporan data trip tanggal ${m.rangeTitle}. Diekspor pada tanggal ${m.exportDate}`],
+    ["Dicetak", m.printedAt],
+    ["Rentang Tanggal", m.rangeTitle],
+    ["Filter Dermaga", m.dermaga],
+    ["Filter Rute", m.route],
+    ["Filter Jenis Kendaraan", m.vehicleType],
+    ["Filter Golongan", m.golongan],
+    ["Filter Status Muatan", m.muatan],
+    ["Sinkron Terakhir", m.lastSync],
+    ["Jumlah Trip", m.totalTrip],
+    ["Jumlah Unit", m.totalUnit],
+    [],
+  ];
+}
+
+/** "2026-01-05" -> "5 Januari 2026". Deterministik: hitung via UTC + format WIB. */
+function tanggalId(isoDay: string): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(isoDay.trim());
+  if (!m) return isoDay;
+  const d = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])));
+  return new Intl.DateTimeFormat("id-ID", {
+    timeZone: "Asia/Jakarta",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  }).format(d);
+}
+
+/** "2026-01-05" & "2026-01-05" -> "5 Januari 2026"; beda -> "A s/d B". */
+function rentangTitle(startDay: string, endDay: string): string {
+  if (!startDay && !endDay) return "Semua tanggal";
+  const a = startDay ? tanggalId(startDay) : "Awal";
+  const b = endDay ? tanggalId(endDay) : "Akhir";
+  return a === b ? a : `${a} s/d ${b}`;
+}
+
+function wibDayKey(raw: unknown): string {
+  const s = String(raw ?? "");
+  if (!s) return "";
+  const iso = /Z|[+-]\d{2}:\d{2}$/.test(s) ? s : `${s.replace(" ", "T")}Z`;
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return s.slice(0, 10);
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta" }).format(d);
+}
+
+/** "05/01/2026" + "14:30" dari timestamptz, selalu zona WIB. */
+function wibDateTime(raw: unknown): { date: string; time: string } {
+  const s = String(raw ?? "");
+  if (!s) return { date: "-", time: "-" };
+  const iso = /Z|[+-]\d{2}:\d{2}$/.test(s) ? s : `${s.replace(" ", "T")}Z`;
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return { date: s.slice(0, 10), time: "" };
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Asia/Jakarta",
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  }).formatToParts(d);
+  const get = (t: string) => parts.find((p) => p.type === t)?.value ?? "";
+  return { date: `${get("day")}/${get("month")}/${get("year")}`, time: `${get("hour")}:${get("minute")}` };
+}
+
+/** Label kategori operasional satu kendaraan (samakan dengan klien). */
+function exportGolongan(vehicle: any): string {
+  const resolved = String(vehicle?.kategori ?? "").trim();
+  if (resolved) return resolved;
+  const raw = String(vehicle?.golongan ?? "").trim();
+  const low = raw.toLowerCase();
+  if (low.startsWith("internal")) return "Internal";
+  if (low.startsWith("eksternal")) return "Eksternal";
+  if (low.startsWith("lokal")) return "Lokal";
+  return raw || "-";
+}
+
+function placePair(name?: unknown, code?: unknown): string {
+  const n = String(name ?? "").trim();
+  const c = String(code ?? "").trim();
+  if (n) return c ? `${n} (${c})` : n;
+  return c || "-";
+}
+
+/** Durasi operasional: rute dipilih -> Kirim Trip (bukan waktu sinkron server). */
+function exportDuration(trip: any): string {
+  const start = Date.parse(trip.started_at ?? "");
+  const end = Date.parse(trip.completed_at ?? "");
+  if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) return "-";
+  const total = Math.floor((end - start) / 1000);
+  const h = Math.floor(total / 3600);
+  const m = Math.floor((total % 3600) / 60);
+  const s = total % 60;
+  if (h > 0) return `${h}j ${String(m).padStart(2, "0")}m`;
+  if (m > 0) return `${m}m ${String(s).padStart(2, "0")}d`;
+  return `${s}d`;
+}
+
+const LAPORAN_COLUMNS = [
+  "No Trip", "Tanggal", "Jam Server (WIB)", "Waktu Input (WIB)", "Jam Kirim (WIB)",
+  "Durasi", "Tempat / Wilayah", "Rute Asal", "Rute Tujuan", "Petugas",
+  "No. Polisi", "Jenis Kendaraan", "Golongan", "Status Muatan", "Tarif (Rp)",
+  "Foto", "Lokasi",
+];
+
+const REKAP_COLUMNS = [
+  "Golongan", "Jenis Kendaraan", "Tanpa Muatan", "Dengan Muatan",
+  "Total Kendaraan", "Total Pendapatan (Rp)",
+];
+
+// Urutan rekap mengikuti klien: Internal, Lokal, Eksternal, lalu alfabet.
+const REKAP_GOL_ORDER = ["Internal", "Lokal", "Eksternal"];
+
+// GET /reports/trips/export — unduh .xlsx (butuh admin).
+export async function tripsExport(req: Request, url: URL): Promise<Response> {
+  try {
+    const ctx = await requireAdmin(req);
+    if (!ctx) return json({ error: "Admin access required" }, 403);
+
+    const params = url.searchParams;
+    const dermagaId = params.get("dermagaId");
+    const routeId = params.get("routeId");
+    const vehicleType = (params.get("vehicleType") || "").trim();
+    const golongan = (params.get("golongan") || "").trim();
+    const muatan = (params.get("muatan") || "").trim().toLowerCase();
+
+    // Data + filter SAMA dengan laporan JSON — jangan query ulang sendiri.
+    const report = await tripsReport(req, url);
+    if (report.status !== 200) return report;
+    const trips = (await report.json()) as any[];
+
+    // Label filter terapan ("Semua" bila tidak difilter).
+    let dermagaLabel = "Semua";
+    if (dermagaId) {
+      try {
+        const { data } = await db.from("dermagas").select("id, name, code").eq("id", dermagaId).limit(1);
+        const d = (data ?? [])[0] as any;
+        dermagaLabel = d ? placePair(d.name, d.code) : dermagaId;
+      } catch {
+        dermagaLabel = dermagaId;
+      }
+    }
+    let routeLabel = "Semua";
+    if (routeId) {
+      try {
+        const { data } = await db.from("routes").select("id, name, route_from, route_to").eq("id", routeId).limit(1);
+        const r = (data ?? [])[0] as any;
+        routeLabel = r ? (String(r.name ?? "").trim() || [r.route_from, r.route_to].filter(Boolean).join(" → ") || routeId) : routeId;
+      } catch {
+        routeLabel = routeId;
+      }
+    }
+    const muatanLabel = muatan === "ada" ? "Ada Muatan" : muatan === "tanpa" ? "Tanpa Muatan" : "Semua";
+
+    // Tanggal tampil = filter yang dikirim klien (sama seperti label klien).
+    const startDay = (params.get("startDate") || "").trim();
+    const endDay = (params.get("endDate") || "").trim();
+    const title = rentangTitle(startDay, endDay);
+
+    const now = new Date();
+    const exportDate = new Intl.DateTimeFormat("id-ID", {
+      timeZone: "Asia/Jakarta",
+      day: "numeric",
+      month: "long",
+      year: "numeric",
+    }).format(now);
+    const printedAt = `${exportDate}, ${new Intl.DateTimeFormat("id-ID", {
+      timeZone: "Asia/Jakarta",
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+      hour12: false,
+    }).format(now).replace(/\./g, ":")} WIB`;
+
+    const totalTrip = trips.length;
+    const totalUnit = trips.reduce((n: number, t: any) => n + Number(t.vehicle_count ?? (t.vehicles?.length ?? 0)), 0);
+    const totalRevenue = trips.reduce((s: number, t: any) => s + Number(t.trip_revenue ?? 0), 0);
+    const latest = trips.map((t: any) => String(t.created_at ?? "")).filter(Boolean).sort().pop() ?? "";
+    const lastSync = latest
+      ? (() => {
+        const w = wibDateTime(latest);
+        return `${tanggalId(wibDayKey(latest))} · ${w.time} WIB`;
+      })()
+      : "-";
+
+    const meta = buildTripExportMeta({
+      rangeTitle: title,
+      exportDate,
+      printedAt,
+      dermaga: dermagaLabel,
+      route: routeLabel,
+      vehicleType: vehicleType || "Semua",
+      golongan: golongan || "Semua",
+      muatan: muatanLabel,
+      lastSync,
+      totalTrip,
+      totalUnit,
+    });
+
+    // ── Sheet 1: satu baris per unit kendaraan ──────────────────────────────
+    const body: (string | number | null)[][] = [];
+    for (const t of trips) {
+      for (const v of (t.vehicles ?? []) as any[]) {
+        const stamp = wibDateTime(t.created_at);
+        const input = wibDateTime(t.started_at);
+        const complete = wibDateTime(t.completed_at);
+        const lat = Number(v.latitude);
+        const lng = Number(v.longitude);
+        body.push([
+          t.no_trip,
+          stamp.date,
+          stamp.time,
+          input.time === "-" && !t.started_at ? "-" : input.time,
+          complete.time === "-" && !t.completed_at ? "-" : complete.time,
+          exportDuration(t),
+          t.region_name || t.region_code || "-",
+          placePair(t.route_from_name, t.route_from),
+          placePair(t.route_to_name, t.route_to),
+          t.officer_name || "-",
+          v.no_polisi,
+          v.vehicle_type || "-",
+          exportGolongan(v),
+          Number(v.has_load) > 0 ? "Ada Muatan" : "Tanpa Muatan",
+          Number(v.tariff_amount || 0),
+          v.foto_path || null,
+          Number.isFinite(lat) && Number.isFinite(lng) && (lat || lng) ? `${v.latitude}, ${v.longitude}` : null,
+        ]);
+      }
+    }
+
+    const sheetLaporan: XlsxSheet = {
+      name: "Laporan Trip dan Kendaraan",
+      rows: [
+        ...meta,
+        LAPORAN_COLUMNS,
+        ...body,
+        [],
+        ["TOTAL", `${totalTrip} trip - ${totalUnit} unit`, "", "", "", "", "", "", "", "", "", "", "", "", totalRevenue, "", ""],
+      ],
+    };
+
+    // ── Sheet 2: rekap per golongan & jenis ──────────────────────────────────
+    const groups = new Map<string, Map<string, { jenis: string; loaded: number; empty: number; total: number; revenue: number }>>();
+    for (const t of trips) {
+      for (const v of (t.vehicles ?? []) as any[]) {
+        const g = exportGolongan(v);
+        const jenis = String(v.vehicle_type || "-").trim() || "-";
+        if (!groups.has(g)) groups.set(g, new Map());
+        const rows = groups.get(g)!;
+        if (!rows.has(jenis)) rows.set(jenis, { jenis, loaded: 0, empty: 0, total: 0, revenue: 0 });
+        const row = rows.get(jenis)!;
+        if (Number(v.has_load) > 0) row.loaded++;
+        else row.empty++;
+        row.total++;
+        row.revenue += Number(v.tariff_amount || 0);
+      }
+    }
+    for (const g of REKAP_GOL_ORDER) {
+      if (!groups.has(g)) groups.set(g, new Map());
+    }
+    const ordered = [...groups.entries()].sort((a, b) => {
+      const oa = REKAP_GOL_ORDER.includes(a[0]) ? REKAP_GOL_ORDER.indexOf(a[0]) : REKAP_GOL_ORDER.length;
+      const ob = REKAP_GOL_ORDER.includes(b[0]) ? REKAP_GOL_ORDER.indexOf(b[0]) : REKAP_GOL_ORDER.length;
+      return oa - ob || a[0].localeCompare(b[0]);
+    });
+    const rekapBody: (string | number | null)[][] = [];
+    let gLoaded = 0;
+    let gEmpty = 0;
+    let gTotal = 0;
+    let gRevenue = 0;
+    for (const [g, rows] of ordered) {
+      const list = [...rows.values()].sort((a, b) => a.jenis.localeCompare(b.jenis));
+      for (const r of list) rekapBody.push([g, r.jenis, r.empty, r.loaded, r.total, r.revenue]);
+      const loaded = list.reduce((n, r) => n + r.loaded, 0);
+      const empty = list.reduce((n, r) => n + r.empty, 0);
+      const total = list.reduce((n, r) => n + r.total, 0);
+      const revenue = list.reduce((n, r) => n + r.revenue, 0);
+      gLoaded += loaded;
+      gEmpty += empty;
+      gTotal += total;
+      gRevenue += revenue;
+      rekapBody.push(["", `Total golongan ${g.toLowerCase()}`, empty, loaded, total, revenue]);
+    }
+
+    const sheetRekap: XlsxSheet = {
+      name: "Rekap Trip",
+      rows: [
+        ...meta,
+        REKAP_COLUMNS,
+        ...rekapBody,
+        ["", "Total All Golongan", gEmpty, gLoaded, gTotal, gRevenue],
+      ],
+    };
+
+    const bytes = buildXlsx([sheetLaporan, sheetRekap]);
+    const day = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta" }).format(now);
+    const buffer = bytes.buffer.slice(
+      bytes.byteOffset,
+      bytes.byteOffset + bytes.byteLength,
+    ) as ArrayBuffer;
+    return new Response(buffer, {
+      status: 200,
+      headers: {
+        "content-type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        "content-disposition": `attachment; filename="laporan-trip-${day}.xlsx"`,
+      },
+    });
+  } catch (error) {
+    console.error("Export error:", error);
+    return json({ error: "Failed to export report" }, 500);
   }
 }

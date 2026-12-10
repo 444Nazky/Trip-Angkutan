@@ -167,7 +167,7 @@ export default function ProfileScreen({ go }: ProfileScreenProps) {
         <h2 className="mt-1 text-xl font-bold text-slate-900">Profil Petugas</h2>
       </div>
 
-      <section className="bg-[#0F172A] rounded-3xl p-5 mb-4">
+      <section className="bg-[#0F172A] rounded-2xl p-5 mb-4">
         <div className="flex items-center gap-4 mb-4">
           <img src="/assets/guest-profile.jpeg" alt={officer.name} className="w-16 h-16 rounded-2xl object-cover" />
           <div className="min-w-0">
@@ -205,7 +205,7 @@ export default function ProfileScreen({ go }: ProfileScreenProps) {
 
 
 
-      <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
+      <section className="tcard overflow-hidden rounded-2xl border border-slate-200 bg-white">
         <div className="flex items-center gap-3 px-4 py-3">
           <span className={`flex h-9 w-9 items-center justify-center rounded-xl ${darkMode ? 'bg-blue-50 text-blue-600' : 'bg-slate-100 text-slate-600'}`}>
             {darkMode ? <Moon size={16} /> : <Sun size={16} />}
@@ -235,7 +235,7 @@ export default function ProfileScreen({ go }: ProfileScreenProps) {
         </div>
       </section>
 
-      <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
+      <section className="tcard overflow-hidden rounded-2xl border border-slate-200 bg-white">
         <div className="px-4 pb-2 pt-3">
           <h3 className="text-xs font-semibold text-slate-800">Koneksi</h3>
           <p className="mt-0.5 text-[10px] text-slate-400">Status jaringan</p>
@@ -259,7 +259,7 @@ export default function ProfileScreen({ go }: ProfileScreenProps) {
 
 
 
-      <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
+      <section className="tcard overflow-hidden rounded-2xl border border-slate-200 bg-white">
         <div className="px-4 pb-2 pt-3">
           <h3 className="text-xs font-semibold text-slate-800">Data Lokal</h3>
           <p className="mt-0.5 text-[10px] text-slate-400">Data trip yang sudah tersinkron</p>
@@ -290,7 +290,7 @@ export default function ProfileScreen({ go }: ProfileScreenProps) {
         )}
       </section>
 
-      <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
+      <section className="tcard overflow-hidden rounded-2xl border border-slate-200 bg-white">
         <div className="flex items-center gap-3 p-4">
           <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-100 text-slate-600"><CheckCircle size={16} /></span>
           <div className="min-w-0 flex-1">
@@ -300,11 +300,13 @@ export default function ProfileScreen({ go }: ProfileScreenProps) {
           <button
             onClick={() => void (buttonState.action === 'update' ? applyNow() : checkNow())}
             disabled={buttonState.disabled}
-            className={`flex items-center gap-1.5 rounded-lg border px-3 py-2 text-[10px] font-semibold transition-colors ${
-              buttonState.action === 'update'
-                ? 'border-emerald-400 bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
-                : 'border-slate-300 bg-transparent text-slate-700 hover:border-slate-400 hover:bg-slate-50'
-            } disabled:cursor-not-allowed disabled:border-slate-200 disabled:text-slate-400 disabled:bg-slate-50`}
+            className={`flex items-center gap-1.5 rounded-lg border px-3 py-2 text-[10px] font-semibold transition-colors disabled:cursor-not-allowed ${
+              buttonState.disabled
+                ? 'tbtn-disabled'
+                : buttonState.action === 'update'
+                  ? 'tbtn-primary'
+                  : 'tbtn-secondary'
+            }`}
           >
 
 

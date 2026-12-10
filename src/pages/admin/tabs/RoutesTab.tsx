@@ -4,7 +4,7 @@ import { MapPin, Plus, Pencil, Trash2, X, GripVertical, Search, Download } from 
 import { fetchRoutes, fetchDermagas, createRoute, updateRoute, deleteRoute, reorderRoutes } from '../../../services/dermagas'
 import { fetchGeofenceRules, createGeofenceRule, updateGeofenceRule, deleteGeofenceRule } from '../../../services/geofences'
 import { isShortMapsLink, parseMapsUrl, resolveMapsShortLink, type ParsedGeo } from '../../../services/geo'
-import { downloadXlsx } from '../../../services/xlsx'
+import { downloadXlsx, metaRows, tanggalLabel } from '../../../services/xlsx'
 import type { RouteRow, RouteDermaga, RouteFormState, GeofencePoint } from '../components/types'
 import { emptyRouteForm } from '../components/types'
 import { GEOFENCE_ROLE_LABEL, type GeofencePointRole } from '../../../utils/geofenceRole'
@@ -470,7 +470,13 @@ export function RoutesTab({ showToast }: RoutesTabProps) {
     ])
     downloadXlsx(
       `master-rute-${new Date().toISOString().slice(0, 10)}.xlsx`,
-      [{ name: 'Master Rute', rows: [header, ...body] }],
+      [{ name: 'Master Rute', rows: [
+        ...metaRows(`Master data rute. Diekspor pada tanggal ${tanggalLabel()}`, [
+          ['Filter Pencarian', search.trim() || 'Semua'],
+          ['Jumlah Rute', visibleRoutes.length],
+        ]),
+        header, ...body,
+      ] }],
     )
     showToast('Master Rute (.xlsx) diunduh')
   }

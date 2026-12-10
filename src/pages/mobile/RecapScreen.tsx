@@ -260,20 +260,20 @@ export default function RecapScreen({ go, onBack, embedded = false }: RecapScree
         {!showDetail ? (
           <div className="mt-3">
             <div className="grid grid-cols-3 gap-2">
-              <div className="rounded-2xl bg-[#D6EAF8] px-2 py-3 text-center">
+              <div className="stat-kosong rounded-2xl px-2 py-3 text-center">
                 <Ship size={22} className="mx-auto text-[#2E86C1]" />
                 <p className="mt-1 text-[10px] font-bold leading-tight text-[#1F618D]">Ponton<br />Kosong</p>
-                <p className="mt-0.5 text-[24px] font-black leading-none text-[#1F618D]">{recap.pontonKosong}</p>
+                <p className="stat-num-kosong mt-0.5 text-[24px] font-black leading-none">{recap.pontonKosong}</p>
               </div>
-              <div className="rounded-2xl bg-[#D5F5E3] px-2 py-3 text-center">
+              <div className="stat-muatan rounded-2xl px-2 py-3 text-center">
                 <Container size={22} className="mx-auto text-[#239B56]" />
                 <p className="mt-1 text-[10px] font-bold leading-tight text-[#1E8449]">Ada<br />Muatan</p>
-                <p className="mt-0.5 text-[24px] font-black leading-none text-[#1E8449]">{recap.totalLoaded}</p>
+                <p className="stat-num-muatan mt-0.5 text-[24px] font-black leading-none">{recap.totalLoaded}</p>
               </div>
-              <div className="rounded-2xl bg-[#FDEBD0] px-2 py-3 text-center">
+              <div className="stat-tanpa rounded-2xl px-2 py-3 text-center">
                 <Package size={22} className="mx-auto text-[#D35400]" />
                 <p className="mt-1 text-[10px] font-bold leading-tight text-[#A04000]">Tanpa<br />Muatan</p>
-                <p className="mt-0.5 text-[24px] font-black leading-none text-[#A04000]">{recap.totalEmpty}</p>
+                <p className="stat-num-tanpa mt-0.5 text-[24px] font-black leading-none">{recap.totalEmpty}</p>
               </div>
             </div>
 

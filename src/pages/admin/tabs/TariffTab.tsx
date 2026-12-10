@@ -45,7 +45,7 @@ import {
   fetchVehicleTypes,
   type VehicleType,
 } from '../../../services/vehicleTypes'
-import { downloadXlsx } from '../../../services/xlsx'
+import { downloadXlsx, metaRows, tanggalLabel } from '../../../services/xlsx'
 
 interface TariffTabProps {
   /**
@@ -665,7 +665,15 @@ export function TariffTab({ serverState, showToast }: TariffTabProps) {
     const header = ['Region', 'Jenis Kendaraan', 'Internal', 'Lokal', 'Ada Muatan', 'Kosong']
     downloadXlsx(
       `master-tarif-${new Date().toISOString().slice(0, 10)}.xlsx`,
-      [{ name: 'Master Tarif', rows: [header, ...body] }],
+      [{ name: 'Master Tarif', rows: [
+        ...metaRows(`Master data tarif. Diekspor pada tanggal ${tanggalLabel()}`, [
+          ['Filter Region', filterRegion ? (orderedRegions.find(r => r.id === filterRegion)?.name ?? filterRegion) : 'Semua'],
+          ['Filter Jenis Kendaraan', filterType || 'Semua'],
+          ['Filter Pencarian', search.trim() || 'Semua'],
+          ['Jumlah Baris', body.length],
+        ]),
+        header, ...body,
+      ] }],
     )
     showToast('Master Tarif (.xlsx) diunduh')
   }

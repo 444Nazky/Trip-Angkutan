@@ -5,6 +5,17 @@ function normalizePlate(raw: unknown): string {
   return String(raw ?? "").toUpperCase().replace(/[^A-Z0-9]/g, "");
 }
 
+/** Status plat yang sah end-to-end (mobile mengirim 'tambahan' untuk plat baru). */
+export const PLATE_STATUSES = ["internal", "lokal", "eksternal", "tambahan"] as const;
+export type PlateStatusRow = (typeof PLATE_STATUSES)[number];
+
+/** Golongan utama di kartu dashboard (tanpa 'tambahan'). */
+export const MAIN_PLATE_STATUSES = ["internal", "lokal", "eksternal"] as const;
+
+function isPlateStatus(raw: unknown): raw is PlateStatusRow {
+  return raw === "internal" || raw === "lokal" || raw === "eksternal" || raw === "tambahan";
+}
+
 /** 1-2 huruf + 1-4 angka + 1-3 huruf, sama dengan plateFormatter mobile. */
 const PLATE_SHAPE = /^([A-Z]{1,2})([0-9]{1,4})([A-Z]{1,3})$/;
 
@@ -60,10 +71,14 @@ export async function getPlates(req: Request, url: URL): Promise<Response> {
 }
 
 // POST /plates
+//
+// Kontrak 'tambahan': mobile (peran officer) boleh mendaftarkan plat BARU
+// hanya dengan status 'tambahan'. Admin boleh memakai semua status.
 export async function createPlate(req: Request): Promise<Response> {
   try {
-    const ctx = await requireAdmin(req);
-    if (!ctx) return json({ error: "Admin access required" }, 403);
+    const ctx = await auth(req);
+    if (!ctx) return json({ error: "Invalid token" }, 401);
+    const isAdmin = ctx.role === "admin";
 
     const { plate, owner, originRegionId, status } = await req.json().catch(() => ({})) as any;
     if (!normalizePlate(plate)) return json({ error: "Nomor plat wajib diisi" }, 400);
@@ -81,7 +96,10 @@ export async function createPlate(req: Request): Promise<Response> {
     const existing = (dupRows ?? []).find((p: any) => normalizePlate(p.plate) === norm);
     if (existing) return json({ error: "Plat sudah terdaftar" }, 409);
 
-    const st = ["internal", "lokal", "eksternal"].includes(status) ? status : "internal";
+    if (!isAdmin && status !== "tambahan") {
+      return json({ error: "Petugas hanya boleh mendaftarkan plat berstatus 'tambahan'" }, 403);
+    }
+    const st = isPlateStatus(status) ? status : "internal";
     const { data, error } = await db
       .from("vehicle_plates")
       .insert({
@@ -135,7 +153,7 @@ export async function updatePlate(req: Request, id: string): Promise<Response> {
     if (owner !== undefined) updateData.owner = owner || null;
     if (originRegionId !== undefined) updateData.origin_region_id = originRegionId || null;
     if (status !== undefined) {
-      updateData.status = ["internal", "lokal", "eksternal"].includes(status) ? status : existing.status;
+      updateData.status = isPlateStatus(status) ? status : existing.status;
     }
     if (isActive !== undefined) updateData.is_active = isActive ? 1 : 0;
 
@@ -145,6 +163,33 @@ export async function updatePlate(req: Request, id: string): Promise<Response> {
   } catch (error) {
     console.error("Update plate error:", error);
     return json({ error: `Plat gagal diperbarui karena galat server: ${dbDetail(error)}` }, 500);
+  }
+}
+
+// PUT /plates/:id/status — "Pindah" kartu Tambahan ke golongan utama.
+//
+// Dipakai dropdown "Pindah" pada tiap baris kartu Tambahan di dashboard
+// admin. Admin-only. Target wajib salah satu golongan utama
+// (internal/lokal/eksternal); 'tambahan' bukan tujuan pindah.
+export async function updatePlateStatus(req: Request, id: string): Promise<Response> {
+  try {
+    const ctx = await requireAdmin(req);
+    if (!ctx) return json({ error: "Admin access required" }, 403);
+
+    const { status } = await req.json().catch(() => ({})) as any;
+    if (!(MAIN_PLATE_STATUSES as readonly string[]).includes(status)) {
+      return json({ error: "Status tujuan wajib salah satu: internal, lokal, eksternal" }, 400);
+    }
+
+    const { data: existing } = await db.from("vehicle_plates").select("id").eq("id", id).limit(1).single();
+    if (!existing) return json({ error: "Plate not found" }, 404);
+
+    const { error } = await db.from("vehicle_plates").update({ status }).eq("id", id);
+    if (error) throw error;
+    return json({ success: true, id, status });
+  } catch (error) {
+    console.error("Update plate status error:", error);
+    return json({ error: `Status plat gagal dipindahkan karena galat server: ${dbDetail(error)}` }, 500);
   }
 }
 
@@ -211,17 +256,22 @@ export async function checkPlate(req: Request): Promise<Response> {
 
     let status: string;
     let origin: string | null;
-    if (registered?.status === "internal") {
+    // 'tambahan' = plat baru dari mobile yang belum digolongkan admin.
+    // Untuk tarif ia diperlakukan seperti plat tak terdaftar (lokal/eksternal
+    // menurut region), supaya tidak gratis (internal) dan tidak menagih
+    // jenis tarif 'tambahan' yang tidak ada di tabel tarif.
+    const regStatus = registered?.status === "tambahan" ? null : registered?.status;
+    if (regStatus === "internal") {
       status = "internal";
       origin = registered.origin_region_id || checkpointRegionId;
-    } else if (registered?.status) {
-      status = registered.status;
+    } else if (regStatus) {
+      status = regStatus;
       origin = registered.origin_region_id || originRegionId || checkpointRegionId;
       if (status === "lokal" && origin && checkpointRegionId && origin !== checkpointRegionId) {
         status = "eksternal";
       }
     } else {
-      origin = originRegionId || checkpointRegionId;
+      origin = registered?.origin_region_id || originRegionId || checkpointRegionId;
       status = origin && checkpointRegionId && origin !== checkpointRegionId ? "eksternal" : "lokal";
     }
 

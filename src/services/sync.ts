@@ -1003,6 +1003,14 @@ async function postTripToServer(item: SyncItem, allowReauth = true): Promise<Syn
       latitude: number | null
       longitude: number | null
       tariffAmount: number
+      /**
+       * Status master plat; 'tambahan' = plat belum terdaftar di master
+       * (kartu "Tambahan" di dashboard admin). Kategori operasional tetap
+       * dikirim lewat `kategori` seperti biasa.
+       */
+      plateStatus?: string | null
+      /** Alias kontrak dengan dashboard admin (nilai sama dengan plateStatus). */
+      status?: string | null
     }
 
     const vehicles: VehiclePayload[] = []
@@ -1034,6 +1042,10 @@ async function postTripToServer(item: SyncItem, allowReauth = true): Promise<Syn
         // Kategori operasional (Internal/Eksternal/Lokal) dikirim terpisah;
         // backend memakai ini untuk menentukan tarif (Internal = Rp 0).
         kategori: v.category ?? '',
+        // Status plat diteruskan apa adanya ('tambahan' untuk plat baru);
+        // server versi lama mengabaikan kolom ekstra ini.
+        plateStatus: v.plateStatus ?? null,
+        status: v.plateStatus ?? null,
         hasLoad: v.load ? v.load === 'loaded' : hasLoad,
         photoIndex: vi,
         photoCapturedAt: v.photoCapturedAt ?? null,

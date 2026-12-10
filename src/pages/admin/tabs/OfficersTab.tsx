@@ -4,7 +4,7 @@ import { Lock, Plus, MoreVertical, Pencil, UserX, Trash2, Search, Download } fro
 import { fetchRegions, type Region } from '../../../services/regions'
 import { fetchRoutes, fetchDermagas } from '../../../services/dermagas'
 import { api, failureReason } from '../../../services/api'
-import { downloadXlsx } from '../../../services/xlsx'
+import { downloadXlsx, metaRows, tanggalLabel } from '../../../services/xlsx'
 import type { Officer, BackendOfficerRow, RouteRow, RouteDermaga } from '../components/types'
 import { mergeBackendOfficers } from '../components/officerMerge'
 
@@ -397,7 +397,13 @@ export function OfficersTab({ officers, onSaveOfficers, showToast }: OfficersTab
     })
     downloadXlsx(
       `master-petugas-${new Date().toISOString().slice(0, 10)}.xlsx`,
-      [{ name: 'Master Petugas', rows: [header, ...body] }],
+      [{ name: 'Master Petugas', rows: [
+        ...metaRows(`Master data petugas. Diekspor pada tanggal ${tanggalLabel()}`, [
+          ['Filter Pencarian', search.trim() || 'Semua'],
+          ['Jumlah Petugas', visibleOfficers.length],
+        ]),
+        header, ...body,
+      ] }],
     )
     showToast('Master Petugas (.xlsx) diunduh')
   }
