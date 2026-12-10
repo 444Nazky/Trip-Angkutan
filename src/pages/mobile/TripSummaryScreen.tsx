@@ -435,7 +435,7 @@ export default function TripSummaryScreen({ go, onBack }: TripSummaryScreenProps
                 disabled={confirmDialog.countdown > 0}
                 className={`flex-1 rounded-xl py-2.5 text-sm font-semibold text-white transition-all ${
                   confirmDialog.countdown > 0
-                    ? 'bg-slate-300 cursor-not-allowed'
+                    ? 'tbtn-disabled cursor-not-allowed'
                     : 'bg-red-500 hover:bg-red-600 active:scale-[0.98]'
                 }`}
               >

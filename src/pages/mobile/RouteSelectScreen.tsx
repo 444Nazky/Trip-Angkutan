@@ -486,7 +486,9 @@ export default function RouteSelectScreen({ go, onBack, selectedDockId }: RouteS
           <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center transition-all ${
             isSelected ? 'border-blue-500 bg-blue-500' : 'border-slate-300'
           }`}>
-            {isSelected && <div className="w-2 h-2 rounded-full bg-white" />}
+            {/* Titik putih: bg-[#ffffff] (bukan bg-white) supaya tetap putih di
+                dark — `.bg-white` dipetakan ke navy oleh index.css. */}
+            {isSelected && <div className="w-2 h-2 rounded-full bg-[#ffffff]" />}
           </div>
         </div>
         {distanceLabel ? (

@@ -96,7 +96,7 @@ export default function HomeScreen({ go, onStartTrip }: HomeScreenProps) {
                 <>
                   <button
                     onClick={handleContinueDraft}
-                    className="tbtn-hero btn-dark-primary bg-white text-blue-700 font-bold py-3.5 rounded-xl text-[14px] hover:bg-blue-50 active:scale-95 transition-all w-full flex items-center justify-center gap-2 shadow-lg"
+                    className="tbtn-hero-cta btn-dark-primary font-bold py-3.5 rounded-xl text-[14px] active:scale-95 transition-all w-full flex items-center justify-center gap-2 shadow-lg"
                   >
                     Lanjutkan Trip <ArrowRight size={16} />
                   </button>
@@ -111,7 +111,7 @@ export default function HomeScreen({ go, onStartTrip }: HomeScreenProps) {
               ) : (
                 <button
                   onClick={handleStart}
-                  className="tbtn-hero btn-dark-primary bg-white text-blue-700 font-bold py-3.5 rounded-xl text-[14px] hover:bg-blue-50 active:scale-95 transition-all w-full flex items-center justify-center gap-2 shadow-lg"
+                  className="tbtn-hero-cta btn-dark-primary font-bold py-3.5 rounded-xl text-[14px] active:scale-95 transition-all w-full flex items-center justify-center gap-2 shadow-lg"
                 >
                   Mulai Trip <ArrowRight size={16} />
                 </button>

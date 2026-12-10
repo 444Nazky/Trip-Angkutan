@@ -54,6 +54,9 @@ export default function TripConditionScreen({ go, onBack }: TripConditionScreenP
     // Radio selalu biru saat opsi aktif (kedua opsi status).
     return 'border-blue-500 bg-blue-500 condition-dot'
   }
+  // Titik putih di dalam: bg-[#ffffff] (bukan bg-white) supaya tetap putih
+  // di dark — aturan `.bg-white` di index.css memetakannya ke navy (preceden:
+  // knob toggle ProfileScreen).
 
   return (
     <div className="px-4 pt-2 pb-4">
@@ -101,7 +104,7 @@ export default function TripConditionScreen({ go, onBack }: TripConditionScreenP
               </p>
             </div>
             <div className={`w-5 h-5 rounded-full border-2 shrink-0 mt-0.5 flex items-center justify-center ${dotColor('kosong')}`}>
-              {condition === 'kosong' && <div className="w-2 h-2 rounded-full bg-white" />}
+              {condition === 'kosong' && <div className="w-2 h-2 rounded-full bg-[#ffffff]" />}
             </div>
           </div>
         </button>
@@ -125,7 +128,7 @@ export default function TripConditionScreen({ go, onBack }: TripConditionScreenP
               </p>
             </div>
             <div className={`w-5 h-5 rounded-full border-2 shrink-0 mt-0.5 flex items-center justify-center ${dotColor('muatan')}`}>
-              {condition === 'muatan' && <div className="w-2 h-2 rounded-full bg-white" />}
+              {condition === 'muatan' && <div className="w-2 h-2 rounded-full bg-[#ffffff]" />}
             </div>
           </div>
         </button>

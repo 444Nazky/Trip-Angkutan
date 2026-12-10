@@ -68,10 +68,10 @@ export default function DermagaSelectScreen({ dermagas, onSelected, onCancel }: 
           <button
             key={dm.id}
             onClick={() => setSelected(dm.id)}
-            className={`w-full bg-white rounded-2xl p-4 shadow-sm border-2 transition-all flex items-center gap-4 ${
+            className={`w-full rounded-2xl p-4 shadow-sm border-2 transition-all flex items-center gap-4 ${
               selected === dm.id
                 ? 'border-blue-500 bg-blue-50'
-                : 'border-slate-100 hover:border-slate-200'
+                : 'bg-white border-slate-100 hover:border-slate-200'
             }`}
           >
             <div className={`w-12 h-12 rounded-xl flex items-center justify-center ${

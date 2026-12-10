@@ -41,14 +41,14 @@ export default function GuestLoginPrompt() {
   if (!message) return null
 
   return (
-    <div className="fixed inset-x-3 bottom-4 z-[95] flex justify-center pointer-events-none">
-      <div className="pointer-events-auto w-full max-w-md rounded-2xl border border-amber-200 bg-amber-50 shadow-lg shadow-amber-900/10 p-3.5 flex items-start gap-3">
+    <div className="fixed inset-x-3 bottom-28 z-[96] flex justify-center pointer-events-none">
+      <div className="pointer-events-auto w-full max-w-md rounded-2xl border border-slate-700 bg-[#0F172A] p-3.5 flex items-start gap-3 shadow-xl shadow-slate-900/40">
         <span className="mt-0.5 shrink-0 w-7 h-7 rounded-xl bg-amber-500 text-white flex items-center justify-center">
           <LogIn size={15} />
         </span>
         <div className="min-w-0 flex-1">
-          <p className="text-[12px] font-black text-amber-800">Mode tamu (lihat saja)</p>
-          <p className="text-[11px] text-amber-700 mt-0.5 break-words">{message}</p>
+          <p className="text-[12px] font-black text-white">Mode tamu (lihat saja)</p>
+          <p className="text-[11px] text-slate-300 mt-0.5 break-words">{message}</p>
           <button
             onClick={() => { setMessage(null); logout() }}
             className="mt-2 rounded-xl bg-amber-500 px-3 py-1.5 text-[11px] font-bold text-white active:scale-95"
@@ -58,7 +58,7 @@ export default function GuestLoginPrompt() {
         </div>
         <button
           onClick={() => setMessage(null)}
-          className="shrink-0 text-amber-400 hover:text-amber-600 p-1"
+          className="shrink-0 text-slate-400 hover:text-white p-1"
           aria-label="Tutup notifikasi"
         >
           <X size={14} />

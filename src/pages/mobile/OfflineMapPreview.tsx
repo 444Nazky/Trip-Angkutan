@@ -631,7 +631,7 @@ export default function OfflineMapPreview({
       >
         <LocateFixed size={16} />
       </button>
-      <span className="pointer-events-none absolute bottom-1 left-14 text-[9px] text-slate-500">
+      <span className="pointer-events-none absolute bottom-1 left-14 text-[9px] text-[#64748b]">
         © OpenStreetMap
       </span>
     </div>

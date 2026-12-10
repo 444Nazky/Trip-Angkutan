@@ -257,3 +257,24 @@ html[data-mobile-theme="dark"] .bnav-active {
 html[data-mobile-theme="dark"] .bnav-active svg {
   color: #60a5fa;
 }
+
+/* ── Hero CTA Beranda (Mulai/Lanjutkan Trip): putih di kedua tema ──────── */
+.tbtn-hero-cta {
+  background-color: #ffffff;
+  color: #1d4ed8;
+}
+html[data-mobile-theme="dark"] .tbtn-hero-cta {
+  background-color: #ffffff;
+  color: #111111;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+/* ── Dropzone unggah foto: abu netral + dashed ────────────────────────── */
+.tdropzone {
+  background-color: #f8fafc;
+  border: 1.5px dashed #cbd5e1;
+}
+html[data-mobile-theme="dark"] .tdropzone {
+  background-color: #182234;
+  border: 1.5px dashed rgba(255, 255, 255, 0.16);
+}

@@ -1069,11 +1069,11 @@ html[data-mobile-theme="dark"] .text-\[\#0F172A\] {
    Dot indikator hanya border-nya yang diputihkan supaya titik putih di
    dalamnya tetap kelihatan. */
 html[data-mobile-theme="dark"] button.condition-selected {
-  border-color: #ffffff !important;
-  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.55), 0 0 18px rgba(255, 255, 255, 0.18);
+  border-color: #2563ea !important;
+  box-shadow: 0 0 0 2px rgba(37, 99, 234, 0.45), 0 0 18px rgba(37, 99, 234, 0.18);
 }
 html[data-mobile-theme="dark"] .condition-selected .condition-dot {
-  border-color: #ffffff !important;
+  border-color: #2563ea !important;
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -1087,7 +1087,7 @@ html[data-mobile-theme="dark"] .condition-selected .condition-dot {
 .recap-wrap {
   background-color: #ffffff;
   border: 2px solid #d6e2ec;
-  border-radius: 0;
+  border-radius: 12px;
   overflow: hidden;
 }
 .recap-table {
@@ -1139,7 +1139,7 @@ html[data-mobile-theme="dark"] .condition-selected .condition-dot {
 .recap-totalbar {
   background-color: #f1f5f9;
   border: 2px solid #d6e2ec;
-  border-radius: 0;
+  border-radius: 12px;
 }
 .recap-totalbar-label { color: #0b4f7a; }
 .recap-totalbar-loaded { color: #059669; }

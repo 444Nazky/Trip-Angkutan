@@ -164,7 +164,7 @@ export default function FloatingBottomNav({ activeScreen, onNavigate }: Floating
                 disabled={confirmDialog.countdown > 0}
                 className={`flex-1 rounded-xl py-2.5 text-sm font-semibold text-white transition-all ${
                   confirmDialog.countdown > 0
-                    ? 'tbtn-disabled bg-slate-300 cursor-not-allowed'
+                    ? 'tbtn-disabled cursor-not-allowed'
                     : 'tbtn-primary bg-blue-600 hover:bg-blue-700 active:scale-[0.98]'
                 }`}
               >
