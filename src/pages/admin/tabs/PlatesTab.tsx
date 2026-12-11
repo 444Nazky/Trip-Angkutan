@@ -173,7 +173,7 @@ export function PlatesTab({ plates, onPlatesChange, showToast }: PlatesTabProps)
     return rows.map((p, i) => (
       <tr key={p.id} className={`${i % 2 === 1 ? 'bg-slate-50/40' : ''} hover:bg-slate-50 transition-colors duration-150`}>
         <td className="p-4 border-2 border-slate-200 font-mono font-bold tracking-wide">{p.plate}</td>
-        <td className="p-4 border-2 border-slate-200">{p.owner || <span className="text-slate-300">—</span>}</td>
+        <td className="p-4 border-2 border-slate-200">{p.owner || ''}</td>
         <td className="p-4 border-2 border-slate-200">{p.origin_region_name || <span className="text-slate-400">Semua Region</span>}</td>
         <td className="p-4 border-2 border-slate-200">
           <span className={`px-2 py-1 rounded-full text-[10px] font-bold ${statusColor(p.status)}`}>{p.status}</span>
@@ -286,12 +286,11 @@ export function PlatesTab({ plates, onPlatesChange, showToast }: PlatesTabProps)
             <div className="text-[11px] font-bold uppercase tracking-wide text-slate-500">
               {g === 'tambahan' ? 'Tambahan (dari mobile)' : GROUP_LABEL[g]}
             </div>
-            <div className="mt-1 flex items-center gap-2">
-              <span className="text-2xl font-black text-slate-900">{countBy[g]}</span>
-              <span className={`px-2 py-1 rounded-full text-[10px] font-bold ${statusColor(g)}`}>{g}</span>
+            <div className="mt-1 flex items-center justify-center gap-2">
+              <span className="text-4xl font-black text-slate-900">{countBy[g]}</span>
             </div>
-            <div className="mt-1 text-[11px] text-slate-500">
-              {g === 'tambahan' ? 'Belum digolongkan — pindahkan ke kartu utama' : `${countBy[g]} nomor polisi`}
+            <div className="mt-1 text-center text-[11px] text-slate-500">
+              {g === 'tambahan' ? 'Belum digolongkan, pindahkan ke kartu utama' : `${countBy[g]} nomor polisi`}
             </div>
           </button>
         ))}
@@ -352,10 +351,7 @@ export function PlatesTab({ plates, onPlatesChange, showToast }: PlatesTabProps)
           >
             <header className="flex flex-wrap items-center justify-between gap-2 bg-slate-800 px-5 py-3">
               <h4 className="font-bold text-white">
-                {group === 'tambahan' ? 'Tambahan — plat baru dari mobile' : `Golongan ${GROUP_LABEL[group]}`}
-                <span className={`ml-2 px-2 py-0.5 rounded-full text-[10px] font-bold ${statusColor(group)}`}>
-                  {basePlates.filter(p => p.status === group).length} plat
-                </span>
+                {group === 'tambahan' ? 'Tambahan (plat baru dari mobile)' : `Golongan ${GROUP_LABEL[group]}`}
               </h4>
               {group === 'tambahan' && (
                 <p className="text-[11px] text-purple-300">
