@@ -162,6 +162,8 @@ export interface PlateRecord {
    * admin menampilkannya dan memakainya sebagai nilai awal dropdown Pindah.
    */
   pending_status?: 'lokal' | 'eksternal' | null
+  /** Golongan tarif (I..V) yang dibawa plat baru dari mobile. */
+  golongan?: string | null
   is_active: number
   created_at: string
 }

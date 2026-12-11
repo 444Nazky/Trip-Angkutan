@@ -383,6 +383,7 @@ export async function ensureTambahanPlate(
   kategori?: unknown,
   officerId?: string | null,
   dermagaId?: string | null,
+  golongan?: unknown,
 ): Promise<void> {
   const key = normalizePlateKey(noPolisi);
   if (!key) return;
@@ -409,6 +410,11 @@ export async function ensureTambahanPlate(
     const pending = pendingStatusFromKategori(kategori);
     if (pending && await supportsColumn("vehicle_plates", "pending_status")) {
       row.pending_status = pending;
+    }
+    // Golongan tarif (I..V) dari jenis kendaraan yang dipilih petugas.
+    const gol = normalizeGolongan(golongan);
+    if (gol && await supportsColumn("vehicle_plates", "golongan")) {
+      row.golongan = gol.toUpperCase();
     }
     // Jejak pendaftaran mobile untuk kartu history dashboard admin.
     if (await supportsColumn("vehicle_plates", "created_source")) {
@@ -492,7 +498,7 @@ async function insertVehicleRow(
   // supaya muncul di kartu "Tambahan" dashboard admin. Best-effort: tidak
   // boleh menggagalkan trip bila gagal.
   if (vehiclePlateStatus(vehicle) === "tambahan") {
-    await ensureTambahanPlate(vehicle.noPolisi, kategori, officerId, dermagaId);
+    await ensureTambahanPlate(vehicle.noPolisi, kategori, officerId, dermagaId, golonganRaw);
   }
 
   return vehicleId;

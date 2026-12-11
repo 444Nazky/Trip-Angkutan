@@ -65,7 +65,7 @@ function seedDb() {
     { id: 'p-int', plate: 'B 1111 AA', owner: 'Dinas', sid: 'A000001', unit: 'SMWE', application: 'SELF LOADER', object_type: 'TRADO', origin_region_id: null, origin_region_name: null, status: 'internal', is_active: 1, created_at: '' },
     { id: 'p-lok', plate: 'B 2222 BB', owner: null, sid: 'A000002', unit: 'SRIE', application: 'MINI BUS', object_type: 'MINI BUS', origin_region_id: null, origin_region_name: null, status: 'lokal', is_active: 1, created_at: '' },
     { id: 'p-eks', plate: 'B 3333 CC', owner: null, sid: 'A000003', unit: 'STWE', application: 'DUMP TRUCK', object_type: 'DUMP TRUCK', origin_region_id: null, origin_region_name: null, status: 'eksternal', is_active: 1, created_at: '' },
-    { id: 'p-tmb', plate: 'B 9999 ZZ', owner: null, sid: 'A000004', unit: 'SJRE', application: 'MOTOR GRADER', object_type: 'MTR GRADER', origin_region_id: null, origin_region_name: null, status: 'tambahan', pending_status: 'lokal', is_active: 1, created_at: '' },
+    { id: 'p-tmb', plate: 'B 9999 ZZ', owner: null, sid: 'A000004', unit: 'SJRE', application: 'MOTOR GRADER', object_type: 'MTR GRADER', origin_region_id: null, origin_region_name: null, status: 'tambahan', pending_status: 'lokal', golongan: 'III', is_active: 1, created_at: '' },
   ]
   db.moveCalls = []
 }
@@ -334,6 +334,8 @@ describe('PlatesTab (kartu golongan + Tambahan)', () => {
     )!
     // Golongan sementara dari form mobile tampil di kolom Golongan.
     expect(tambahan.textContent).toContain('Lokal')
+    // Nomor golongan tarif yang dibawa plat baru ikut tampil.
+    expect(tambahan.textContent).toContain('Gol. III')
     const select = tambahan.querySelector('select[aria-label="Pindah B 9999 ZZ ke golongan"]') as HTMLSelectElement
     expect(select.value).toBe('lokal')
 

@@ -195,7 +195,7 @@ const TABLES: Record<string, FakeTable> = {
   vehicle_plates: {
     columns: new Set([
       "id", "plate", "owner", "origin_region_id", "status", "is_active", "created_at",
-      "pending_status",
+      "pending_status", "golongan",
     ]),
     rows: [],
   },
@@ -977,6 +977,7 @@ Deno.test("sync plat baru 'tambahan' membuat record master + tarif ikut kategori
   assertEquals(plates[0].status, "tambahan");
   // Golongan sementara mengikuti kategori yang dipilih petugas di mobile.
   assertEquals(plates[0].pending_status, "eksternal");
+  assertEquals(plates[0].golongan, "I");
   assertEquals(String(plates[0].plate).replace(/\s+/g, "").toUpperCase(), "B9999TAM");
 
   // Tarif tidak rusak: kategori Eksternal bermuatan ikut tarif region.
@@ -1066,6 +1067,7 @@ Deno.test("plat tambahan kategori Lokal menyimpan golongan sementara 'lokal'", a
   assertEquals(plates.length, 1, `harus 1 record master: ${JSON.stringify(plates)}`);
   assertEquals(plates[0].status, "tambahan");
   assertEquals(plates[0].pending_status, "lokal");
+  assertEquals(plates[0].golongan, "I");
 });
 
 Deno.test("plat tambahan kategori Internal TIDAK dibuatkan record master", async () => {

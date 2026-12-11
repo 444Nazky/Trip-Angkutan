@@ -301,7 +301,7 @@ export function PlatesTab({ plates, onPlatesChange, showToast }: PlatesTabProps)
   const basePlates = plates.filter(p => {
     if (filterRegion && String(p.origin_region_id ?? '') !== filterRegion) return false
     if (!q) return true
-    return `${p.plate} ${p.sid ?? ''} ${p.unit ?? ''} ${p.application ?? ''} ${p.object_type ?? ''} ${p.origin_region_name ?? ''} ${p.status}`
+    return `${p.plate} ${p.golongan ?? ''} ${p.sid ?? ''} ${p.unit ?? ''} ${p.application ?? ''} ${p.object_type ?? ''} ${p.origin_region_name ?? ''} ${p.status}`
       .toLowerCase()
       .includes(q)
   })
@@ -383,10 +383,15 @@ export function PlatesTab({ plates, onPlatesChange, showToast }: PlatesTabProps)
       >
         <td className={`${cell} font-mono text-[12px] ${isDefaultRow(p) ? 'border-l-4 border-l-blue-600 font-bold text-blue-700' : 'text-slate-500'}`}>{p.sid || '-'}</td>
         <td className={`${cell} font-mono font-bold tracking-wide ${isDefaultRow(p) ? 'text-blue-700' : ''}`}>
-          <span className="inline-flex items-center gap-2" data-plate={p.plate}>
-            <span>{p.plate}</span>
-            {isDefaultRow(p) && (
-              <span className="rounded-full bg-blue-600 px-2 py-0.5 text-[10px] font-bold text-white">DEFAULT</span>
+          <span className="flex flex-col" data-plate={p.plate}>
+            <span className="inline-flex items-center gap-2">
+              <span>{p.plate}</span>
+              {isDefaultRow(p) && (
+                <span className="rounded-full bg-blue-600 px-2 py-0.5 text-[10px] font-bold text-white">DEFAULT</span>
+              )}
+            </span>
+            {p.golongan && (
+              <span className="text-[10px] font-normal text-slate-500">Gol. {p.golongan}</span>
             )}
           </span>
         </td>
