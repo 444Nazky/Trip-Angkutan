@@ -125,31 +125,9 @@ function Fraction({ loaded, total }: { loaded: number; total: number }) {
 }
 
 function SyncResultCard({ state, label, checkLabel = 'cek server...' }: { state: SyncState; label: string; checkLabel?: string }) {
-  const isDone = state.phase === 'done'
-  const acc = accumulate(state.items)
   // Ringkasan "gagal ..." selalu tampil merah; "sukses ..." tetap hijau.
+  // Satu baris ini satu-satunya teks status di kartu, dan letaknya paling bawah.
   const summaryFailed = (state.summary ?? '').startsWith('gagal')
-
-  const title =
-    state.phase === 'error'
-      ? 'gagal'
-      : isDone
-        ? 'sukses'
-        : 'sinkron...'
-
-  const badge =
-    state.phase === 'error'
-      ? 'Gagal'
-      : isDone
-        ? state.finishedAt ?? ''
-        : `sukses ${acc.done}/${acc.total}`
-
-  const badgeClass =
-    state.phase === 'error'
-      ? 'bg-red-50 text-red-600'
-      : isDone
-        ? 'bg-emerald-50 text-emerald-700'
-        : 'bg-blue-50 text-blue-700'
 
   return (
     <div
@@ -159,13 +137,6 @@ function SyncResultCard({ state, label, checkLabel = 'cek server...' }: { state:
       className="tcard"
       style={{ padding: 16 }}
     >
-      <div className="flex items-center justify-between gap-3">
-        <p className="text-sm font-bold text-slate-900">{label}: {title}</p>
-        <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${badgeClass}`}>
-          {badge}
-        </span>
-      </div>
-
       {state.phase === 'error' ? (
         <div className="flex flex-col items-center py-5 text-center">
           <div className="flex h-11 w-11 items-center justify-center rounded-full bg-red-50">
@@ -176,7 +147,7 @@ function SyncResultCard({ state, label, checkLabel = 'cek server...' }: { state:
           </p>
         </div>
       ) : (
-        <div className="mt-3 space-y-3">
+        <div className="space-y-3">
           <div className="flex items-start gap-2">
             {state.checkProgress >= 100 ? (
               <Check size={14} strokeWidth={3} className="mt-0.5 shrink-0" color={GREEN} />
@@ -250,10 +221,6 @@ export default function EndpointScreen({ go }: EndpointScreenProps = {}) {
   // Satu tombol "Sinkronisasi" menjalankan Download lalu Upload berurutan.
   // Laporan output dipisah 2 kartu ringkas (tanpa rincian item): Download + Upload.
   const [syncing, setSyncing] = useState(false)
-  const [downloadStatus, setDownloadStatus] = useState<string | null>(null)
-  const [uploadStatus, setUploadStatus] = useState<string | null>(null)
-  const [downloadFailed, setDownloadFailed] = useState(false)
-  const [uploadFailed, setUploadFailed] = useState(false)
   const [downloadState, setDownloadState] = useState<SyncState>(IDLE_SYNC)
   const [uploadState, setUploadState] = useState<SyncState>(IDLE_SYNC)
   const [pendingCount, setPendingCount] = useState(0)
@@ -400,8 +367,6 @@ export default function EndpointScreen({ go }: EndpointScreenProps = {}) {
   /** Fase UNDUH: tarik data master admin → HP (prefetch force).
       Mengembalikan false untuk mode tamu (upload dilewati). */
   async function runDownload(): Promise<boolean> {
-    setDownloadStatus(null)
-    setDownloadFailed(false)
     setDownloadState({
       phase: 'running',
       checkProgress: 0,
@@ -426,10 +391,8 @@ export default function EndpointScreen({ go }: EndpointScreenProps = {}) {
           setDownloadState(prev => ({
             ...prev,
             phase: 'error',
-            error: reason,
+            error: `gagal, ${reason}`,
           }))
-          setDownloadFailed(true)
-          setDownloadStatus(`gagal, ${reason}`)
           return false
         }
 
@@ -449,8 +412,6 @@ export default function EndpointScreen({ go }: EndpointScreenProps = {}) {
           items: officerItems,
           summary: guestLine,
         }))
-        setDownloadFailed(false)
-        setDownloadStatus(guestLine)
         await delay(400)
         go?.('profile')
       } catch {
@@ -459,8 +420,6 @@ export default function EndpointScreen({ go }: EndpointScreenProps = {}) {
           phase: 'error',
           error: 'gagal, sambungan terputus, coba lagi',
         }))
-        setDownloadFailed(true)
-        setDownloadStatus('gagal, sambungan terputus, coba lagi')
         return false
       }
       // Mode tamu selesai di sini — upload dilewati.
@@ -481,10 +440,8 @@ export default function EndpointScreen({ go }: EndpointScreenProps = {}) {
         setDownloadState(prev => ({
           ...prev,
           phase: 'error',
-          error: reason,
+          error: `gagal, ${reason}`,
         }))
-        setDownloadFailed(true)
-        setDownloadStatus(`gagal, ${reason}`)
         return false
       }
 
@@ -584,8 +541,6 @@ export default function EndpointScreen({ go }: EndpointScreenProps = {}) {
         finishedAt: formatClock(new Date()),
         summary: finalLine,
       }))
-      setDownloadFailed(false)
-      setDownloadStatus(finalLine)
       return true
     } catch {
       setDownloadState(prev => ({
@@ -593,8 +548,6 @@ export default function EndpointScreen({ go }: EndpointScreenProps = {}) {
         phase: 'error',
         error: 'gagal, sambungan terputus, coba lagi',
       }))
-      setDownloadFailed(true)
-      setDownloadStatus('gagal, sambungan terputus, coba lagi')
       return false
     }
   }
@@ -609,8 +562,6 @@ export default function EndpointScreen({ go }: EndpointScreenProps = {}) {
 
   /** Fase UPLOAD: kirim trip yang belum sinkron ke admin, terpantau per baris. */
   async function runUpload() {
-    setUploadStatus(null)
-    setUploadFailed(false)
     setUploadState({
       phase: 'running',
       checkProgress: 100,
@@ -620,7 +571,7 @@ export default function EndpointScreen({ go }: EndpointScreenProps = {}) {
       summary: null,
     })
 
-    const finish = (summary: string, failed: boolean, items: SyncItem[]) => {
+    const finish = (summary: string, items: SyncItem[]) => {
       setUploadState(prev => ({
         ...prev,
         phase: 'done',
@@ -628,8 +579,6 @@ export default function EndpointScreen({ go }: EndpointScreenProps = {}) {
         items,
         summary,
       }))
-      setUploadFailed(failed)
-      setUploadStatus(summary)
     }
 
     try {
@@ -676,7 +625,7 @@ export default function EndpointScreen({ go }: EndpointScreenProps = {}) {
       }
 
       if (res.reachable === false && res.synced === 0 && res.failed === 0) {
-        finish(resultLine(0, total, false, true), true, queue.map((q, i) => ({
+        finish(resultLine(0, total, false, true), queue.map((q, i) => ({
           key: q.syncId, text: uploadRowLabel(q.trip, i), progress: 0, total: 1,
         })))
         return
@@ -684,7 +633,6 @@ export default function EndpointScreen({ go }: EndpointScreenProps = {}) {
 
       finish(
         failOf(res.failed, res.reachable !== false),
-        res.failed > 0 || res.reachable === false,
         queue.map((q, i) => ({ key: q.syncId, text: uploadRowLabel(q.trip, i), progress: 100, total: 1 })),
       )
     } catch {
@@ -693,8 +641,6 @@ export default function EndpointScreen({ go }: EndpointScreenProps = {}) {
         phase: 'error',
         error: 'gagal, sambungan terputus, coba lagi',
       }))
-      setUploadFailed(true)
-      setUploadStatus('gagal, sambungan terputus, coba lagi')
     }
   }
 
@@ -721,8 +667,6 @@ export default function EndpointScreen({ go }: EndpointScreenProps = {}) {
           error: null,
           summary: null,
         })
-        setUploadStatus(null)
-        setUploadFailed(false)
       }
       const lanjutUpload = await runDownload()
       if (lanjutUpload) await runUpload()
@@ -775,13 +719,7 @@ export default function EndpointScreen({ go }: EndpointScreenProps = {}) {
           <section aria-label="Laporan download" className="tcard space-y-2 p-4">
             <div className="flex items-center justify-between gap-3">
               <h3 className="text-sm font-bold text-slate-900">Download</h3>
-              <span className="text-[11px] text-slate-500">admin → HP</span>
             </div>
-            {downloadStatus && (
-              <p data-testid="download-status" className={`text-[12px] ${downloadFailed ? 'text-red-600' : 'text-emerald-700'}`}>
-                {downloadStatus}
-              </p>
-            )}
             <SyncResultCard label="Download" state={downloadState} />
           </section>
         )}
@@ -790,15 +728,12 @@ export default function EndpointScreen({ go }: EndpointScreenProps = {}) {
           <section aria-label="Laporan upload" className="tcard space-y-2 p-4">
             <div className="flex items-center justify-between gap-3">
               <h3 className="text-sm font-bold text-slate-900">Upload</h3>
-              <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${pendingCount > 0 ? 'bg-amber-50 text-amber-700' : 'bg-emerald-50 text-emerald-700'}`}>
-                {pendingCount > 0 ? `${pendingCount} menunggu` : 'Bersih'}
-              </span>
+              {pendingCount > 0 && (
+                <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-700">
+                  {pendingCount} menunggu
+                </span>
+              )}
             </div>
-            {uploadStatus && (
-              <p data-testid="upload-status" className={`text-[12px] ${uploadFailed ? 'text-red-600' : 'text-emerald-700'}`}>
-                {uploadStatus}
-              </p>
-            )}
             <SyncResultCard label="Upload" state={uploadState} checkLabel="menyiapkan antrean..." />
           </section>
         )}

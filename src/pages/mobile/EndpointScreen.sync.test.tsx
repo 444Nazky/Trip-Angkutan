@@ -174,7 +174,7 @@ describe('tombol Sinkronisasi (Download lalu Upload)', () => {
 
     expect(syncButton().disabled).toBe(true)
     expect(syncButton().textContent).toContain('Menyinkron...')
-    expect(container.textContent).toContain('Download: sinkron...')
+    expect(cardEl('Download')).not.toBeNull()
   })
 
   it('semua baris langsung tampil di awal dengan estimasi, progres jalan berurutan', async () => {
@@ -206,8 +206,6 @@ describe('tombol Sinkronisasi (Download lalu Upload)', () => {
     // Ringkasan + status konsisten, tanpa NaN dan persen.
     expect(summaryText('Download')).toBe('sukses 0/0')
     expect(summaryText('Upload')).toBe('sukses 0/0')
-    expect(container.querySelector('[data-testid="download-status"]')?.textContent).toBe('sukses 0/0')
-    expect(container.querySelector('[data-testid="upload-status"]')?.textContent).toBe('sukses 0/0')
     expect(summaryClass('Download')).toContain('text-emerald-700')
     expect(summaryClass('Upload')).toContain('text-emerald-700')
     expect(cardText('Download')).not.toContain('NaN')
@@ -230,9 +228,6 @@ describe('tombol Sinkronisasi (Download lalu Upload)', () => {
 
     expect(summaryText('Upload')).toBe('gagal 0/0, sambungan terputus, coba lagi')
     expect(summaryClass('Upload')).toContain('text-red-600')
-    expect(container.querySelector('[data-testid="upload-status"]')?.textContent).toBe(
-      'gagal 0/0, sambungan terputus, coba lagi',
-    )
     // Unduh tetap sukses hijau.
     expect(summaryText('Download')).toBe('sukses 0/0')
     expect(summaryClass('Download')).toContain('text-emerald-700')
@@ -274,7 +269,6 @@ describe('tombol Sinkronisasi (Download lalu Upload)', () => {
 
     expect(container.textContent).toContain('gagal')
     expect(container.textContent).toContain('sambungan terputus, coba lagi')
-    expect(container.querySelector('[data-testid="download-status"]')?.className).toContain('text-red-600')
     expect(prefetchMock).not.toHaveBeenCalled()
     expect(s.now).not.toHaveBeenCalled()
     expect(goMock).not.toHaveBeenCalled()
