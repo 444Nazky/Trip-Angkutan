@@ -510,21 +510,28 @@ function saveSyncedRows(rows: GeofenceRaw[], cached: GeofencePoint[]): SyncResul
     accessibleIds.add(selectedId)
   }
 
-  const points = rows.map(mapGeofence).filter((point): point is GeofencePoint => !!point)
-    .filter(point => point.enabled)
-    .filter(point => {
-      const dermagaId = point.dermagaId
-      return !accessibleIds.size || !dermagaId || accessibleIds.has(dermagaId) || /^[A-Z]+-D\d+$/i.test(dermagaId)
-    })
+  // Petakan baris mentah LEBIH DULU, lalu diagnosis dihitung dari titik milik
+  // dermaga petugas TANPA melihat flag `enabled`. Dulu filter `enabled`
+  // dijalankan sebelum diagnosis, sehingga server yang mengirim 2 titik
+  // nonaktif tampil sebagai "0 titik diterima" dan penyebabnya tidak terlihat
+  // sama sekali di layar.
+  const mapped = rows.map(mapGeofence).filter((point): point is GeofencePoint => !!point)
+  const receivedPoints = mapped.filter(point => {
+    const dermagaId = point.dermagaId
+    return !accessibleIds.size || !dermagaId || accessibleIds.has(dermagaId) || /^[A-Z]+-D\d+$/i.test(dermagaId)
+  })
+  const points = receivedPoints.filter(point => point.enabled)
+  const diagnosis = buildDiagnosis(receivedPoints)
 
   if (!points.length) {
     // Server mengirim baris tetapi tidak ada satu pun titik aktif untuk
     // petugas ini (semua dinonaktifkan / dihapus admin). Cache lama HARUS
     // dikosongkan; dulu perangkat tetap memakai titik yang sudah tidak
-    // berlaku sehingga geofence seolah-olah "nyangkut".
+    // berlaku sehingga geofence seolah-olah "nyangkut". Diagnosis tetap
+    // disimpan agar layar bisa menyebut jumlah yang diterima vs aktif.
+    saveDiagnosis(diagnosis)
     if (cached.length) {
       saveGeofencePoints([])
-      saveDiagnosis(buildDiagnosis([]))
       try { localStorage.setItem(LAST_SYNC_KEY, String(Date.now())) } catch {}
       try { window.dispatchEvent(new CustomEvent(GEOFENCE_UPDATED_EVENT, { detail: { count: 0 } })) } catch { /* ignore */ }
     }
@@ -554,7 +561,7 @@ function saveSyncedRows(rows: GeofenceRaw[], cached: GeofencePoint[]): SyncResul
   const oldSerialized = JSON.stringify(canonical(cached))
   const newSerialized = JSON.stringify(canonical(points))
   saveGeofencePoints(points)
-  saveDiagnosis(buildDiagnosis(points))
+  saveDiagnosis(diagnosis)
   localStorage.setItem(LAST_SYNC_KEY, String(Date.now()))
   if (oldSerialized !== newSerialized) {
     try { window.dispatchEvent(new CustomEvent(GEOFENCE_UPDATED_EVENT, { detail: { count: points.length } })) } catch { /* ignore */ }
@@ -622,6 +629,14 @@ function mapGeofence(g: GeofenceRaw): GeofencePoint | null {
 
 // ─── Diagnosis ─────────────────────────────────────────────────────────────────
 
+/**
+ * Ringkasan hasil sinkronisasi untuk layar diagnosa.
+ *
+ * `points` harus berisi SEMUA titik milik dermaga petugas, termasuk yang
+ * nonaktif. Dengan begitu `received > active === 0` bisa dibedakan dari
+ * "server tidak mengirim apa pun": penyebabnya admin menonaktifkan titik,
+ * bukan rute yang tidak cocok atau konfigurasi yang hilang.
+ */
 function buildDiagnosis(points: GeofencePoint[]): GeofenceScopeDiagnosis {
   const routes = getStoredRoutes()
   const routeCodes = new Set(routes.map(r => normalizeRouteCode(r.code)))

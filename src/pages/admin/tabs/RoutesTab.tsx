@@ -420,6 +420,11 @@ export function RoutesTab({ showToast }: RoutesTabProps) {
       longitude: Number(lon),
       radiusMeters: Number(rad),
       description: description.trim(),
+      // Layar ini tidak punya kontrol aktif/nonaktif, jadi setiap simpan
+      // harus mengaktifkan titik. Dulu `enabled` tidak ikut dikirim sehingga
+      // baris yang sudah `enabled = 0` tetap nonaktif setelah diedit admin,
+      // lalu disaring oleh aplikasi petugas (dashboard tampak 0 titik).
+      enabled: true,
       // Titik lama mempertahankan dermaga aslinya. Dulu edit titik umum
       // (dermaga_id NULL) diam-diam mengubahnya menjadi milik satu dermaga.
       dermagaId: id ? (activeGeofence.dermagaId ?? null) : (currentRouteForGeofence.dermaga_id ?? null),

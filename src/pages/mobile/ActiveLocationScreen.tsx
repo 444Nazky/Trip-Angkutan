@@ -3,14 +3,17 @@ import { AlertTriangle, CheckCircle2, MapPin, Navigation, RefreshCw, Settings2 }
 import OfflineMapPreview from './OfflineMapPreview'
 import type { MobileScreen } from '../types'
 import {
+  forceSyncGeofencesFromBackend,
   getActiveGeofenceSnapshot,
   getCurrentPosition,
   getLastKnownPosition,
+  getStoredGeofencePoints,
   GEOFENCE_UPDATED_EVENT,
   GPS_FIX_EVENT,
   type ActiveSnapshot,
   type GpsPosition,
 } from '../../services/geofence'
+import { api } from '../../services/api'
 
 interface ActiveLocationScreenProps {
   go: (s: MobileScreen) => void
@@ -58,6 +61,15 @@ export default function ActiveLocationScreen({ go }: ActiveLocationScreenProps) 
 
   useEffect(() => {
     void refresh()
+
+    // Cache kosong (perangkat baru / admin baru memasang titik): tarik sekali
+    // dari server saat layar dibuka supaya titik langsung terlihat tanpa
+    // menekan Perbarui. Offline dibiarkan memakai cache/empty state.
+    if (getStoredGeofencePoints().length === 0 && api.isAuthenticated) {
+      void forceSyncGeofencesFromBackend()
+        .then(() => { void refresh() })
+        .catch(() => { /* offline: tetap tampilkan status apa adanya */ })
+    }
 
     const onGeofenceUpdate = () => { void refresh() }
     const onGpsFix = (event: Event) => {

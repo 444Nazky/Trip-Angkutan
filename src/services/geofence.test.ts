@@ -35,6 +35,7 @@ import {
   getRouteDestinationPoint,
   GEOFENCE_UPDATED_EVENT,
   pointIsForOtherDermaga,
+  getLastGeofenceDiagnosis,
   type GeofencePoint,
 } from './geofence'
 
@@ -283,6 +284,45 @@ describe('purge-first, scoping penugasan & jalur sesi habis', () => {
     // Titik umum didahulukan; titik rute lain tetap tersedia untuk deteksi
     // lokasi (tidak dibuang).
     expect(scopedGeofencePoints(getStoredGeofencePoints()).map(p => p.id)).toEqual(['geo-umum', 'geo-wilayah-lain'])
+  })
+
+  it('server mengirim 2 titik NONAKTIF → diagnosis jujur (2 diterima, 0 aktif) & cache dikosongkan', async () => {
+    // Kasus lapangan: admin menyimpan titik tetapi flag enabled = 0. Dulu
+    // diagnosis dibangun setelah filter `enabled`, jadi layar menampilkan
+    // "0 titik diterima" dan penyebabnya tidak pernah terlihat.
+    saveGeofencePoints([POINT])
+    h.routes = [{ code: 'SJRE-SBDZ' }]
+    h.response = {
+      ok: true,
+      data: [
+        backendRow({ id: 'geo-off-1', locationName: 'Titik Nonaktif 1', enabled: false }),
+        backendRow({ id: 'geo-off-2', locationName: 'Titik Nonaktif 2', enabled: false }),
+      ],
+    }
+
+    const result = await forceSyncGeofencesFromBackend()
+
+    expect(result.count).toBe(0)
+    expect(result.reason).toBe('empty')
+    expect(getLastGeofenceDiagnosis()).toMatchObject({ received: 2, active: 0, scoped: 0 })
+    expect(getStoredGeofencePoints()).toEqual([])
+  })
+
+  it('server mengirim 2 titik aktif → diagnosis received=2, active=2, scoped=2', async () => {
+    h.routes = [{ code: 'SJRE-SBDZ' }]
+    h.response = {
+      ok: true,
+      data: [
+        backendRow({ id: 'geo-on-1', locationName: 'Titik Aktif 1' }),
+        backendRow({ id: 'geo-on-2', locationName: 'Titik Aktif 2' }),
+      ],
+    }
+
+    const result = await forceSyncGeofencesFromBackend()
+
+    expect(result.count).toBe(2)
+    expect(getLastGeofenceDiagnosis()).toMatchObject({ received: 2, active: 2, scoped: 2 })
+    expect(getStoredGeofencePoints().map(p => p.id)).toEqual(['geo-on-1', 'geo-on-2'])
   })
 
   it('scopedGeofencePoints tetap longgar sebelum rute penugasan tersimpan', () => {

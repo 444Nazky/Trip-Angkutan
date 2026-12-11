@@ -83,6 +83,23 @@ export function normalizePointType(value: unknown): "start" | "end" | "both" {
 }
 
 /**
+ * Nilai `enabled` dari body request -> 1/0 untuk kolom integer `geofences.enabled`.
+ *
+ * Dashboard admin tidak punya kontrol nonaktif: setiap simpan mengirim
+ * `enabled: true` dan harus tersimpan sebagai 1. Boolean, angka, dan string
+ * umum ("true"/"1"/"false"/"0") diterima supaya klien lama tidak menyimpan
+ * titik sebagai nonaktif hanya karena beda tipe data — dulu titik nonaktif
+ * membuat aplikasi petugas menyaring semuanya (0 titik).
+ */
+export function enabledFlagToInt(value: unknown): 0 | 1 {
+  if (typeof value === "boolean") return value ? 1 : 0;
+  if (typeof value === "number") return value === 0 ? 0 : 1;
+  const raw = String(value ?? "").trim().toLowerCase();
+  if (!raw || raw === "0" || raw === "false" || raw === "off" || raw === "no") return 0;
+  return 1;
+}
+
+/**
  * Normalisasi kode rute agar nilai dari dashboard, mobile, dan data lama bisa
  * dibandingkan: "SBDZ→SJRE", "SBDZ - SJRE", "sbdz-sjre" => "SBDZ-SJRE".
  *
@@ -298,7 +315,7 @@ export async function createGeofence(req: Request): Promise<Response> {
         allowed_route_codes: routeCodes.codes.join(","),
         allowed_directions: Array.isArray(body.allowedDirections) ? body.allowedDirections.join(",") : String(body.allowedDirections ?? ""),
         description: body.description ? String(body.description) : "",
-        enabled: body.enabled === undefined || body.enabled === null ? 1 : (body.enabled ? 1 : 0),
+        enabled: body.enabled === undefined || body.enabled === null ? 1 : enabledFlagToInt(body.enabled),
         point_type: normalizePointType(body.pointType),
       })
       .select("id")
@@ -362,7 +379,10 @@ export async function updateGeofence(req: Request, id: string): Promise<Response
       }
       updateData.dermaga_id = dermagaId;
     }
-    if (b.enabled !== undefined) updateData.enabled = b.enabled ? 1 : 0;
+    // Dashboard admin selalu mengirim `enabled: true` (tidak ada kontrol
+    // nonaktif di UI) dan itu harus tersimpan sebagai 1. Mobile tetap boleh
+    // mengirim `false` untuk menonaktifkan titik.
+    if (b.enabled !== undefined) updateData.enabled = enabledFlagToInt(b.enabled);
 
     if (Object.keys(updateData).length) {
       const { error } = await db.from("geofences").update(updateData).eq("id", id);

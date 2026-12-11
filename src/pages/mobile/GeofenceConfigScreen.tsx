@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ChevronLeft, MapPin, RefreshCw, AlertTriangle } from 'lucide-react'
 import {
   getStoredGeofencePoints,
@@ -13,6 +13,7 @@ import {
 } from '../../services/geofence'
 import { useApp } from '../store'
 import type { MobileScreen } from '../types'
+import { api } from '../../services/api'
 
 
 
@@ -55,6 +56,8 @@ export default function GeofenceConfigScreen({ go }: GeofenceConfigScreenProps) 
   const [activeId, setActiveId] = useState<string | null>(null)
   const [syncing, setSyncing] = useState(false)
   const [diag, setDiag] = useState<GeofenceScopeDiagnosis | null>(() => getLastGeofenceDiagnosis())
+  /** Auto-tarik sekali per mount — mencegah loop saat event update memicu render. */
+  const autoSyncedRef = useRef(false)
 
   const getDermagaDisplay = (dermagaId: string | undefined): string | null => {
     if (!dermagaId) return null
@@ -101,7 +104,12 @@ export default function GeofenceConfigScreen({ go }: GeofenceConfigScreenProps) 
           ? `Gagal terhubung — memakai data tersimpan (${cachedPoints.length} titik).`
           : 'Gagal terhubung ke server. Periksa koneksi.')
       } else if (result.count === 0) {
-        setError('Admin belum mengatur titik geofence untuk area ini.')
+        // Kalau server memang mengirim titik tetapi semuanya nonaktif, biarkan
+        // blok diagnosa di bawah yang menjelaskan; jangan menampilkan pesan
+        // "admin belum mengatur" yang menyesatkan.
+        const d = getLastGeofenceDiagnosis()
+        const disabledOnly = !!d && d.received > 0 && d.active === 0
+        if (!disabledOnly) setError('Admin belum mengatur titik geofence untuk area ini.')
       }
       refresh()
     } catch (e) {
@@ -111,6 +119,19 @@ export default function GeofenceConfigScreen({ go }: GeofenceConfigScreenProps) 
       setSyncing(false)
     }
   }
+
+  // Tarik data otomatis saat layar dibuka (sekali per mount) supaya titik yang
+  // baru diaktifkan admin langsung terlihat tanpa menekan tombol sinkron.
+  // Offline / sesi belum siap: tidak melakukan apa pun, tombol manual tetap
+  // tersedia.
+  useEffect(() => {
+    if (autoSyncedRef.current) return
+    autoSyncedRef.current = true
+    if (!api.isAuthenticated) return
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) return
+    void handleSync()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   return (
     <div className="min-h-full">
@@ -213,9 +234,11 @@ export default function GeofenceConfigScreen({ go }: GeofenceConfigScreenProps) 
                 <p className="mt-2 text-[11px] text-amber-700">
                   Sync: {diag.received} titik, {diag.active} aktif, {diag.scoped} cocok
                   {diag.assignedCodes.length > 0 ? ` (${diag.assignedCodes.join(', ')})` : ''}.
-                  {diag.received > 0 && diag.scoped === 0
-                    ? ' Minta admin daftarkan titik rute ini.'
-                    : ''}
+                  {diag.received > 0 && diag.active === 0
+                    ? ' Titik dari server ada tetapi dinonaktifkan admin. Minta admin mengaktifkan titik.'
+                    : diag.received > 0 && diag.scoped === 0
+                      ? ' Minta admin daftarkan titik rute ini.'
+                      : ''}
                 </p>
               )}
             </div>

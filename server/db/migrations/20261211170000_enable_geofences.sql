@@ -1,0 +1,12 @@
+-- Aktifkan kembali semua titik geofence yang nonaktif.
+--
+-- Dashboard admin TIDAK punya kontrol aktif/nonaktif untuk titik geofence:
+-- setiap simpan seharusnya membuat titik aktif. Versi lama `saveGeofencePoint`
+-- di dashboard tidak mengirim field `enabled`, sehingga baris yang sudah
+-- `enabled = 0` tetap nonaktif setelah diedit admin. Aplikasi petugas menyaring
+-- titik nonaktif, jadi dermaga tersebut tampak punya 0 titik geofence.
+--
+-- Migrasi satu kali ini menyamakan data lama dengan perilaku UI yang benar.
+-- Kode sudah diperbaiki (dashboard selalu mengirim `enabled: true`), jadi
+-- baris baru tidak akan kembali nonaktif tanpa sengaja.
+UPDATE geofences SET enabled = 1 WHERE enabled = 0;
