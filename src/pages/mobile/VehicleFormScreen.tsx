@@ -31,7 +31,7 @@ interface VehicleFormScreenProps {
 }
 
 const TYPE_PLACEHOLDER = 'Pilih jenis kendaraan'
-const CATEGORY_PLACEHOLDER = 'Pilih kategori'
+const CATEGORY_PLACEHOLDER = 'Pilih golongan'
 
 /**
  * Status master plat -> kategori form. Satu-satunya pemetaan yang dipakai
@@ -223,10 +223,10 @@ export default function VehicleFormScreen({ go, onBack }: VehicleFormScreenProps
 
   const filledCount = [!!photoTaken, plateOk, typeOk, categoryOk].filter(Boolean).length
 
-  // Stepper 0--0--0--0 berurutan kiri ke kanan: Foto, No. Pol, Kategori, Jenis.
+  // Stepper 0--0--0--0 berurutan kiri ke kanan: Foto, No. Pol, Golongan, Jenis.
   // Langkah selesai hanya bila dirinya valid DAN semua langkah sebelumnya valid.
   const stepValid = [!!photoTaken, plateOk, categoryOk, typeOk]
-  const stepLabels = ['Foto', 'No. Pol', 'Kategori', 'Jenis']
+  const stepLabels = ['Foto', 'No. Pol', 'Golongan', 'Jenis']
   let sequentialDone = 0
   for (const ok of stepValid) {
     if (!ok) break
@@ -573,7 +573,7 @@ export default function VehicleFormScreen({ go, onBack }: VehicleFormScreenProps
         </span>
       </div>
 
-      {/* Connected dot stepper 0--0--0--0: Foto, No. Pol, Kategori, Jenis */}
+      {/* Connected dot stepper 0--0--0--0: Foto, No. Pol, Golongan, Jenis */}
       <div className="mb-5" aria-label="Progres input kendaraan">
         <div className="flex items-start">
           {stepValid.map((ok, i) => {
@@ -625,7 +625,7 @@ export default function VehicleFormScreen({ go, onBack }: VehicleFormScreenProps
         </div>
       )}
 
-      {/* Satu kartu — urutan: Foto, No. Polisi, Kategori, Jenis Kendaraan. */}
+      {/* Satu kartu — urutan: Foto, No. Polisi, Golongan, Jenis Kendaraan. */}
       <div className="tcard rounded-2xl divide-y divide-slate-100 overflow-hidden">
         {/* Foto Kendaraan — paling atas. Kamera belakang only: CameraScreen
             memakai facingMode environment di web dan kamera sistem di native,
@@ -702,10 +702,10 @@ export default function VehicleFormScreen({ go, onBack }: VehicleFormScreenProps
               type="button"
               onClick={fillDefaultPlate}
               disabled={draftLocked || !categoryOk || !defaultPlate || categoryLocked}
-              aria-label="Isi nomor polisi default sesuai kategori"
+              aria-label="Isi nomor polisi default sesuai golongan"
               title={
                 !categoryOk
-                  ? 'Pilih kategori dulu'
+                  ? 'Pilih golongan dulu'
                   : `Isi otomatis ${defaultPlate}`
               }
               className="flex w-11 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-[#2563EA] hover:bg-blue-50 disabled:cursor-not-allowed disabled:text-slate-300"
@@ -718,10 +718,10 @@ export default function VehicleFormScreen({ go, onBack }: VehicleFormScreenProps
           )}
         </div>
 
-        {/* Kategori — urutan ketiga */}
+        {/* Golongan — urutan ketiga */}
         <div className="px-4 py-3.5">
           <label htmlFor="v-category" className="text-[13px] font-medium text-slate-600 block mb-2">
-            Kategori <span className="text-red-500">*</span>
+            Golongan <span className="text-red-500">*</span>
           </label>
           <div className="relative">
             <select
@@ -746,7 +746,7 @@ export default function VehicleFormScreen({ go, onBack }: VehicleFormScreenProps
           </div>
           {categoryLocked && (
             <p className="mt-1.5 text-[11px] text-slate-500">
-              Kategori terkunci mengikuti data nomor polisi di dashboard admin.
+              Kalo mau ganti golongan hapus no polisi aja
             </p>
           )}
           {isInternalCategory && plateFormatOk && !internalPlateRegistered && (
@@ -778,11 +778,6 @@ export default function VehicleFormScreen({ go, onBack }: VehicleFormScreenProps
             </select>
             <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs">▾</span>
           </div>
-          {typeLocked && (
-            <p className="mt-1.5 text-[11px] text-slate-500">
-              Jenis kendaraan terkunci mengikuti kolom Application nomor polisi.
-            </p>
-          )}
           {vehicleTypes.length === 0 && (
             <p className="mt-1.5 text-[11px] text-amber-600">
               Jenis kendaraan belum ada. Sambungkan server.
@@ -841,7 +836,7 @@ export default function VehicleFormScreen({ go, onBack }: VehicleFormScreenProps
               : !internalPlateRegistered
                 ? 'Verifikasi No. Polisi Internal'
                 : !categoryOk
-                  ? 'Pilih Kategori'
+                  ? 'Pilih Golongan'
                   : !typeOk
                     ? 'Pilih Jenis Kendaraan'
                     : 'Simpan & Lanjutkan'}
@@ -927,7 +922,7 @@ export default function VehicleFormScreen({ go, onBack }: VehicleFormScreenProps
                 <span>{vehicleType}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-slate-500">Kategori</span>
+                <span className="text-slate-500">Golongan</span>
                 <span>{category}</span>
               </div>
               {loadApplies && (

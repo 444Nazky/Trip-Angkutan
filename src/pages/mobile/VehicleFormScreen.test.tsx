@@ -177,7 +177,7 @@ const selectType = async (value: string) => {
 
 const clickDefaultPlate = async () => {
   const button = container.querySelector(
-    'button[aria-label="Isi nomor polisi default sesuai kategori"]',
+    'button[aria-label="Isi nomor polisi default sesuai golongan"]',
   ) as HTMLButtonElement | null
   expect(button, 'tombol isi nomor polisi default tidak ditemukan').toBeTruthy()
   await act(async () => {
@@ -368,8 +368,14 @@ describe('VehicleFormScreen: auto-kategori + status tambahan', () => {
     expect(category.disabled).toBe(true)
     expect(type.value).toBe('LIGHT VEHICLE INVENTARIS STAFF')
     expect(type.disabled).toBe(true)
-    expect(container.textContent).toContain('Kategori terkunci')
-    expect(container.textContent).toContain('Jenis kendaraan terkunci')
+    // Satu-satunya teks bantuan saat golongan terkunci.
+    expect(container.textContent).toContain('Kalo mau ganti golongan hapus no polisi aja')
+    // Teks bantuan lama sudah dihapus, termasuk yang menyebut "Kategori".
+    expect(container.textContent).not.toContain('Kategori terkunci')
+    expect(container.textContent).not.toContain('Jenis kendaraan terkunci')
+    expect(container.textContent).not.toContain('Kategori')
+    // Label kolom memakai "Golongan", bukan "Kategori".
+    expect(container.querySelector('label[for="v-category"]')?.textContent).toContain('Golongan')
   })
 
   it('menghapus nomor polisi mereset kategori/jenis dan membuka kunci', async () => {
@@ -400,6 +406,8 @@ describe('VehicleFormScreen: auto-kategori + status tambahan', () => {
     expect(typeValue()).toBe('')
     expect((container.querySelector('#v-category') as HTMLSelectElement).disabled).toBe(false)
     expect((container.querySelector('#v-type') as HTMLSelectElement).disabled).toBe(false)
+    // Helper ikut hilang begitu nomor polisi dikosongkan (kunci terbuka).
+    expect(container.textContent).not.toContain('Kalo mau ganti golongan')
   })
 
   it('tombol isi-cepat mengisi plat default kategori, bukan membuka daftar', async () => {
@@ -417,7 +425,7 @@ describe('VehicleFormScreen: auto-kategori + status tambahan', () => {
     await renderScreen()
 
     const button = container.querySelector(
-      'button[aria-label="Isi nomor polisi default sesuai kategori"]',
+      'button[aria-label="Isi nomor polisi default sesuai golongan"]',
     ) as HTMLButtonElement
     // Belum ada kategori -> tombol belum bisa dipakai.
     expect(button.disabled).toBe(true)
