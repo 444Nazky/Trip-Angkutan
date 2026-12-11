@@ -89,7 +89,7 @@ function ActionMenu({ onEdit, onToggle, onDelete, isActive }: { onEdit: () => vo
   return (
     <>
       <button ref={btnRef} onClick={toggle}
-        className="p-1.5 rounded-lg hover:bg-slate-200 text-slate-500">
+        className="p-1 rounded-lg hover:bg-slate-200 text-slate-500">
         <MoreVertical size={16} />
       </button>
       {open && createPortal(
@@ -548,43 +548,50 @@ export function OfficersTab({ officers, onSaveOfficers, showToast }: OfficersTab
         const groupOfficers = visibleOfficers.filter(o => inRegionGroup(o, region))
         if (groupOfficers.length === 0) return null
         return (
-          <div key={region} className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-            <div className="px-6 py-3 bg-slate-800 text-white font-bold flex items-center gap-2">
+          <div key={region} className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+            <div className="px-3.5 py-2 bg-[#1e293b] text-white text-[13px] font-semibold flex items-center gap-2">
               <Lock size={14} className="text-slate-400" />
               {region === 'LAINNYA' ? 'Lainnya' : region} ({groupOfficers.length} petugas)
             </div>
             <div className="overflow-x-auto">
-            <table className="w-full min-w-[820px] border-collapse text-sm">
-              <thead className="bg-slate-100 text-slate-500 text-[10px] uppercase tracking-wide">
-                <tr><th className="text-left p-4 border border-slate-200">Nama</th><th className="text-left p-4 border border-slate-200">Username</th><th className="text-left p-4 border border-slate-200">Dermaga</th><th className="text-left p-4 border border-slate-200">Rute</th><th className="text-left p-4 border border-slate-200">Status</th><th className="text-left p-4 border border-slate-200">Aksi</th></tr>
+            <table className="w-full min-w-[820px] border-collapse">
+              <thead>
+                <tr>
+                  <th className="py-2 px-3.5 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-500 bg-slate-50/90 border-b border-slate-200">Nama</th>
+                  <th className="py-2 px-3.5 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-500 bg-slate-50/90 border-b border-slate-200">Username</th>
+                  <th className="py-2 px-3.5 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-500 bg-slate-50/90 border-b border-slate-200">Dermaga</th>
+                  <th className="py-2 px-3.5 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-500 bg-slate-50/90 border-b border-slate-200">Rute</th>
+                  <th className="py-2 px-3.5 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-500 bg-slate-50/90 border-b border-slate-200">Status</th>
+                  <th className="py-2 px-3.5 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-500 bg-slate-50/90 border-b border-slate-200">Aksi</th>
+                </tr>
               </thead>
               <tbody>
                 {groupOfficers.map((o, oIdx) => {
                   const localIdx = localOfficers.indexOf(o)
                   return (
                     <tr key={o.id} className={`${oIdx % 2 === 1 ? 'bg-slate-50/40' : ''} hover:bg-slate-50`}>
-                      <td className="p-4 border border-slate-200"><p className="font-bold text-sm">{o.name}</p></td>
-                      <td className="p-4 border border-slate-200"><span className="font-mono text-[12px] text-slate-500">{o.username ? `@${o.username}` : '—'}</span></td>
-                      <td className="p-4 border border-slate-200">
+                      <td className="py-1.5 px-3.5 text-[13px] leading-snug text-slate-700 border-b border-slate-100"><p className="font-bold text-[13px]">{o.name}</p></td>
+                      <td className="py-1.5 px-3.5 text-[13px] leading-snug text-slate-700 border-b border-slate-100"><span className="font-mono text-[12px] text-slate-500">{o.username ? `@${o.username}` : '—'}</span></td>
+                      <td className="py-1.5 px-3.5 text-[13px] leading-snug text-slate-700 border-b border-slate-100">
                         {(o.dermagaAccess ?? []).length === 0 || !o.dermagaAccess?.[0]?.id
                           ? <span className="text-slate-300 text-xs">—</span>
                           : <span className="flex flex-wrap gap-1">
                             {o.dermagaAccess!.map(d => (
-                              <span key={d.id} className="px-2 py-0.5 rounded-md border border-slate-200 text-slate-500 text-[10px] font-semibold">{d.name}</span>
+                              <span key={d.id} className="px-2 py-0.5 rounded-full border border-slate-200 text-slate-500 text-[11px] font-medium">{d.name}</span>
                             ))}
                           </span>
                         }
 
                       </td>
-                      <td className="p-4 border border-slate-200 text-[11px] text-slate-600 max-w-xs">
+                      <td className="py-1.5 px-3.5 text-xs text-slate-600 border-b border-slate-100 max-w-xs">
                         <span className="line-clamp-2" title={formatOfficerRoutes(o)}>
                           {formatOfficerRoutes(o)}
                         </span>
                       </td>
-                      <td className="p-4 border border-slate-200">
-                        <span className={`px-2 py-1 rounded-full text-[10px] font-bold ${o.status === 'Aktif' ? 'bg-blue-100 text-blue-700' : 'bg-slate-100 text-slate-500'}`}>{o.status}</span>
+                      <td className="py-1.5 px-3.5 text-[13px] leading-snug text-slate-700 border-b border-slate-100">
+                        <span className={`px-2.5 py-0.5 text-[11px] font-medium rounded-full ${o.status === 'Aktif' ? 'bg-blue-100 text-blue-700' : 'bg-slate-100 text-slate-500'}`}>{o.status}</span>
                       </td>
-                      <td className="p-4 border border-slate-200">
+                      <td className="py-1.5 px-3.5 text-[13px] leading-snug text-slate-700 border-b border-slate-100">
                         <ActionMenu
                           onEdit={() => { setEditOffIdx(localIdx); setEditOff(o); setEditRegions(o.regions ?? []); setEditDermagaIds((o.dermagaAccess ?? []).filter(d => d.id).map(d => d.id)) }}
                           onToggle={() => toggleOffStatus(localIdx)}

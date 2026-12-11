@@ -560,38 +560,38 @@ export function RoutesTab({ showToast }: RoutesTabProps) {
         />
       </div>
 
-      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+      <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
         <div className="overflow-x-auto">
-        <table className="w-full min-w-[1020px] border-collapse text-[13px]">
-          <thead className="bg-slate-100 text-[10px] uppercase tracking-wide text-slate-500">
+        <table className="w-full min-w-[1020px] border-collapse">
+          <thead>
             <tr>
-              <th className="px-2 py-2.5 border border-slate-200 text-center w-[44px]" title="Tarik untuk menyusun urutan">
+              <th className="py-2 px-3.5 text-center text-[11px] font-semibold uppercase tracking-wider text-slate-500 bg-slate-50/90 border-b border-slate-200 w-[44px]" title="Tarik untuk menyusun urutan">
                 <GripVertical size={13} className="mx-auto text-slate-400" />
               </th>
-              <th className="px-3 py-2.5 border border-slate-200 text-left w-[260px]">Nama Rute</th>
-              <th className="px-3 py-2.5 border border-slate-200 text-left w-[120px]">Asal</th>
-              <th className="px-3 py-2.5 border border-slate-200 text-left w-[120px]">Tujuan</th>
-              <th className="px-3 py-2.5 border border-slate-200 text-right w-[210px]">Aksi</th>
+              <th className="py-2 px-3.5 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-500 bg-slate-50/90 border-b border-slate-200 w-[260px]">Nama Rute</th>
+              <th className="py-2 px-3.5 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-500 bg-slate-50/90 border-b border-slate-200 w-[120px]">Asal</th>
+              <th className="py-2 px-3.5 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-500 bg-slate-50/90 border-b border-slate-200 w-[120px]">Tujuan</th>
+              <th className="py-2 px-3.5 text-right text-[11px] font-semibold uppercase tracking-wider text-slate-500 bg-slate-50/90 border-b border-slate-200 w-[210px]">Aksi</th>
             </tr>
           </thead>
           <tbody>
             {visibleRoutes.length === 0 && (
-              <tr><td colSpan={5} className="border border-slate-200 p-8 text-center text-slate-400">
+              <tr><td colSpan={5} className="py-8 px-3.5 text-center text-[13px] text-slate-400">
                 {routeState === 'offline' ? 'Offline' : 'Belum ada rute'}
               </td></tr>
             )}
             {/* Kelompokkan berdasarkan Region → Dermaga */}
             {Object.entries(groupRoutesByRegionAndDermaga(visibleRoutes)).map(([regionName, regions]) => (
               <React.Fragment key={regionName}>
-                <tr className="bg-slate-800">
-                  <td colSpan={5} className="px-3 py-2 border border-slate-700 text-left">
-                    <span className="font-bold text-white text-[13px]">{regionName}</span>
+                <tr className="bg-[#1e293b]">
+                  <td colSpan={5} className="px-3.5 py-2 text-left">
+                    <span className="text-[13px] font-semibold text-white">{regionName}</span>
                   </td>
                 </tr>
                 {Object.entries(regions).map(([dermagaName, routes]) => (
                   <React.Fragment key={dermagaName}>
                     <tr className="bg-slate-100">
-                      <td colSpan={5} className="px-3 py-2 border border-slate-200 text-left">
+                      <td colSpan={5} className="px-3.5 py-1.5 border-b border-slate-200 text-left">
                         <span className="font-semibold text-slate-600 text-xs flex items-center gap-2">
                           <span className="w-1 h-1 rounded-full bg-slate-400" />
                           {dermagaName}
@@ -618,7 +618,7 @@ export function RoutesTab({ showToast }: RoutesTabProps) {
                           dragOverRouteId === r.id ? 'ring-2 ring-inset ring-blue-400' : ''
                         } ${draggingRouteId === r.id ? 'opacity-40' : ''}`}
                       >
-                        <td className="px-2 py-2 border border-slate-200 text-center align-middle">
+                        <td className="py-1.5 px-3.5 text-center align-middle border-b border-slate-100">
                           <button
                             type="button"
                             draggable
@@ -630,22 +630,24 @@ export function RoutesTab({ showToast }: RoutesTabProps) {
                             onDragEnd={() => { setDraggingRouteId(null); setDragOverRouteId(null) }}
                             title="Tarik untuk menyusun urutan rute"
                             aria-label={`Ubah urutan ${r.name}`}
-                            className="inline-flex h-7 w-7 cursor-grab items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-slate-200 hover:text-slate-700 active:cursor-grabbing"
+                            className="inline-flex h-6 w-6 cursor-grab items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-slate-200 hover:text-slate-700 active:cursor-grabbing"
                           >
                             <GripVertical size={15} />
                           </button>
                         </td>
-                        <td className="px-3 py-2 border border-slate-200 font-semibold text-slate-800">{r.name}</td>
-                        <td className="px-3 py-2 border border-slate-200 font-mono text-slate-600 text-xs whitespace-nowrap">{r.route_from}</td>
-                        <td className="px-3 py-2 border border-slate-200 font-mono text-slate-600 text-xs whitespace-nowrap">{r.route_to}</td>
-                        <td className="px-3 py-2 border border-slate-200 text-right whitespace-nowrap">
-                          <button onClick={() => startEdit(r)} title={`Edit ${r.name}`} aria-label={`Edit ${r.name}`} className="text-blue-600 mr-3 hover:underline inline-flex items-center">
-                            <Pencil size={13} />
-                          </button>
-                          <button onClick={() => void openGeofencePanel(r)} className="text-emerald-600 font-semibold text-xs mr-3 hover:underline inline-flex items-center gap-1">
-                            <MapPin size={12} /> Geofence
-                          </button>
-                          <button onClick={() => void handleDel(r.id)} className="text-red-500 font-semibold text-xs hover:underline">Hapus</button>
+                        <td className="py-1.5 px-3.5 text-[13px] leading-snug font-semibold text-slate-800 border-b border-slate-100">{r.name}</td>
+                        <td className="py-1.5 px-3.5 font-mono text-slate-600 text-xs whitespace-nowrap border-b border-slate-100">{r.route_from}</td>
+                        <td className="py-1.5 px-3.5 font-mono text-slate-600 text-xs whitespace-nowrap border-b border-slate-100">{r.route_to}</td>
+                        <td className="py-1.5 px-3.5 text-right whitespace-nowrap border-b border-slate-100">
+                          <span className="inline-flex items-center gap-2">
+                            <button onClick={() => startEdit(r)} title={`Edit ${r.name}`} aria-label={`Edit ${r.name}`} className="text-blue-600 hover:underline inline-flex items-center">
+                              <Pencil size={13} />
+                            </button>
+                            <button onClick={() => void openGeofencePanel(r)} className="text-emerald-600 font-semibold text-xs hover:underline inline-flex items-center gap-1">
+                              <MapPin size={12} /> Geofence
+                            </button>
+                            <button onClick={() => void handleDel(r.id)} className="text-red-500 font-semibold text-xs hover:underline">Hapus</button>
+                          </span>
                         </td>
                       </tr>
                     ))}
