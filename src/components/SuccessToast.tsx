@@ -3,7 +3,7 @@ import { Check } from 'lucide-react'
 import { onToast, type ToastDetail } from '../services/toast'
 
 /**
- * Toast sukses global (floating pill, dark navy).
+ * Toast sukses global (floating pill, kartu terang mengikuti tema).
  *
  * Muncul mengambang di atas bottom navigation bar dengan animasi slide-up +
  * fade-in, lalu otomatis menghilang setelah ~2,75 detik. Pesan terbaru
@@ -35,12 +35,12 @@ export default function SuccessToast() {
         key={toast.id}
         role="status"
         aria-live="polite"
-        className="toast-in pointer-events-auto flex w-full max-w-md items-center gap-2.5 rounded-2xl bg-[#0F172A] py-3 pl-3.5 pr-4 shadow-xl shadow-slate-900/25"
+        className="toast-in pointer-events-auto flex w-full max-w-md items-center gap-2.5 rounded-2xl border border-slate-200 bg-white py-3 pl-3.5 pr-4 shadow-xl shadow-slate-900/10"
       >
         <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#10B981] text-white">
           <Check size={13} strokeWidth={3} />
         </span>
-        <p className="min-w-0 flex-1 text-[13px] font-medium text-white">{toast.message}</p>
+        <p className="min-w-0 flex-1 text-[13px] font-medium text-slate-800">{toast.message}</p>
       </div>
     </div>
   )

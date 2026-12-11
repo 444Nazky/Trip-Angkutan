@@ -107,10 +107,6 @@ const GREEN = '#10B981'
 /** Satu sumber teks error koneksi intranet (dipakai preflight & UI). */
 const INTRANET_DOWN_ERROR = 'gagal, error jaringan: intranet tidak terjangkau, coba lagi'
 
-const TOAST_LOST = 'Error: Sambungan intranet terputus!'
-const TOAST_RECOVERED = 'Koneksi intranet pulih! Melanjutkan sinkronisasi tertunda...'
-const TOAST_DONE = 'Sinkronisasi selesai 100%!'
-const TOAST_MS = 4000
 
 // Durasi animasi (dipendekkan supaya progres tidak terasa lambat dan tes cepat).
 const CHECK_MS = 700
@@ -335,14 +331,12 @@ export default function EndpointScreen(_props: EndpointScreenProps = {}) {
   const [uploadState, setUploadState] = useState<SyncState>(IDLE_SYNC)
   const [pendingCount, setPendingCount] = useState(0)
   const [session, setSession] = useState(readSessionInfo)
-  const [toast, setToast] = useState<{ id: number; message: string; tone: 'error' | 'success' } | null>(null)
+  const [guestNote, setGuestNote] = useState<{ message: string; tone: 'error' | 'success' } | null>(null)
 
   const syncingRef = useRef(false)
   const mountedRef = useRef(true)
   const timersRef = useRef<Array<ReturnType<typeof setTimeout>>>([])
   const intervalsRef = useRef<Array<ReturnType<typeof setInterval>>>([])
-  const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
-  const toastIdRef = useRef(0)
 
   useEffect(() => {
     // StrictMode memasang effect dua kali (mount -> cleanup -> mount); kunci
@@ -354,7 +348,6 @@ export default function EndpointScreen(_props: EndpointScreenProps = {}) {
       intervalsRef.current.forEach(clearInterval)
       timersRef.current = []
       intervalsRef.current = []
-      if (toastTimerRef.current) clearTimeout(toastTimerRef.current)
     }
   }, [])
 
@@ -405,17 +398,6 @@ export default function EndpointScreen(_props: EndpointScreenProps = {}) {
 
   function setCheckProgress(value: number) {
     setDownloadState(prev => (prev.phase === 'running' ? { ...prev, checkProgress: value } : prev))
-  }
-
-  /** Pil toast bawah, auto-hilang setelah ~4 detik. */
-  function showToast(message: string, tone: 'error' | 'success') {
-    if (!mountedRef.current) return
-    toastIdRef.current += 1
-    setToast({ id: toastIdRef.current, message, tone })
-    if (toastTimerRef.current) clearTimeout(toastTimerRef.current)
-    toastTimerRef.current = setTimeout(() => {
-      if (mountedRef.current) setToast(null)
-    }, TOAST_MS)
   }
 
   /** Probe intranet (bukan sekadar navigator.onLine) + perbarui status koneksi. */
@@ -647,7 +629,6 @@ export default function EndpointScreen(_props: EndpointScreenProps = {}) {
         const download = await runDownload()
         if (download === 'network') {
           if (mountedRef.current) setConn('offline')
-          showToast(TOAST_LOST, 'error')
           return true
         }
         if (download !== 'ok') return true
@@ -656,9 +637,6 @@ export default function EndpointScreen(_props: EndpointScreenProps = {}) {
       const upload = await runUpload()
       if (upload === 'network') {
         if (mountedRef.current) setConn('offline')
-        showToast(TOAST_LOST, 'error')
-      } else if (upload === 'ok') {
-        showToast(TOAST_DONE, 'success')
       }
       return true
     } finally {
@@ -686,13 +664,16 @@ export default function EndpointScreen(_props: EndpointScreenProps = {}) {
   async function handleGuestCredentials() {
     if (syncingRef.current) return
     syncingRef.current = true
-    if (mountedRef.current) setSyncing(true)
+    if (mountedRef.current) {
+      setSyncing(true)
+      setGuestNote(null)
+    }
     try {
       const res = await syncOfficerCredentials()
-      if (res.ok) {
-        showToast(`Kredensial ${res.count} petugas ditarik. Silakan login.`, 'success')
-      } else {
-        showToast(res.error ?? 'Gagal menarik kredensial petugas.', 'error')
+      if (mountedRef.current) {
+        setGuestNote(res.ok
+          ? { message: `Kredensial ${res.count} petugas ditarik. Silakan login.`, tone: 'success' }
+          : { message: res.error ?? 'Gagal menarik kredensial petugas.', tone: 'error' })
       }
     } finally {
       syncingRef.current = false
@@ -708,7 +689,6 @@ export default function EndpointScreen(_props: EndpointScreenProps = {}) {
     if (syncingRef.current) return
     const online = await probeConnection()
     if (!online) return
-    showToast(TOAST_RECOVERED, 'success')
     const mode = downloadState.phase === 'error' ? 'full' : 'upload'
     await performSync(mode, true)
   }
@@ -758,7 +738,7 @@ export default function EndpointScreen(_props: EndpointScreenProps = {}) {
           </div>
         )}
 
-        {conn === 'online' && !isGuest && (
+        {!isGuest && (
           <button
             type="button"
             data-testid="sync-button"
@@ -777,7 +757,7 @@ export default function EndpointScreen(_props: EndpointScreenProps = {}) {
 
         {/* Tamu belum punya sesi: tombol ini hanya menarik roster + PIN hash
             supaya bisa login. Bukan Sinkronisasi data operasional. */}
-        {conn === 'online' && isGuest && (
+        {isGuest && (
           <button
             type="button"
             data-testid="guest-credentials-button"
@@ -792,6 +772,12 @@ export default function EndpointScreen(_props: EndpointScreenProps = {}) {
             )}
             {syncing ? 'Menarik...' : 'Tarik Kredensial Petugas'}
           </button>
+        )}
+
+        {isGuest && guestNote && (
+          <p className={`text-[12px] font-semibold ${guestNote.tone === 'error' ? 'text-red-600' : 'text-emerald-600'}`}>
+            {guestNote.message}
+          </p>
         )}
 
         {/* Laporan output: 2 kartu ringkas. */}
@@ -833,33 +819,6 @@ export default function EndpointScreen(_props: EndpointScreenProps = {}) {
         )}
       </div>
 
-      {/* Toast mengambang tepat di atas navigasi bawah (di bawah modal, di atas konten). */}
-      {toast && (
-        <div
-          data-testid="sync-toast"
-          className="pointer-events-none fixed inset-x-3 bottom-28 z-[90] flex justify-center"
-        >
-          <div
-            key={toast.id}
-            role="status"
-            aria-live="polite"
-            className="pointer-events-auto flex w-full max-w-md items-center gap-2.5 rounded-2xl border border-white/10 bg-[#0F172A] py-3 pl-3.5 pr-4 text-white shadow-xl shadow-slate-900/25"
-          >
-            <span
-              className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-white ${
-                toast.tone === 'error' ? 'bg-red-500' : 'bg-[#10B981]'
-              }`}
-            >
-              {toast.tone === 'error' ? (
-                <AlertTriangle size={13} strokeWidth={3} />
-              ) : (
-                <Check size={13} strokeWidth={3} />
-              )}
-            </span>
-            <p className="min-w-0 flex-1 text-[13px] font-medium">{toast.message}</p>
-          </div>
-        </div>
-      )}
     </div>
   )
 }

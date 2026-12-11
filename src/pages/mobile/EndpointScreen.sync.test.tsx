@@ -3,10 +3,10 @@
  * menjalankan Unduh (admin -> HP) lalu Upload (HP -> admin) berurutan.
  *
  * Yang diuji:
- * - tombol hanya tampil saat petugas login DAN intranet online,
+ * - tombol Sinkronisasi selalu tampil untuk petugas login (online maupun offline),
  * - baris unduhan: cek server + 7 master (tanpa master tarif),
  * - upload satu baris "data trip" berfraksi terkirim/total,
- * - sambungan putus di tengah: progres dibekukan, X merah, banner + toast,
+ * - sambungan putus di tengah: progres dibekukan, X merah, banner error (tanpa toast),
  * - "Coba Lagi & Lanjutkan Sink" melanjutkan alur yang berhenti.
  *
  * Prefetch + sync di-mock: tidak ada panggilan jaringan sungguhan.
@@ -147,10 +147,6 @@ function button(testId: string): HTMLButtonElement {
   return el
 }
 
-function toastText(): string | null {
-  return container.querySelector('[data-testid="sync-toast"]')?.textContent ?? null
-}
-
 describe('helper fraksi (unit)', () => {
   it('fraction: "done/total", total=0 menjadi "0/0" tanpa NaN', () => {
     expect(fraction(2, 2)).toBe('2/2')
@@ -232,7 +228,7 @@ describe('tombol Sinkronisasi (Download lalu Upload)', () => {
     expect(container.querySelectorAll('[data-testid="fraction"]').length).toBeGreaterThan(0)
   })
 
-  it('selesai penuh: ringkasan sukses, spinner berhenti, toast 100%', async () => {
+  it('selesai penuh: ringkasan sukses, spinner berhenti, tanpa toast', async () => {
     await renderScreen()
 
     await act(async () => {
@@ -255,10 +251,8 @@ describe('tombol Sinkronisasi (Download lalu Upload)', () => {
     expect(cardEl('Download')?.querySelectorAll('.animate-spin').length).toBe(0)
     expect(rowStatus('Download', 'check')).toBe('done')
     expect(rowStatus('Download', 'routes')).toBe('done')
-    // Toast selesai tampil, lalu hilang otomatis.
-    expect(toastText()).toContain('Sinkronisasi selesai 100%!')
-    await advance(4200)
-    expect(toastText()).toBeNull()
+    // Tidak ada notifikasi mengambang (toast) sama sekali.
+    expect(container.querySelector('[data-testid="sync-toast"]')).toBeNull()
   }, 15000)
 
   it('upload sukses: satu baris "data trip" 12/12, tanpa baris per trip', async () => {
@@ -283,7 +277,7 @@ describe('tombol Sinkronisasi (Download lalu Upload)', () => {
     expect(cardEl('Upload')?.querySelectorAll('.animate-spin').length).toBe(0)
   }, 15000)
 
-  it('sambungan putus saat upload: berhenti di 5/12, X merah, banner + toast', async () => {
+  it('sambungan putus saat upload: berhenti di 5/12, X merah, banner error', async () => {
     s.queue = Array.from({ length: 12 }, (_, i) => ({
       syncId: `trip-${i}`,
       trip: { id: `t-${i}`, routeCode: `R${i}`, date: '2026-01-01' },
@@ -302,9 +296,9 @@ describe('tombol Sinkronisasi (Download lalu Upload)', () => {
     expect(container.querySelector('[data-testid="sync-interrupt"]')?.textContent).toContain('Sambungan Terputus')
     expect(container.querySelector('[data-testid="sync-interrupt-detail"]')?.textContent)
       .toBe('Berhenti di data trip (5/12). 7 trip belum terkirim.')
-    expect(toastText()).toContain('Error: Sambungan intranet terputus!')
-    // Koneksi dianggap putus: tombol sinkron hilang, banner intranet muncul.
-    expect(container.querySelector('[data-testid="sync-button"]')).toBeNull()
+    expect(container.querySelector('[data-testid="sync-toast"]')).toBeNull()
+    // Tombol sinkron tetap tampil walau koneksi terputus; banner intranet muncul.
+    expect(container.querySelector('[data-testid="sync-button"]')).not.toBeNull()
     expect(container.querySelector('[data-testid="intranet-banner"]')).not.toBeNull()
     // Tidak ada spinner yang tertinggal.
     expect(cardEl('Upload')?.querySelectorAll('.animate-spin').length).toBe(0)
@@ -338,7 +332,7 @@ describe('tombol Sinkronisasi (Download lalu Upload)', () => {
     expect(summaryText('Download')).toBe('gagal 1/2, sambungan terputus, coba lagi')
     expect(container.querySelector('[data-testid="sync-interrupt-detail"]')?.textContent)
       .toBe('Berhenti di master petugas (1/2). Sisa data belum tersinkron.')
-    expect(toastText()).toContain('Error: Sambungan intranet terputus!')
+    expect(container.querySelector('[data-testid="sync-toast"]')).toBeNull()
     // Upload tidak dijalankan sama sekali.
     expect(s.now).not.toHaveBeenCalled()
     expect(cardEl('Upload')).toBeNull()
@@ -368,21 +362,18 @@ describe('tombol Sinkronisasi (Download lalu Upload)', () => {
     })
     await advance(60)
 
-    // Toast pemulihan tampil lebih dulu...
-    expect(toastText()).toContain('Koneksi intranet pulih! Melanjutkan sinkronisasi tertunda...')
-
     await advance(4000)
 
-    // ...lalu alur yang tadi berhenti diselesaikan.
+    // Alur yang tadi berhenti diselesaikan tanpa notifikasi mengambang.
     expect(summaryText('Download')).toBe('sukses 0/0')
     expect(summaryText('Upload')).toBe('sukses 0/0')
     expect(container.querySelector('[data-testid="sync-interrupt"]')).toBeNull()
-    expect(toastText()).toContain('Sinkronisasi selesai 100%!')
+    expect(container.querySelector('[data-testid="sync-toast"]')).toBeNull()
   }, 15000)
 })
 
 describe('gerbang konektivitas intranet', () => {
-  it('offline: tombol sinkron disembunyikan, banner + Coba Lagi tampil', async () => {
+  it('offline: tombol sinkron tetap tampil, banner + Coba Lagi tampil', async () => {
     let online = false
     vi.stubGlobal('fetch', vi.fn(async () => {
       if (!online) throw new TypeError('Failed to fetch')
@@ -392,7 +383,7 @@ describe('gerbang konektivitas intranet', () => {
     await renderScreen()
     await advance(50)
 
-    expect(container.querySelector('[data-testid="sync-button"]')).toBeNull()
+    expect(container.querySelector('[data-testid="sync-button"]')).not.toBeNull()
     expect(container.querySelector('[data-testid="intranet-banner"]')?.textContent)
       .toContain('Error Jaringan Intranet')
     expect(container.querySelector('[data-testid="retry-connection"]')).not.toBeNull()

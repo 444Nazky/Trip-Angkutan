@@ -6,7 +6,7 @@
  * - Login/relogin selalu membuat sesi baru (ditangani services/auth.ts).
  * - Indikator sesi aktif ringkas: "sesi ok: N rute, M titik" (hijau),
  *   atau "sesi tamu" (netral) untuk tamu.
- * - Tombol Sinkronisasi hanya tampil saat login DAN intranet online.
+ * - Tombol Sinkronisasi selalu tampil untuk petugas login, online maupun offline.
  * - Offline: banner "Error Jaringan Intranet" + tombol "Coba Lagi".
  *
  * Semua sumber jaringan dimock; tidak ada panggilan jaringan sungguhan.
@@ -141,14 +141,14 @@ describe('halaman server tanpa tombol Refresh', () => {
     expect(container.querySelector('[data-testid="intranet-banner"]')).toBeNull()
   })
 
-  it('intranet offline: tombol disembunyikan, banner + Coba Lagi tampil', async () => {
+  it('intranet offline: tombol tetap tampil, banner + Coba Lagi tampil', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => {
       throw new TypeError('Failed to fetch')
     }))
 
     await renderScreen()
 
-    expect(container.querySelector('[data-testid="sync-button"]')).toBeNull()
+    expect(container.querySelector('[data-testid="sync-button"]')).not.toBeNull()
     expect(container.querySelector('[data-testid="intranet-banner"]')?.textContent)
       .toContain('Error Jaringan Intranet')
     expect(button('retry-connection').textContent).toContain('Coba Lagi')
@@ -162,7 +162,7 @@ describe('halaman server tanpa tombol Refresh', () => {
     }))
 
     await renderScreen()
-    expect(container.querySelector('[data-testid="sync-button"]')).toBeNull()
+    expect(container.querySelector('[data-testid="sync-button"]')).not.toBeNull()
 
     online = true
     await act(async () => {
