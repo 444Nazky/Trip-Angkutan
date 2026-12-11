@@ -110,6 +110,10 @@ WHERE NOT EXISTS (
   SELECT 1 FROM vehicle_plates p
   WHERE upper(regexp_replace(coalesce(p.plate, ''), '[^A-Za-z0-9]', '', 'g'))
       = upper(regexp_replace(v.plate, '[^A-Za-z0-9]', '', 'g'))
+     -- Setelah migrasi 20261211040000, nomor aset berubah menjadi
+     -- "gada nomernya". SID dipakai sebagai kunci kedua supaya seed tidak
+     -- memasukkan ulang 91 baris lama pada setiap restart.
+     OR (coalesce(v.sid, '') <> '' AND p.sid = v.sid)
 );
 
 COMMIT;
