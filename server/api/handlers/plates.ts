@@ -176,8 +176,12 @@ export async function updatePlate(req: Request, id: string): Promise<Response> {
       return json({ error: "Format plat tidak valid. Contoh: B 1010 ABC" }, 400);
     }
     const norm = parsed ? normalizePlate(parsed.plate) : null;
+    // Banyak aset boleh berbagi nomor yang sama (mis. KB 9997 INT). Saat nomor
+    // TIDAK diubah, duplikat di baris lain bukan alasan menolak update region,
+    // status, atau atribut lain. Cek duplikat hanya berlaku bila nomor berubah.
+    const existingNorm = normalizePlate(existing.plate);
 
-    if (norm) {
+    if (norm && norm !== existingNorm) {
       const { data: dupRows } = await db
         .from("vehicle_plates")
         .select("id, plate")

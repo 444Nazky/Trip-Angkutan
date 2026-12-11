@@ -246,6 +246,33 @@ Deno.test("PUT /plates/:id memindahkan 'tambahan' ke golongan utama", async () =
   assertEquals(TABLES.vehicle_plates.rows.find((r) => String(r.id) === String(id))?.status, "lokal");
 });
 
+Deno.test("PUT /plates/:id boleh menyimpan nomor yang sama pada baris duplikat", async () => {
+  resetTables();
+  const { createPlate, updatePlate } = await loadHandler();
+  const { signToken } = await import("../_shared.ts");
+  const token = await signToken({ role: "admin", username: "admin" });
+
+  const created = await createPlate(
+    jsonRequest("/plates", "POST", { plate: "B 7070 DD", status: "internal" }, token),
+  );
+  const { id } = await created.json();
+
+  // Baris kedua dengan nomor yang sama, seperti hasil impor per aset.
+  TABLES.vehicle_plates.rows.push({
+    id: "dup-row-1",
+    plate: "B 7070 DD",
+    status: "internal",
+    is_active: 1,
+  });
+
+  const res = await updatePlate(
+    jsonRequest(`/plates/${id}`, "PUT", { plate: "B 7070 DD", status: "lokal", owner: "Dinas" }, token),
+    id,
+  );
+  assertEquals(res.status, 200, `nomor tidak berubah harus boleh: ${await res.clone().text()}`);
+  assertEquals(TABLES.vehicle_plates.rows.find((r) => String(r.id) === String(id))?.status, "lokal");
+});
+
 Deno.test("POST /plates menyimpan golongan sementara plat tambahan", async () => {
   resetTables();
   const { createPlate } = await loadHandler();
