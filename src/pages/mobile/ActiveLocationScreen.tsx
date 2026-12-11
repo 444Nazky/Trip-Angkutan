@@ -7,7 +7,6 @@ import {
   getActiveGeofenceSnapshot,
   getCurrentPosition,
   getLastKnownPosition,
-  getStoredGeofencePoints,
   formatDistance,
   GEOFENCE_UPDATED_EVENT,
   GPS_FIX_EVENT,
@@ -63,10 +62,10 @@ export default function ActiveLocationScreen({ go }: ActiveLocationScreenProps) 
   useEffect(() => {
     void refresh()
 
-    // Cache kosong (perangkat baru / admin baru memasang titik): tarik sekali
-    // dari server saat layar dibuka supaya titik langsung terlihat tanpa
-    // menekan Perbarui. Offline dibiarkan memakai cache/empty state.
-    if (getStoredGeofencePoints().length === 0 && api.isAuthenticated) {
+    // Selalu tarik titik terbaru saat layar dibuka: admin bisa mengubah atau
+    // menambah titik (mis. titik uji) kapan saja, dan cache lama tidak boleh
+    // membuat petugas terus dianggap "di luar area". Offline memakai cache.
+    if (api.isAuthenticated && (typeof navigator === 'undefined' || navigator.onLine !== false)) {
       void forceSyncGeofencesFromBackend()
         .then(() => { void refresh() })
         .catch(() => { /* offline: tetap tampilkan status apa adanya */ })
