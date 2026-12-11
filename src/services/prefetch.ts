@@ -42,6 +42,8 @@ export interface PrefetchResult {
   regions?: number
   /** Jumlah baris tarif region offline. */
   regionTariffs?: number
+  /** true bila kegagalan disebabkan sambungan ke intranet, bukan sesi/data. */
+  networkError?: boolean
   errors: string[]
 }
 
@@ -106,24 +108,46 @@ function markPrefetched(): void {
  * Setelah JWT secret berubah / token basi, semua endpoint balas 401 dan
  * data admin tidak pernah turun ke HP. Probe sekali, login ulang dari PIN,
  * lalu ulangi sekali.
+ *
+ * Hasil:
+ * - 'ok'      : server terjangkau dan sesi diterima
+ * - 'auth'    : sesi tidak valid (perlu login ulang)
+ * - 'network' : intranet tidak terjangkau (dihitung error jaringan)
  */
-async function ensurePrefetchSession(): Promise<boolean> {
+async function ensurePrefetchSession(): Promise<'ok' | 'auth' | 'network'> {
   if (!api.isAuthenticated) {
-    if (!(await renewSessionIfNeeded().catch(() => false))) return false
+    if (!(await renewSessionIfNeeded().catch(() => false))) return 'auth'
   }
   // Probe harus endpoint khusus officer (/routes/mine), bukan /settings:
   // /settings lolos untuk admin/anonim saat ADMIN_AUTH_DISABLED=1, jadi token
   // petugas yang basi terlihat "valid" lalu semua fetch officer 401/403.
   const probe = await api.get('/routes/mine', 8000)
-  if (probe.ok) return true
-  if (probe.error?.code !== '401' && probe.error?.code !== '403') return true // offline: biarkan cache dipakai
-  if (!(await refreshBackendSession().catch(() => false))) return false
-  return (await api.get('/routes/mine', 8000)).ok
+  if (probe.ok) return 'ok'
+  const code = probe.error?.code
+  if (code === 'NETWORK' || code === 'TIMEOUT') return 'network'
+  if (code !== '401' && code !== '403') return 'ok' // error server lain: biarkan fetch melaporkan
+  if (!(await refreshBackendSession().catch(() => false))) return 'auth'
+  const retry = await api.get('/routes/mine', 8000)
+  if (retry.ok) return 'ok'
+  return retry.error?.code === 'NETWORK' || retry.error?.code === 'TIMEOUT' ? 'network' : 'auth'
 }
 
 async function doPrefetch(force = false): Promise<PrefetchResult> {
   const errors: string[] = []
-  if (!(await ensurePrefetchSession())) {
+  const session = await ensurePrefetchSession()
+  // Intranet tidak terjangkau: jangan pura-pura sukses memakai cache.
+  // Pemanggil (tombol Sinkronisasi) menghitungnya sebagai error jaringan.
+  if (session === 'network') {
+    return {
+      success: false,
+      networkError: true,
+      routes: getStoredRoutes(),
+      geofencePoints: getStoredGeofencePoints(),
+      tariffs: getStoredTariffs(),
+      errors: ['Sambungan ke intranet terputus'],
+    }
+  }
+  if (session === 'auth') {
     return {
       success: false,
       routes: getStoredRoutes(),
@@ -140,6 +164,8 @@ async function doPrefetch(force = false): Promise<PrefetchResult> {
   let plates = 0
   let regions = 0
   let regionTariffs = 0
+  // true bila salah satu sumber gagal karena koneksi (bukan sesi/data).
+  let networkFailed = false
 
   console.log('[prefetch] Memulai prefetch data kritis...')
 
@@ -168,6 +194,9 @@ async function doPrefetch(force = false): Promise<PrefetchResult> {
         } catch { /* abaikan: pakai cache */ }
       }
       routes = fresh ?? getStoredRoutes()
+      // Probe sesi sudah lolos; null di sini berarti sambungan putus di
+      // tengah sinkron (bukan sekadar cache kosong).
+      if (!fresh && canRetryOnline()) networkFailed = true
       console.log('[prefetch] Rute:', routes.length)
       return routes
     })(),
@@ -184,6 +213,7 @@ async function doPrefetch(force = false): Promise<PrefetchResult> {
         } catch { /* abaikan: pakai cache */ }
       }
       geofencePoints = getStoredGeofencePoints()
+      if (sync.reason === 'network') networkFailed = true
       console.log('[prefetch] Geofence:', geofencePoints.length, '(', sync.reason, ')')
       return geofencePoints
     })(),
@@ -247,6 +277,7 @@ async function doPrefetch(force = false): Promise<PrefetchResult> {
         console.warn('[prefetch] Master offline: endpoint /master/offline belum ada di server')
         return null
       }
+      if (!res.ok) networkFailed = true
       if (!res.ok && !status.hasPack) throw new Error('Master offline belum pernah ditarik')
       return res
     })(),
@@ -259,6 +290,7 @@ async function doPrefetch(force = false): Promise<PrefetchResult> {
   if (accessResult.status === 'rejected') errors.push('Dermaga: ' + String(accessResult.reason))
   if (rosterResult.status === 'rejected') errors.push('Roster: ' + String(rosterResult.reason))
   if (masterResult.status === 'rejected') errors.push('Master offline: ' + String(masterResult.reason))
+  if (networkFailed) errors.push('Sambungan ke intranet terputus')
 
   const success = errors.length === 0
   // Hanya tandai segar bila SEMUA sumber berhasil. Dulu partial failure tetap
@@ -274,7 +306,7 @@ async function doPrefetch(force = false): Promise<PrefetchResult> {
     errors: errors.length,
   })
 
-  return { success, routes, geofencePoints, tariffs, officers, vehicleTypes, plates, regions, regionTariffs, errors }
+  return { success, networkError: networkFailed, routes, geofencePoints, tariffs, officers, vehicleTypes, plates, regions, regionTariffs, errors }
 }
 
 

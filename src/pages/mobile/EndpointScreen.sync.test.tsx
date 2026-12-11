@@ -130,9 +130,9 @@ describe('helper fraksi (unit)', () => {
     expect(resultLine(1, 2, false, false)).toBe('gagal 1/2, coba lagi')
   })
 
-  it('masterLine: "<N> <unit> dari master <sumber>"', () => {
-    expect(masterLine(2, 'petugas', 'petugas')).toBe('2 petugas dari master petugas')
-    expect(masterLine(2, 'rute', 'rute')).toBe('2 rute dari master rute')
+  it('masterLine: label ringkas "master <sumber>"', () => {
+    expect(masterLine('petugas')).toBe('master petugas')
+    expect(masterLine('rute')).toBe('master rute')
   })
 
   it('accumulate: kosong → 0/0', () => {
@@ -189,7 +189,7 @@ describe('tombol Sinkronisasi (Download lalu Upload)', () => {
     await act(async () => {
       await new Promise(r => setTimeout(r, 300))
     })
-    expect(container.textContent).toContain('0 rute dari master rute')
+    expect(container.textContent).toContain('master rute')
     expect(cardEl('Upload')).not.toBeNull()
     expect(cardEl('Download')).not.toBeNull()
     expect(container.querySelectorAll('[data-testid="fraction"]').length).toBeGreaterThan(0)
@@ -272,5 +272,59 @@ describe('tombol Sinkronisasi (Download lalu Upload)', () => {
     expect(prefetchMock).not.toHaveBeenCalled()
     expect(s.now).not.toHaveBeenCalled()
     expect(goMock).not.toHaveBeenCalled()
+  })
+
+  it('tidak terhubung intranet: tidak ada output master, dihitung error jaringan', async () => {
+    // fetch gagal total = HP tidak menjangkau intranet. Output sinkronisasi
+    // tidak boleh muncul sebagai sukses/progres palsu dari cache.
+    vi.stubGlobal('fetch', vi.fn(async () => {
+      throw new TypeError('Failed to fetch')
+    }))
+    await renderScreen()
+
+    await act(async () => {
+      syncButton().click()
+    })
+    await act(async () => {
+      await new Promise(r => setTimeout(r, 1500))
+    })
+
+    expect(prefetchMock).not.toHaveBeenCalled()
+    expect(s.now).not.toHaveBeenCalled()
+    expect(cardText('Download')).toContain('error jaringan')
+    expect(container.textContent).not.toContain('master rute')
+    expect(container.querySelectorAll('[data-testid="fraction"]').length).toBe(0)
+    expect(summaryText('Download')).toBeNull()
+    expect(cardEl('Upload')).toBeNull()
+    expect(syncButton().disabled).toBe(false)
+  })
+
+  it('sambungan putus di tengah sinkron: proses berhenti, progres belum selesai + error', async () => {
+    prefetchMock.mockResolvedValueOnce({
+      success: false,
+      networkError: true,
+      routes: [],
+      geofencePoints: [],
+      tariffs: [],
+      errors: ['Sambungan ke intranet terputus'],
+    })
+    await renderScreen()
+
+    await act(async () => {
+      syncButton().click()
+    })
+    await act(async () => {
+      await new Promise(r => setTimeout(r, 2200))
+    })
+
+    // Baris master tetap terlihat (belum selesai 0/N) + notifikasi error.
+    expect(container.textContent).toContain('master rute')
+    expect(container.querySelectorAll('[data-testid="fraction"]').length).toBeGreaterThan(0)
+    expect(cardText('Download')).toContain('sambungan terputus')
+    expect(summaryText('Download')).toContain('gagal')
+    // Proses dihentikan: upload tidak dijalankan dan kartunya tidak berputar.
+    expect(s.now).not.toHaveBeenCalled()
+    expect(cardEl('Upload')).toBeNull()
+    expect(syncButton().disabled).toBe(false)
   })
 })

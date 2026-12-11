@@ -212,6 +212,15 @@ Failure → retry (max 3x, delay 5s) → status=failed
 | `synced` | Berhasil ke server |
 | `failed` | Gagal setelah max retry |
 
+### 3.2a Tombol Sinkronisasi di Halaman Server (`EndpointScreen.tsx`)
+- Sebelum output ditampilkan, petugas yang sudah login di-probe ke
+  `/api/health`. Tidak terjangkau = **error jaringan** (tanpa baris master
+  palsu dari cache).
+- Jika sambungan putus di tengah proses: proses berhenti, baris yang belum
+  selesai tetap tampil (0/N), dan muncul notifikasi "sambungan terputus".
+- Label baris diringkas: `master rute`, `master petugas`, `master plat`, dst.
+  Jumlahnya sudah tampil di kolom fraksi.
+
 ### 3.3 Refresh Backend Session (`auth.ts:89-98`)
 ```typescript
 export async function refreshBackendSession(officerId?: string): Promise<boolean> {

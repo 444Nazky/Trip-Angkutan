@@ -7,6 +7,7 @@ import {
   RefreshCw,
 } from 'lucide-react'
 import EndpointPicker from '../../components/EndpointPicker'
+import { getApiBaseUrl, probeServerHealth } from '../../services/api'
 import { getStoredOfficer, getStoredRoutes, refreshBackendSession, renewSessionIfNeeded } from '../../services/auth'
 import { prefetchAllCriticalData, type PrefetchResult } from '../../services/prefetch'
 import { getStoredGeofencePoints } from '../../services/geofence'
@@ -19,12 +20,13 @@ import { useApp } from '../store'
 import type { MobileScreen } from '../types'
 
 /**
- * Teks ringkas satu baris master: "5 petugas dari master petugas".
+ * Teks ringkas satu baris master: "master rute".
  *
- * Format: "<N> <unit> dari master <sumber>".
+ * Jumlahnya sudah tampil di kolom fraksi (mis. 0/7), jadi label tidak perlu
+ * mengulang angka: "2 rute dari master rute" -> "master rute".
  */
-export function masterLine(count: number, unit: string, master: string): string {
-  return `${count} ${unit} dari master ${master}`
+export function masterLine(master: string): string {
+  return `master ${master}`
 }
 
 /** Fraksi progres: "1/2". */
@@ -128,6 +130,7 @@ function SyncResultCard({ state, label, checkLabel = 'cek server...' }: { state:
   // Ringkasan "gagal ..." selalu tampil merah; "sukses ..." tetap hijau.
   // Satu baris ini satu-satunya teks status di kartu, dan letaknya paling bawah.
   const summaryFailed = (state.summary ?? '').startsWith('gagal')
+  const failed = state.phase === 'error'
 
   return (
     <div
@@ -137,16 +140,21 @@ function SyncResultCard({ state, label, checkLabel = 'cek server...' }: { state:
       className="tcard"
       style={{ padding: 16 }}
     >
-      {state.phase === 'error' ? (
-        <div className="flex flex-col items-center py-5 text-center">
-          <div className="flex h-11 w-11 items-center justify-center rounded-full bg-red-50">
-            <AlertTriangle size={22} className="text-red-500" />
-          </div>
-          <p className="mt-3 text-[12px] leading-relaxed text-slate-600">
+      {/* Notifikasi kegagalan selalu di atas: sambungan terputus / sesi habis. */}
+      {failed && (
+        <div
+          data-testid="sync-error"
+          className="mb-3 flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 px-3 py-2"
+        >
+          <AlertTriangle size={16} className="mt-0.5 shrink-0 text-red-500" />
+          <p className="text-[12px] leading-relaxed text-red-700">
             {state.error ?? 'gagal, sambungan terputus, coba lagi'}
           </p>
         </div>
-      ) : (
+      )}
+
+      {/* Tanpa item (mis. gagal preflight intranet) cukup notifikasi di atas. */}
+      {(state.items.length > 0 || !failed) && (
         <div className="space-y-3">
           <div className="flex items-start gap-2">
             {state.checkProgress >= 100 ? (
@@ -353,20 +361,35 @@ export default function EndpointScreen({ go }: EndpointScreenProps = {}) {
     const tariffCount = (res?.tariffs?.length ?? 0) + (res?.regionTariffs ?? offline?.regionTariffs.length ?? 0)
     const row = (key: string, text: string, total: number): SyncItem => ({ key, text, progress: 0, total })
     return [
-      row('routes', masterLine(routeCount, 'rute', 'rute'), routeCount),
-      row('dermaga', masterLine(dockCount, 'dermaga', 'dermaga'), dockCount),
-      row('officers', masterLine(officerCount, 'petugas', 'petugas'), officerCount),
-      row('geofence', masterLine(geofenceCount, 'titik', 'geofence'), geofenceCount),
-      row('plates', masterLine(plateCount, 'plat', 'plat'), plateCount),
-      row('regions', masterLine(regionCount, 'wilayah', 'wilayah'), regionCount),
-      row('vehicle-types', masterLine(vehicleTypeCount, 'kendaraan', 'kendaraan'), vehicleTypeCount),
-      row('tariffs', masterLine(tariffCount, 'tarif', 'tarif'), tariffCount),
+      row('routes', masterLine('rute'), routeCount),
+      row('dermaga', masterLine('dermaga'), dockCount),
+      row('officers', masterLine('petugas'), officerCount),
+      row('geofence', masterLine('geofence'), geofenceCount),
+      row('plates', masterLine('plat'), plateCount),
+      row('regions', masterLine('wilayah'), regionCount),
+      row('vehicle-types', masterLine('kendaraan'), vehicleTypeCount),
+      row('tariffs', masterLine('tarif'), tariffCount),
     ]
   }
 
   /** Fase UNDUH: tarik data master admin → HP (prefetch force).
       Mengembalikan false untuk mode tamu (upload dilewati). */
   async function runDownload(): Promise<boolean> {
+    // Petugas login: pastikan intranet benar-benar terjangkau SEBELUM output
+    // sinkronisasi ditampilkan. Tanpa ini, cache lokal membuat sinkron
+    // terlihat "sukses" padahal HP sama sekali tidak terhubung ke intranet.
+    if (!isGuest) {
+      const probe = await probeServerHealth(getApiBaseUrl(), 5000).catch(() => null)
+      if (!probe || (!probe.reachable && probe.hostAlive !== true)) {
+        setDownloadState({
+          ...IDLE_SYNC,
+          phase: 'error',
+          error: 'gagal, error jaringan: intranet tidak terjangkau, coba lagi',
+        })
+        return false
+      }
+    }
+
     setDownloadState({
       phase: 'running',
       checkProgress: 0,
@@ -399,7 +422,7 @@ export default function EndpointScreen({ go }: EndpointScreenProps = {}) {
         const officerTotal = res.count
         const officerItems: SyncItem[] = [{
           key: 'officers',
-          text: masterLine(officerTotal, 'petugas', 'petugas'),
+          text: masterLine('petugas'),
           progress: 100,
           total: officerTotal,
         }]
@@ -436,12 +459,23 @@ export default function EndpointScreen({ go }: EndpointScreenProps = {}) {
       const [res] = await Promise.all([prefetch, minimumVisible, checkAnimation])
 
       if (!res.success) {
-        const reason = res.errors[0] ?? 'sambungan terputus, coba lagi'
-        setDownloadState(prev => ({
-          ...prev,
-          phase: 'error',
-          error: `gagal, ${reason}`,
-        }))
+        // Server terputus di tengah sinkron: proses berhenti, baris yang belum
+        // selesai tetap terlihat (0/N) dan notifikasi error ditampilkan.
+        const networkError = res.networkError === true
+        const reason = networkError
+          ? 'sambungan terputus, coba lagi'
+          : (res.errors[0] ?? 'sambungan terputus, coba lagi')
+        setDownloadState(prev => {
+          const acc = accumulate(prev.items)
+          return {
+            ...prev,
+            phase: 'error',
+            error: `gagal, ${reason}`,
+            summary: prev.items.length > 0
+              ? resultLine(acc.done, acc.total, false, networkError)
+              : null,
+          }
+        })
         return false
       }
 
@@ -466,49 +500,49 @@ export default function EndpointScreen({ go }: EndpointScreenProps = {}) {
       const items: SyncItem[] = [
         {
           key: 'routes',
-          text: masterLine(routeCount, 'rute', 'rute'),
+          text: masterLine('rute'),
           progress: 0,
           total: routeCount,
         },
         {
           key: 'dermaga',
-          text: masterLine(dockCount, 'dermaga', 'dermaga'),
+          text: masterLine('dermaga'),
           progress: 0,
           total: dockCount,
         },
         {
           key: 'officers',
-          text: masterLine(officerCount, 'petugas', 'petugas'),
+          text: masterLine('petugas'),
           progress: 0,
           total: officerCount,
         },
         {
           key: 'geofence',
-          text: masterLine(geofenceCount, 'titik', 'geofence'),
+          text: masterLine('geofence'),
           progress: 0,
           total: geofenceCount,
         },
         {
           key: 'plates',
-          text: masterLine(plateCount, 'plat', 'plat'),
+          text: masterLine('plat'),
           progress: 0,
           total: plateCount,
         },
         {
           key: 'regions',
-          text: masterLine(regionCount, 'wilayah', 'wilayah'),
+          text: masterLine('wilayah'),
           progress: 0,
           total: regionCount,
         },
         {
           key: 'vehicle-types',
-          text: masterLine(vehicleTypeCount, 'kendaraan', 'kendaraan'),
+          text: masterLine('kendaraan'),
           progress: 0,
           total: vehicleTypeCount,
         },
         {
           key: 'tariffs',
-          text: masterLine(tariffCount, 'tarif', 'tarif'),
+          text: masterLine('tarif'),
           progress: 0,
           total: tariffCount,
         },
@@ -571,12 +605,17 @@ export default function EndpointScreen({ go }: EndpointScreenProps = {}) {
       summary: null,
     })
 
-    const finish = (summary: string, items: SyncItem[]) => {
+    const finish = (summary: string, mode: 'all-done' | 'keep' | 'all-pending') => {
       setUploadState(prev => ({
         ...prev,
         phase: 'done',
         finishedAt: formatClock(new Date()),
-        items,
+        // 'keep' = biarkan progres yang sudah tercatat; trip yang gagal tetap
+        // tampil belum selesai (0/1) saat sambungan terputus di tengah upload.
+        items: prev.items.map(row => ({
+          ...row,
+          progress: mode === 'all-done' ? 100 : mode === 'all-pending' ? 0 : row.progress,
+        })),
         summary,
       }))
     }
@@ -625,15 +664,13 @@ export default function EndpointScreen({ go }: EndpointScreenProps = {}) {
       }
 
       if (res.reachable === false && res.synced === 0 && res.failed === 0) {
-        finish(resultLine(0, total, false, true), queue.map((q, i) => ({
-          key: q.syncId, text: uploadRowLabel(q.trip, i), progress: 0, total: 1,
-        })))
+        finish(resultLine(0, total, false, true), 'all-pending')
         return
       }
 
       finish(
         failOf(res.failed, res.reachable !== false),
-        queue.map((q, i) => ({ key: q.syncId, text: uploadRowLabel(q.trip, i), progress: 100, total: 1 })),
+        res.reachable === false || res.failed > 0 ? 'keep' : 'all-done',
       )
     } catch {
       setUploadState(prev => ({
@@ -669,7 +706,13 @@ export default function EndpointScreen({ go }: EndpointScreenProps = {}) {
         })
       }
       const lanjutUpload = await runDownload()
-      if (lanjutUpload) await runUpload()
+      if (lanjutUpload) {
+        await runUpload()
+      } else if (!isGuest) {
+        // Unduh gagal (mis. intranet terputus): batalkan seluruh proses dan
+        // jangan biarkan kartu Upload berputar tanpa akhir.
+        setUploadState(IDLE_SYNC)
+      }
     } finally {
       syncingRef.current = false
       setSyncing(false)
