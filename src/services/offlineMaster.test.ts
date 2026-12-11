@@ -112,6 +112,24 @@ describe('pullOfflineMaster', () => {
     expect(getOfflineMasterStatus().plates).toBe(3)
   })
 
+  it('paket resmi kosong (akses dicabut) membersihkan cache lama', async () => {
+    await pullOfflineMaster()
+    expect(getOfflineMasterStatus().plates).toBe(3)
+    // Server menjawab dengan pulledAt = jawaban resmi: seluruh akses petugas
+    // sudah dicabut admin, jadi plat lama tidak boleh tertinggal di HP.
+    h.getResponse = {
+      ok: true,
+      data: { pulledAt: Date.now(), regions: PACK.regions, plates: [], regionTariffs: PACK.regionTariffs },
+    }
+
+    const res = await pullOfflineMaster({ force: true })
+
+    expect(res.ok).toBe(true)
+    expect(getOfflineMasterStatus().hasPack).toBe(true)
+    expect(getOfflineMasterStatus().plates).toBe(0)
+    expect(getOfflineMaster()?.plates).toEqual([])
+  })
+
   it('server gagal tidak menghapus cache lama', async () => {
     await pullOfflineMaster()
     h.getResponse = { ok: false, error: { code: 'NETWORK', message: 'Network error' } }

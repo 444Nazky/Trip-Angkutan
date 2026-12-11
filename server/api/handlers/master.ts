@@ -392,30 +392,61 @@ export async function getOfflineMasterPack(req: Request): Promise<Response> {
     const codeById = new Map<string, string>();
     for (const r of regions) codeById.set(String(r.id), String(r.code ?? ""));
 
-    // Batasi plat ke unit yang diset admin untuk region-region officer.
-    // Tanpa mapping: semua plat ikut (kompatibel mundur). Plat tanpa unit
-    // (termasuk plat default) selalu ikut supaya form tidak kehilangan opsi.
+    // Batasi plat ke unit yang diset admin.
+    //
+    // Urutan sumber:
+    //   1. Unit per dermaga (dermaga_plate_units) untuk dermaga petugas.
+    //   2. Bila dermaga belum diset, Unit per region (region_plate_units).
+    //   3. Bila admin belum mengatur unit sama sekali, semua plat ikut
+    //      (kompatibel mundur).
+    //
+    // Petugas tanpa akses region DAN dermaga mendapat paket kosong: akses
+    // yang dicabut admin harus hilang dari HP pada sinkron berikutnya, bukan
+    // justru membuka semua plat.
     let allowedUnits: Set<string> | null = null;
     if (ctx.role === "officer" && ctx.officerId) {
       try {
         const meId = String(ctx.officerId);
-        const [relRes, rowRes] = await Promise.all([
+        const [regionRel, rowRes, dockRel] = await Promise.all([
           db.from("officer_regions").select("region_id").eq("officer_id", meId),
           db.from("officers").select("region_id").eq("id", meId).limit(1),
+          db.from("officer_dermagas").select("dermaga_id").eq("officer_id", meId),
         ]);
-        const ids = new Set<string>();
-        for (const r of ((relRes.data ?? []) as any[])) {
-          if (r.region_id) ids.add(String(r.region_id));
+        const regionIds = new Set<string>();
+        for (const r of ((regionRel.data ?? []) as any[])) {
+          if (r.region_id) regionIds.add(String(r.region_id));
         }
         const primary = (rowRes.data as any[] | null)?.[0]?.region_id;
-        if (primary) ids.add(String(primary));
-        if (ids.size > 0) {
-          const { data: unitRows } = await db.from("region_plate_units").select("unit").in("region_id", [...ids]);
-          const units = [...new Set(((unitRows ?? []) as any[])
+        if (primary) regionIds.add(String(primary));
+        const dermagaIds = [...new Set(
+          ((dockRel.data ?? []) as any[])
+            .map((r: any) => String(r.dermaga_id ?? "").trim())
+            .filter(Boolean),
+        )];
+
+        const readUnits = async (
+          table: "dermaga_plate_units" | "region_plate_units",
+          column: "dermaga_id" | "region_id",
+          ids: string[],
+        ): Promise<string[]> => {
+          if (ids.length === 0) return [];
+          const { data } = await db.from(table).select("unit").in(column, ids);
+          return [...new Set(((data ?? []) as any[])
             .map((r: any) => String(r.unit ?? "").trim().toUpperCase())
             .filter(Boolean))];
-          if (units.length > 0) allowedUnits = new Set(units);
+        };
+
+        let units = await readUnits("dermaga_plate_units", "dermaga_id", dermagaIds);
+        if (units.length === 0) {
+          units = await readUnits("region_plate_units", "region_id", [...regionIds]);
         }
+
+        if (units.length > 0) {
+          allowedUnits = new Set(units);
+        } else if (dermagaIds.length === 0 && regionIds.size === 0) {
+          allowedUnits = new Set();
+        }
+        // Ada akses tetapi admin belum mengatur unit -> tanpa filter.
       } catch {
         allowedUnits = null; // gagal baca mapping = jangan filter (fail-open)
       }
@@ -431,7 +462,7 @@ export async function getOfflineMasterPack(req: Request): Promise<Response> {
           : null,
         unit: String(p.unit ?? "").trim().toUpperCase(),
       }))
-      .filter((p) => p.plate && p.status && (!allowedUnits || !p.unit || allowedUnits.has(p.unit)))
+      .filter((p) => p.plate && p.status && (!allowedUnits || (!!p.unit && allowedUnits.has(p.unit))))
       .map(({ unit: _unit, ...p }) => p);
 
     const regionTariffs = ((tariffsRes.data ?? []) as any[])
