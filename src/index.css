@@ -546,8 +546,8 @@ html[data-mobile-theme="dark"] {
   --mobile-dark-surface-inverse: #0a1220; /* panel gelap besar (info/hero) */
   --mobile-dark-raised: #22344d;          /* tombol terangkat & header tabel */
   --mobile-dark-raised-hover: #2b4260;
-  --mobile-dark-primary: #2b739e;         /* tombol aksi utama */
-  --mobile-dark-primary-hover: #357fa9;
+  --mobile-dark-primary: #2563ea;         /* tombol aksi utama */
+  --mobile-dark-primary-hover: #1d4ed8;
 
   /* ── Garis (hairline elegan) ───────────────────────────────────────────── */
   --mobile-dark-border: rgba(255, 255, 255, 0.08);
