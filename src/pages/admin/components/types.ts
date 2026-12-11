@@ -123,6 +123,8 @@ export interface BackendOfficerRow {
   id: string
   name: string
   username: string
+  /** PIN terbaca (hasil dekripsi server, admin-only). Null untuk PIN lama. */
+  pin_plain?: string | null
   region_id: string
   region_code?: string
   is_active: number

@@ -130,8 +130,12 @@ export function OfficersTab({ officers, onSaveOfficers, showToast }: OfficersTab
   const [editOff, setEditOff] = useState<Officer | null>(null)
   const [editRegions, setEditRegions] = useState<string[]>([])
   const [editDermagaIds, setEditDermagaIds] = useState<string[]>([])
-  /** Tampilkan/sembunyikan PIN yang sedang diketik di modal edit. */
-  const [showEditPin, setShowEditPin] = useState(false)
+  /** PIN baru + ulangi PIN (dua kolom) dan toggle tampil/sembunyi. */
+  const [newPin, setNewPin] = useState('')
+  const [confirmPin, setConfirmPin] = useState('')
+  const [showCurrentPin, setShowCurrentPin] = useState(false)
+  const [showNewPin, setShowNewPin] = useState(false)
+  const [showConfirmPin, setShowConfirmPin] = useState(false)
 
   // Fetch ini sengaja hanya sekali saat mount: menambahkan `officers` ke
   // dependency array akan memicu siklus fetch -> onSaveOfficers -> parent
@@ -290,6 +294,14 @@ export function OfficersTab({ officers, onSaveOfficers, showToast }: OfficersTab
       return
     }
 
+    // Validasi PIN sebelum request apa pun supaya tidak ada update setengah jadi.
+    // Dua kolom: PIN baru dan ulangi PIN baru harus sama.
+    const pinChanged = newPin.length > 0 || confirmPin.length > 0
+    if (pinChanged) {
+      if (newPin.length < 4) return showToast('PIN minimal 4 digit', 'error')
+      if (newPin !== confirmPin) return showToast('PIN dan ulangi PIN tidak sama', 'error')
+    }
+
     // SEMUA panggilan harus dicek. Versi lama mengabaikan hasilnya lalu
     // selalu menampilkan "Petugas diupdate" - padahal server bisa saja
     // menolak (403/500) dan akses dermaga tidak berubah sama sekali.
@@ -321,10 +333,9 @@ export function OfficersTab({ officers, onSaveOfficers, showToast }: OfficersTab
     const dmRes = await api.put(`/officers/${be.id}/dermagas`, { dermagaIds: dmIds })
     if (!dmRes.ok) return showToast(failureReason(dmRes, 'Akses dermaga gagal disimpan karena server menolak permintaan'), 'error')
 
-    // ponytail: ambang PIN disamakan dengan create (≥4). Dulu hanya ==6 yang
-    // dikirim sehingga PIN 4-5 digit "terupdate" di UI tapi tidak di DB.
-    if (editOff.pin && editOff.pin.length >= 4) {
-      const pinRes = await api.put(`/officers/${be.id}/pin`, { pin: editOff.pin })
+    // PIN hanya dikirim bila kedua kolom diisi dan sudah lolos validasi di atas.
+    if (pinChanged) {
+      const pinRes = await api.put(`/officers/${be.id}/pin`, { pin: newPin })
       if (!pinRes.ok) return showToast(failureReason(pinRes, 'PIN gagal disimpan karena server menolak permintaan'), 'error')
     }
 
@@ -332,7 +343,11 @@ export function OfficersTab({ officers, onSaveOfficers, showToast }: OfficersTab
     setEditOffIdx(null)
     setEditOff(null)
     setEditDermagaIds([])
-    setShowEditPin(false)
+    setNewPin('')
+    setConfirmPin('')
+    setShowCurrentPin(false)
+    setShowNewPin(false)
+    setShowConfirmPin(false)
     showToast('Petugas diupdate')
   }
 
@@ -342,7 +357,11 @@ export function OfficersTab({ officers, onSaveOfficers, showToast }: OfficersTab
     setEditOff(null)
     setEditRegions([])
     setEditDermagaIds([])
-    setShowEditPin(false)
+    setNewPin('')
+    setConfirmPin('')
+    setShowCurrentPin(false)
+    setShowNewPin(false)
+    setShowConfirmPin(false)
   }
 
   const handleDelOff = async (localIdx: number) => {
@@ -390,6 +409,10 @@ export function OfficersTab({ officers, onSaveOfficers, showToast }: OfficersTab
         ...(o.dermagaAccess ?? []).map(d => d.name),
       ].join(' ').toLowerCase().includes(q))
     : localOfficers
+
+  // PIN terbaca dari server (hasil dekripsi admin-only). PIN lama yang dibuat
+  // sebelum fitur ini tidak bisa dipulihkan dari hash bcrypt.
+  const currentPin = editOff ? findBackendOfficer(editOff)?.pin_plain ?? null : null
 
   const exportOfficers = () => {
     if (visibleOfficers.length === 0) {
@@ -555,7 +578,7 @@ export function OfficersTab({ officers, onSaveOfficers, showToast }: OfficersTab
                       </td>
                       <td className="py-1.5 px-3.5 text-[13px] leading-snug text-slate-700 border border-slate-200">
                         <ActionMenu
-                          onEdit={() => { setEditOffIdx(localIdx); setEditOff(o); setEditRegions(o.regions ?? []); setEditDermagaIds((o.dermagaAccess ?? []).filter(d => d.id).map(d => d.id)); setShowEditPin(false) }}
+                          onEdit={() => { setEditOffIdx(localIdx); setEditOff(o); setEditRegions(o.regions ?? []); setEditDermagaIds((o.dermagaAccess ?? []).filter(d => d.id).map(d => d.id)); setNewPin(''); setConfirmPin(''); setShowCurrentPin(false); setShowNewPin(false); setShowConfirmPin(false) }}
                           onToggle={() => toggleOffStatus(localIdx)}
                           isActive={o.status === 'Aktif'}
                           onDelete={() => handleDelOff(localIdx)}
@@ -611,31 +634,86 @@ export function OfficersTab({ officers, onSaveOfficers, showToast }: OfficersTab
                 </div>
               </div>
 
-              <div>
-                <label className="text-[11px] text-slate-500 block mb-1">PIN Petugas</label>
-                <div className="relative">
-                  <input
-                    type={showEditPin ? 'text' : 'password'}
-                    inputMode="numeric"
-                    maxLength={6}
-                    value={editOff.pin ?? ''}
-                    onChange={e => setEditOff({ ...editOff, pin: e.target.value })}
-                    placeholder="Isi PIN baru, kosongkan jika tidak diganti"
-                    className="w-full border rounded-xl px-3 py-2 pr-10 text-sm font-mono"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowEditPin(v => !v)}
-                    aria-label={showEditPin ? 'Sembunyikan PIN' : 'Tampilkan PIN'}
-                    title={showEditPin ? 'Sembunyikan PIN' : 'Tampilkan PIN'}
-                    className="absolute right-2 top-1/2 -translate-y-1/2 rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
-                  >
-                    {showEditPin ? <EyeOff size={16} /> : <Eye size={16} />}
-                  </button>
+              <div className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="text-[11px] text-slate-500">PIN Saat Ini</p>
+                    <p className="truncate font-mono text-sm font-semibold text-slate-800">
+                      {currentPin ? (showCurrentPin ? currentPin : '••••••') : 'Tidak tersedia'}
+                    </p>
+                  </div>
+                  {currentPin && (
+                    <button
+                      type="button"
+                      onClick={() => setShowCurrentPin(v => !v)}
+                      aria-label={showCurrentPin ? 'Sembunyikan PIN saat ini' : 'Tampilkan PIN saat ini'}
+                      title={showCurrentPin ? 'Sembunyikan PIN' : 'Tampilkan PIN'}
+                      className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-200 hover:text-slate-600"
+                    >
+                      {showCurrentPin ? <EyeOff size={16} /> : <Eye size={16} />}
+                    </button>
+                  )}
                 </div>
-                <p className="mt-1 text-[11px] text-slate-400">
-                  PIN lama disimpan sebagai hash dan tidak bisa ditampilkan. Ketik PIN baru (min. 4 digit) untuk mengganti.
-                </p>
+                {!currentPin && (
+                  <p className="mt-1 text-[11px] text-amber-600">
+                    PIN ini dibuat sebelum fitur lihat PIN. Set PIN baru di bawah untuk menampilkannya.
+                  </p>
+                )}
+              </div>
+
+              <div>
+                <p className="mb-1.5 text-[11px] text-slate-500">Ganti PIN (opsional, isi kedua kolom)</p>
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div>
+                    <label className="mb-1 block text-[11px] text-slate-500">PIN Baru</label>
+                    <div className="relative">
+                      <input
+                        type={showNewPin ? 'text' : 'password'}
+                        inputMode="numeric"
+                        maxLength={6}
+                        value={newPin}
+                        onChange={e => setNewPin(e.target.value)}
+                        placeholder="PIN baru"
+                        className="w-full rounded-xl border px-3 py-2 pr-10 text-sm font-mono"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowNewPin(v => !v)}
+                        aria-label={showNewPin ? 'Sembunyikan PIN baru' : 'Tampilkan PIN baru'}
+                        title={showNewPin ? 'Sembunyikan PIN' : 'Tampilkan PIN'}
+                        className="absolute right-2 top-1/2 -translate-y-1/2 rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+                      >
+                        {showNewPin ? <EyeOff size={15} /> : <Eye size={15} />}
+                      </button>
+                    </div>
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-[11px] text-slate-500">Ulangi PIN Baru</label>
+                    <div className="relative">
+                      <input
+                        type={showConfirmPin ? 'text' : 'password'}
+                        inputMode="numeric"
+                        maxLength={6}
+                        value={confirmPin}
+                        onChange={e => setConfirmPin(e.target.value)}
+                        placeholder="Ulangi PIN baru"
+                        className="w-full rounded-xl border px-3 py-2 pr-10 text-sm font-mono"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowConfirmPin(v => !v)}
+                        aria-label={showConfirmPin ? 'Sembunyikan ulangi PIN' : 'Tampilkan ulangi PIN'}
+                        title={showConfirmPin ? 'Sembunyikan PIN' : 'Tampilkan PIN'}
+                        className="absolute right-2 top-1/2 -translate-y-1/2 rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+                      >
+                        {showConfirmPin ? <EyeOff size={15} /> : <Eye size={15} />}
+                      </button>
+                    </div>
+                  </div>
+                </div>
+                {confirmPin.length > 0 && newPin !== confirmPin && (
+                  <p className="mt-1 text-[11px] text-red-600">PIN dan ulangi PIN tidak sama.</p>
+                )}
               </div>
 
               <div>

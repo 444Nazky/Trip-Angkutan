@@ -2,6 +2,8 @@
 import bcryptjs from "npm:bcryptjs@2.4.3";
 import { db, json, auth, requireAdmin, dbDetail } from "../_shared.ts";
 import { groupOfficerExtras } from "../_officerExtras.ts";
+import { hasColumn } from "./tariffRules.ts";
+import { decryptPin, encryptPin } from "../_pinVault.ts";
 
 /** Id region/dermaga bertipe uuid di database. */
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -44,6 +46,8 @@ function shapeOfficer(o: any, extras: { regions: any[]; dermagas: any[] }) {
     ...o,
     pin_hash: o.pin ?? null,
     pin: undefined,
+    // Ciphertext PIN tidak boleh ikut; admin menerima `pin_plain` hasil dekripsi.
+    pin_view: undefined,
     region_name: o.regions?.name,
     region_code: o.regions?.code,
     ...extras,
@@ -57,12 +61,17 @@ export async function getOfficers(req: Request): Promise<Response> {
     const ctx = await requireAdmin(req);
     if (!ctx) return json({ error: "Admin access required" }, 403);
 
+    // Kolom `pin_view` (salinan terenkripsi) hanya ada setelah migrasi.
+    // Tanpa pengecekan ini, SELECT gagal di server yang belum dimigrasi.
+    const withPinView = await hasColumn("officers", "pin_view");
     const { data: officers, error } = await db
       .from("officers")
       // Kolom `pin` WAJIB ikut: shapeOfficer memetakkannya ke `pin_hash`
       // yang dipakai login offline. Tanpa ini pin_hash selalu null dan
       // sinkronisasi (termasuk mode tamu) justru MENGHAPUS hash PIN tersimpan.
-      .select("id, name, username, region_id, is_active, pin, regions!officers_region_id_fkey(id, name, code)")
+      .select(
+        `id, name, username, region_id, is_active, pin${withPinView ? ", pin_view" : ""}, regions!officers_region_id_fkey(id, name, code)`,
+      )
       .order("name", { ascending: true });
     if (error) throw error;
 
@@ -70,7 +79,11 @@ export async function getOfficers(req: Request): Promise<Response> {
     const extrasMap = await officerExtrasBulk(officers_.map((o: any) => String(o.id)));
     const result: any[] = [];
     for (const o of officers_) {
-      result.push(shapeOfficer(o, extrasMap[String(o.id)] ?? { regions: [], dermagas: [] }));
+      const shaped = shapeOfficer(o, extrasMap[String(o.id)] ?? { regions: [], dermagas: [] });
+      // Hanya endpoint admin ini yang boleh menerima PIN terbaca. `pin_view`
+      // dienkripsi AES-GCM dengan kunci server (lihat _pinVault.ts).
+      shaped.pin_plain = withPinView ? await decryptPin(o.pin_view) : null;
+      result.push(shaped);
     }
     return json(result);
   } catch (error) {
@@ -214,13 +227,17 @@ export async function createOfficer(req: Request): Promise<Response> {
       .map((v: unknown) => String(v ?? "").trim())
       .filter((v: string) => UUID_RE.test(v)))];
 
-    const { error: insertError } = await db.from("officers").insert({
+    // Salinan terenkripsi untuk ditampilkan admin (bukan plaintext di DB).
+    const pinView = await encryptPin(String(pin));
+    const insertRow: Record<string, unknown> = {
       id,
       name: cleanName,
       username: candidate,
       pin: hashedPin,
       region_id: regionUuid,
-    });
+    };
+    if (pinView && await hasColumn("officers", "pin_view")) insertRow.pin_view = pinView;
+    const { error: insertError } = await db.from("officers").insert(insertRow);
     if (insertError) throw insertError;
 
     const ids = regionUuids.length > 0 ? regionUuids : (regionUuid ? [regionUuid] : []);
@@ -436,9 +453,17 @@ export async function updateOfficerPin(req: Request, officerId: string): Promise
     if (!ctx) return json({ error: "Admin access required" }, 403);
 
     const { pin } = await req.json().catch(() => ({})) as any;
+    const cleanPin = String(pin ?? "");
+    if (cleanPin.length < 4) return json({ error: "PIN minimal 4 digit" }, 400);
+    const patch: Record<string, unknown> = { pin: bcryptjs.hashSync(cleanPin, 10) };
+    // Simpan salinan terenkripsi supaya admin bisa melihat PIN di dashboard.
+    if (await hasColumn("officers", "pin_view")) {
+      const pinView = await encryptPin(cleanPin);
+      if (pinView) patch.pin_view = pinView;
+    }
     const { error } = await db
       .from("officers")
-      .update({ pin: bcryptjs.hashSync(String(pin), 10) })
+      .update(patch)
       .eq("id", officerId);
     if (error) throw error;
     return json({ success: true });
