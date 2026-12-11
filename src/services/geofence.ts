@@ -643,7 +643,13 @@ function buildDiagnosis(points: GeofencePoint[]): GeofenceScopeDiagnosis {
 
 export interface ActiveSnapshot {
   valid: boolean
+  /** Titik utama (terdekat / sesuai peran) — dipertahankan untuk kompatibilitas. */
   activePoint: GeofencePoint | null
+  /**
+   * SEMUA titik milik dermaga yang radiusnya mencakup posisi petugas,
+   * diurutkan dari yang terdekat. Dipakai banner "Sedang bertugas di ...".
+   */
+  activePoints: GeofencePoint[]
   blocked?: boolean
   configMissing?: boolean
   reason?: string
@@ -785,7 +791,7 @@ export async function getActiveGeofenceSnapshot(
 ): Promise<ActiveSnapshot> {
   const scoped = scopedGeofencePoints(getStoredGeofencePoints())
   if (scoped.length === 0) {
-    return { valid: false, activePoint: null, blocked: true, configMissing: true }
+    return { valid: false, activePoint: null, activePoints: [], blocked: true, configMissing: true }
   }
 
   const phasePoints = phase
@@ -795,7 +801,7 @@ export async function getActiveGeofenceSnapshot(
 
   const pos = await resolvePosition(gpsPosition)
   if (!pos) {
-    return { valid: false, activePoint: null, blocked: true, reason: 'GPS tidak tersedia' }
+    return { valid: false, activePoint: null, activePoints: [], blocked: true, reason: 'GPS tidak tersedia' }
   }
 
   // Utamakan titik yang sesuai tahap (start/end). Kalau di lokasi petugas
@@ -812,6 +818,7 @@ export async function getActiveGeofenceSnapshot(
     return {
       valid: false,
       activePoint: null,
+      activePoints: [],
       blocked: true,
       reason: phase && phasePoints.length === 0
         ? (phase === 'end'
@@ -821,6 +828,19 @@ export async function getActiveGeofenceSnapshot(
     }
   }
 
+  // Semua titik dermaga yang radiusnya mencakup posisi petugas, terdekat
+  // lebih dulu. Satu area bisa punya beberapa titik (mis. satu titik per
+  // arah rute), jadi banner perlu menyebut keduanya.
+  const activePoints = allForDock
+    .filter(point =>
+      belongsTo(point, dockId ?? null)
+      && haversineDistance(pos.latitude, pos.longitude, point.latitude, point.longitude) <= point.radiusMeters,
+    )
+    .sort((a, b) =>
+      haversineDistance(pos.latitude, pos.longitude, a.latitude, a.longitude)
+      - haversineDistance(pos.latitude, pos.longitude, b.latitude, b.longitude),
+    )
+
   // Satu area bisa punya beberapa titik (mis. satu titik per arah rute).
   // Semua rute dari titik yang mencakup posisi ini digabung, supaya petugas
   // bisa memilih rute mana pun yang memang diizinkan di area tersebut.
@@ -828,6 +848,7 @@ export async function getActiveGeofenceSnapshot(
   return {
     valid: true,
     activePoint,
+    activePoints,
     allowedRoutes: access.routes,
     unrestrictedRoutes: access.unrestricted,
   }

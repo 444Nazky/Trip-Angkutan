@@ -17,6 +17,15 @@ const mocks = vi.hoisted(() => ({
     inside: true,
     lastFix: null as null | { lat: number; lng: number },
     gpsHangs: false,
+    activePoints: [] as Array<{
+      id: string
+      name: string
+      latitude: number
+      longitude: number
+      radiusMeters: number
+      allowedRoutes: string[]
+      enabled: boolean
+    }>,
   },
 }))
 
@@ -84,8 +93,9 @@ vi.mock('../../services/geofence', () => ({
             allowedRoutes: ['SBDZ-SJRE'],
             enabled: true,
           },
+          activePoints: mocks.state.activePoints,
         }
-      : { valid: false, activePoint: null, blocked: true },
+      : { valid: false, activePoint: null, activePoints: [], blocked: true },
   forceSyncGeofencesFromBackend: async () => ({ ok: true, count: 1 }),
   validateRouteForCurrentLocation: async () => ({
     valid: true,
@@ -112,6 +122,7 @@ beforeEach(() => {
   mocks.state.inside = true
   mocks.state.lastFix = null
   mocks.state.gpsHangs = false
+  mocks.state.activePoints = []
   mocks.destPoint = null
   container = document.createElement('div')
   document.body.appendChild(container)
@@ -132,9 +143,10 @@ describe('layar pilih rute', () => {
   it('menaruh rute yang diizinkan geofence paling atas', async () => {
     await render()
     const text = container.textContent ?? ''
-    expect(text.indexOf('SBDZ → SJRE')).toBeGreaterThanOrEqual(0)
-    expect(text.indexOf('SBDZ → SJRE')).toBeLessThan(text.indexOf('Sesuai lokasi Anda') + 60)
     expect(text).toContain('Sesuai lokasi Anda')
+    // Judul kartu memakai satu nama titik tujuan, bukan "asal → tujuan".
+    expect(text.indexOf('SJRE')).toBeGreaterThan(text.indexOf('Sesuai lokasi Anda'))
+    expect(text).not.toContain('SBDZ → SJRE')
   })
 
   it('memilih otomatis rute yang tersedia tanpa diketuk', async () => {
@@ -142,10 +154,51 @@ describe('layar pilih rute', () => {
     expect(mocks.patch).toHaveBeenCalledWith({ routeCode: 'SBDZ-SJRE' })
   })
 
-  it('menyembunyikan rute terkunci di balik tombol lipat', async () => {
+  it('tidak merender rute di luar geofence maupun tombol lipat', async () => {
     await render()
-    expect(container.textContent).toContain('Rute lainnya (1)')
-    expect(container.textContent).not.toContain('SJRE → TJPN')
+    expect(container.textContent).not.toContain('Rute lainnya')
+    expect(container.textContent).not.toContain('Rute tersedia (terkunci sementara)')
+    // Rute SJRE-TJPN tidak diizinkan geofence, jadi kartunya tidak ada.
+    expect(container.textContent).not.toContain('TJPN')
+  })
+
+  it('menyebut satu titik sebagai area saat hanya satu radius aktif', async () => {
+    mocks.state.activePoints = [{
+      id: 'g1',
+      name: 'TITIK SBDZ',
+      latitude: 0,
+      longitude: 0,
+      radiusMeters: 100,
+      allowedRoutes: ['SBDZ-SJRE'],
+      enabled: true,
+    }]
+    await render()
+    expect(container.textContent).toContain('Sedang bertugas di area TITIK SBDZ')
+  })
+
+  it('menyebut dua titik terdekat saat radiusnya tumpang tindih', async () => {
+    mocks.state.activePoints = [
+      {
+        id: 'g1',
+        name: 'TITIK SBDZ',
+        latitude: 0,
+        longitude: 0,
+        radiusMeters: 100,
+        allowedRoutes: ['SBDZ-SJRE'],
+        enabled: true,
+      },
+      {
+        id: 'g2',
+        name: 'TITIK SJRE',
+        latitude: 0.00001,
+        longitude: 0,
+        radiusMeters: 100,
+        allowedRoutes: ['SJRE-SBDZ'],
+        enabled: true,
+      },
+    ]
+    await render()
+    expect(container.textContent).toContain('Sedang bertugas di TITIK SBDZ dan TITIK SJRE')
   })
 
   it('menilai lokasi seketika dari fix GPS terakhir, tanpa menunggu GPS baru', async () => {
@@ -201,19 +254,17 @@ describe('layar pilih rute', () => {
     // GPS di (0,0); titik tujuan ~50m di utara.
     mocks.destPoint = { id: 'g2', name: 'TITIK SJRE', latitude: 0.00045, longitude: 0 }
     await render()
-    expect(container.textContent).toContain('50m dari TITIK SJRE')
+    // Nama titik tujuan sudah jadi judul kartu, jadi jarak tidak diulang.
+    expect(container.textContent).toContain('50m')
+    expect(container.textContent).not.toContain('dari TITIK')
   })
 
-  it('jarak dinamis tampil juga pada kartu terkunci', async () => {
+  it('jarak dinamis hanya tampil sekali pada kartu yang tersedia', async () => {
     mocks.destPoint = { id: 'g2', name: 'TITIK SJRE', latitude: 0.00045, longitude: 0 }
     await render()
-    const toggle = [...container.querySelectorAll('button')]
-      .find(el => (el.textContent ?? '').includes('Rute lainnya'))
-    expect(toggle).toBeTruthy()
-    await act(async () => { toggle!.click() })
-    const hits = container.textContent!.match(/50m dari TITIK SJRE/g) ?? []
-    // Satu di kartu aktif, satu di kartu terkunci yang baru dibuka.
-    expect(hits.length).toBe(2)
+    const hits = container.textContent!.match(/50m/g) ?? []
+    expect(hits.length).toBe(1)
+    expect(container.textContent).not.toContain('Rute lainnya')
   })
 
   it('memakai jarak statis sebagai fallback bila titik tujuan tak diketahui', async () => {

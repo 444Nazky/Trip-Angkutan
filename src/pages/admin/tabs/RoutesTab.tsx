@@ -482,7 +482,7 @@ export function RoutesTab({ showToast }: RoutesTabProps) {
   }
 
   const getRouteCode = () => currentRouteForGeofence
-    ? `${currentRouteForGeofence.route_from}-${currentRouteForGeofence.route_to}`
+    ? currentRouteForGeofence.route_to
     : ''
 
   return (
@@ -562,21 +562,19 @@ export function RoutesTab({ showToast }: RoutesTabProps) {
 
       <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
         <div className="overflow-x-auto">
-        <table className="w-full min-w-[1020px] border-collapse">
+        <table className="w-full min-w-[560px] border-collapse">
           <thead>
             <tr>
               <th className="py-2 px-3.5 text-center text-[11px] font-semibold uppercase tracking-wider text-slate-500 bg-slate-50/90 border-b border-slate-200 w-[44px]" title="Tarik untuk menyusun urutan">
                 <GripVertical size={13} className="mx-auto text-slate-400" />
               </th>
               <th className="py-2 px-3.5 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-500 bg-slate-50/90 border-b border-slate-200 w-[260px]">Nama Rute</th>
-              <th className="py-2 px-3.5 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-500 bg-slate-50/90 border-b border-slate-200 w-[120px]">Asal</th>
-              <th className="py-2 px-3.5 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-500 bg-slate-50/90 border-b border-slate-200 w-[120px]">Tujuan</th>
               <th className="py-2 px-3.5 text-right text-[11px] font-semibold uppercase tracking-wider text-slate-500 bg-slate-50/90 border-b border-slate-200 w-[210px]">Aksi</th>
             </tr>
           </thead>
           <tbody>
             {visibleRoutes.length === 0 && (
-              <tr><td colSpan={5} className="py-8 px-3.5 text-center text-[13px] text-slate-400">
+              <tr><td colSpan={3} className="py-8 px-3.5 text-center text-[13px] text-slate-400">
                 {routeState === 'offline' ? 'Offline' : 'Belum ada rute'}
               </td></tr>
             )}
@@ -584,14 +582,14 @@ export function RoutesTab({ showToast }: RoutesTabProps) {
             {Object.entries(groupRoutesByRegionAndDermaga(visibleRoutes)).map(([regionName, regions]) => (
               <React.Fragment key={regionName}>
                 <tr className="bg-[#1e293b]">
-                  <td colSpan={5} className="px-3.5 py-2 text-left">
+                  <td colSpan={3} className="px-3.5 py-2 text-left">
                     <span className="text-[13px] font-semibold text-white">{regionName}</span>
                   </td>
                 </tr>
                 {Object.entries(regions).map(([dermagaName, routes]) => (
                   <React.Fragment key={dermagaName}>
                     <tr className="bg-slate-100">
-                      <td colSpan={5} className="px-3.5 py-1.5 border-b border-slate-200 text-left">
+                      <td colSpan={3} className="px-3.5 py-1.5 border-b border-slate-200 text-left">
                         <span className="font-semibold text-slate-600 text-xs flex items-center gap-2">
                           <span className="w-1 h-1 rounded-full bg-slate-400" />
                           {dermagaName}
@@ -635,9 +633,7 @@ export function RoutesTab({ showToast }: RoutesTabProps) {
                             <GripVertical size={15} />
                           </button>
                         </td>
-                        <td className="py-1.5 px-3.5 text-[13px] leading-snug font-semibold text-slate-800 border-b border-slate-100">{r.name}</td>
-                        <td className="py-1.5 px-3.5 font-mono text-slate-600 text-xs whitespace-nowrap border-b border-slate-100">{r.route_from}</td>
-                        <td className="py-1.5 px-3.5 font-mono text-slate-600 text-xs whitespace-nowrap border-b border-slate-100">{r.route_to}</td>
+                        <td className="py-1.5 px-3.5 text-[13px] leading-snug font-semibold text-slate-800 border-b border-slate-100">{r.route_to}</td>
                         <td className="py-1.5 px-3.5 text-right whitespace-nowrap border-b border-slate-100">
                           <span className="inline-flex items-center gap-2">
                             <button onClick={() => startEdit(r)} title={`Edit ${r.name}`} aria-label={`Edit ${r.name}`} className="text-blue-600 hover:underline inline-flex items-center">
@@ -673,9 +669,6 @@ export function RoutesTab({ showToast }: RoutesTabProps) {
                   <h3 className="font-black text-slate-900 text-lg">Titik Geofence</h3>
                   <p className="text-slate-500 text-xs">
                     Rute: <span className="font-mono font-bold text-blue-700">{currentRouteForGeofence?.name || getRouteCode()}</span>
-                    {currentRouteForGeofence && (
-                      <span className="ml-2 text-emerald-700 font-semibold">({currentRouteForGeofence.route_from} → {currentRouteForGeofence.route_to})</span>
-                    )}
                   </p>
                 </div>
               </div>

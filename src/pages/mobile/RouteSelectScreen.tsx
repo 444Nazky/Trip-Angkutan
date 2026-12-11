@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { ChevronLeft, ChevronDown, ChevronUp, Map, MapPin, Ruler, Lock, RefreshCw, AlertTriangle, MapPinOff } from 'lucide-react'
+import { ChevronLeft, Map, MapPin, Ruler, Lock, RefreshCw, AlertTriangle, MapPinOff } from 'lucide-react'
 import { refreshStoredRoutes, getStoredRoutes, type UiRoute } from '../../services/auth'
 import {
   getActiveGeofenceSnapshot,
@@ -92,6 +92,9 @@ export default function RouteSelectScreen({ go, onBack, selectedDockId }: RouteS
   // satu trip selesai, `routeSequenceFor` otomatis menyarankan kebalikannya.
   const sequence = routeSequenceFor(trips, String(officer.id), officer.name)
   const [activeGeofence, setActiveGeofence] = useState<GeofencePoint | null>(null)
+  // Semua titik yang mencakup posisi petugas (terdekat lebih dulu). Dipakai
+  // banner supaya dua titik yang tumpang tindih sama-sama disebut.
+  const [activePoints, setActivePoints] = useState<GeofencePoint[]>([])
   // Posisi GPS terakhir yang diketahui — dipakai menghitung jarak dinamis
   // tiap kartu rute ke titik tujuannya. Diperbarui tiap evaluasi lokasi.
   const [gpsPos, setGpsPos] = useState<{ latitude: number; longitude: number } | null>(null)
@@ -121,6 +124,7 @@ export default function RouteSelectScreen({ go, onBack, selectedDockId }: RouteS
       if (!position) {
         setGpsPos(null)
         setActiveGeofence(null)
+        setActivePoints([])
         setRouteAccess({ allowedRoutes: [], unrestricted: false })
         setDockMismatch(null)
         setGeoStatus('blocked')
@@ -143,6 +147,7 @@ export default function RouteSelectScreen({ go, onBack, selectedDockId }: RouteS
 
       if (result.valid && result.activePoint) {
         setActiveGeofence(result.activePoint)
+        setActivePoints(result.activePoints ?? [])
         // Semua rute dari titik yang mencakup posisi ini (bukan hanya titik
         // terdekat). Satu area boleh punya lebih dari satu rute.
         setRouteAccess({
@@ -169,6 +174,7 @@ export default function RouteSelectScreen({ go, onBack, selectedDockId }: RouteS
         setGeoStatus('inside')
       } else {
         setActiveGeofence(null)
+        setActivePoints([])
         setRouteAccess({ allowedRoutes: [], unrestricted: false })
         setDockMismatch(null)
         setGeoStatus('blocked')
@@ -188,6 +194,7 @@ export default function RouteSelectScreen({ go, onBack, selectedDockId }: RouteS
       // konfigurasi tersimpan tetap dipakai dan status langsung ditampilkan.
       if (!navigator.onLine) {
         setActiveGeofence(null)
+        setActivePoints([])
         setRouteAccess({ allowedRoutes: [], unrestricted: false })
         setDockMismatch(null)
         setGeoStatus('blocked')
@@ -205,6 +212,7 @@ export default function RouteSelectScreen({ go, onBack, selectedDockId }: RouteS
         return
       }
       setActiveGeofence(null)
+      setActivePoints([])
       setRouteAccess({ allowedRoutes: [], unrestricted: false })
       setDockMismatch(null)
       setGeoStatus('blocked')
@@ -272,10 +280,11 @@ export default function RouteSelectScreen({ go, onBack, selectedDockId }: RouteS
           dockId ?? undefined,
           'start',
         )
-      : { valid: false, activePoint: null, blocked: true, configMissing: false, reason: 'GPS tidak tersedia' }
+      : { valid: false, activePoint: null, activePoints: [], blocked: true, configMissing: false, reason: 'GPS tidak tersedia' }
     setSyncingGeo(false)
     if (snap.valid && snap.activePoint) {
       setActiveGeofence(snap.activePoint)
+      setActivePoints(snap.activePoints ?? [])
       setRouteAccess({
         allowedRoutes: snap.allowedRoutes ?? snap.activePoint.allowedRoutes,
         unrestricted: snap.unrestrictedRoutes === true,
@@ -298,6 +307,7 @@ export default function RouteSelectScreen({ go, onBack, selectedDockId }: RouteS
       return
     }
     setActiveGeofence(null)
+    setActivePoints([])
     setRouteAccess({ allowedRoutes: [], unrestricted: false })
     setDockMismatch(null)
     setGeoStatus('blocked')
@@ -377,12 +387,10 @@ export default function RouteSelectScreen({ go, onBack, selectedDockId }: RouteS
     ? draft.routeCode
     : null
 
-  // Rute yang benar-benar bisa dipilih tampil paling atas; sisanya dilipat.
-  // Memakai isRouteLocked (bukan hanya izin geofence) supaya rute yang
-  // dikunci aturan arah kebalikan tidak tampil seolah-olah tersedia.
+  // Hanya rute yang benar-benar bisa dipilih yang dirender. Rute di luar
+  // geofence aktif (atau rute yang baru saja dipakai) tidak ditampilkan
+  // sebagai kartu terkunci — cukup pesan singkat bila tidak ada yang cocok.
   const available = list.filter(route => !isRouteLocked(route.code))
-  const locked = list.filter(route => isRouteLocked(route.code))
-  const [showLocked, setShowLocked] = useState(false)
 
   // Auto-select: begitu GPS memastikan petugas di titik yang benar, pilihan
   // petugas yang masih sah dipertahankan. Kalau belum ada pilihan, utamakan
@@ -433,17 +441,18 @@ export default function RouteSelectScreen({ go, onBack, selectedDockId }: RouteS
   }
 
   const renderRouteCard = (r: UiRoute) => {
-    const isLocked = isRouteLocked(r.code)
     const isSelected = validSelected === r.code
     // Jarak DINAMIS: posisi GPS petugas saat ini ke titik geofence TUJUAN
     // rute ini (ujung `to`, mis. "TITIK SJRE" untuk "SBDZ-SJRE").
     // GPS mati / titik tujuan tak diketahui → fallback jarak statis master;
     // kalau itu pun tak ada, teks disembunyikan (jangan tampilkan "0m").
     const destPoint = getRouteDestinationPoint(r.code, dockId ?? undefined)
-    const liveLabel = gpsPos && destPoint
-      ? `${formatDistance(distanceMeters(gpsPos, { latitude: destPoint.latitude, longitude: destPoint.longitude }))} dari ${destPoint.name}`
+    const liveDistance = gpsPos && destPoint
+      ? formatDistance(distanceMeters(gpsPos, { latitude: destPoint.latitude, longitude: destPoint.longitude }))
       : ''
-    const distanceLabel = liveLabel || r.distance || ''
+    // Nama titik tujuan sudah menjadi judul kartu, jadi jarak tidak perlu
+    // diulang dengan suffix "dari <titik>".
+    const distanceLabel = liveDistance || r.distance || ''
     return (
       <button
         key={r.code}
@@ -451,36 +460,26 @@ export default function RouteSelectScreen({ go, onBack, selectedDockId }: RouteS
           patchDraft({ routeCode: r.code })
           startTrip()
         }}
-        disabled={isLocked}
-        title={isLocked ? 'Rute terkunci: titik GPS aktif tidak cocok' : undefined}
         className={`w-full rounded-2xl p-4 text-left border-2 transition-all ${
-          isLocked
-            ? 'border-slate-100 bg-slate-50 opacity-60 cursor-not-allowed'
-            : isSelected
-              // Kelas outline lama dipertahankan sebagai basis light mode;
-              // `sel-card-selected` = kontrak tema (theme/tokens.css) +
-              // marker `condition-selected` memberi outline terang + glow di
-              // dark (aturan html[data-mobile-theme="dark"] di index.css),
-              // selaras dengan kartu Status Muatan.
-              ? 'sel-card-selected condition-selected shadow-sm'
-              : 'border-slate-100 bg-white hover:border-slate-200'
+          isSelected
+            // Kelas outline lama dipertahankan sebagai basis light mode;
+            // `sel-card-selected` = kontrak tema (theme/tokens.css) +
+            // marker `condition-selected` memberi outline terang + glow di
+            // dark (aturan html[data-mobile-theme="dark"] di index.css),
+            // selaras dengan kartu Status Muatan.
+            ? 'sel-card-selected condition-selected shadow-sm'
+            : 'border-slate-100 bg-white hover:border-slate-200'
         }`}
       >
         <div className="flex items-center justify-between mb-2">
           <div className="flex items-center gap-3">
-            <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${isLocked ? 'bg-slate-200' : isSelected ? 'bg-blue-600' : 'bg-slate-100'}`}>
-              {isLocked ? <Lock size={15} className="text-slate-500" /> : <Map size={16} className={isSelected ? 'text-white' : 'text-slate-500'} />}
+            <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${isSelected ? 'bg-blue-600' : 'bg-slate-100'}`}>
+              <Map size={16} className={isSelected ? 'text-white' : 'text-slate-500'} />
             </div>
             <div>
-              <div className="flex flex-wrap items-center gap-1.5">
-                <p className={`font-bold text-[13px] ${isLocked ? 'text-slate-400' : 'text-slate-900'}`}>{r.from} → {r.to}</p>
-                {!isLocked && recommendedCode === r.code && (
-                  <span className="rounded-full bg-emerald-100 px-1.5 py-0.5 text-[9px] font-bold text-emerald-700">
-                    Berikutnya
-                  </span>
-                )}
-              </div>
-              <p className="text-[11px] text-slate-400">{r.label}</p>
+              {/* Satu nama titik saja (tujuan) — asal→tujuan hanya
+                  menduplikasi info yang sudah tampil di banner wilayah. */}
+              <p className="font-bold text-[13px] text-slate-900">{r.to}</p>
             </div>
           </div>
           <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center transition-all ${
@@ -496,21 +495,20 @@ export default function RouteSelectScreen({ go, onBack, selectedDockId }: RouteS
             <span className="text-[11px] text-slate-400 flex items-center gap-1"><Ruler size={10} /> {distanceLabel}</span>
           </div>
         ) : null}
-        {isLocked && (
-          <p className="mt-2 ml-[52px] text-[10px] font-medium text-slate-500 flex items-center gap-1">
-            <AlertTriangle size={10} className="text-slate-400 shrink-0" />
-            {geoStatus === 'inside'
-              ? isLastUsed(r.code)
-                ? 'Baru saja dipakai — pilih arah kebalikannya'
-                : 'Tidak diizinkan di area ini'
-              : geoStatus === 'checking'
-                ? 'Memeriksa lokasi GPS...'
-                : 'Di luar area bertugas'}
-          </p>
-        )}
       </button>
     )
   }
+
+  // Banner titik aktif: bila radius beberapa titik tumpang tindih, sebut dua
+  // titik terdekat supaya petugas tahu ia di area bersama, bukan salah satu.
+  const pointsInArea = activePoints.length
+    ? activePoints
+    : (activeGeofence ? [activeGeofence] : [])
+  const areaLabel = pointsInArea.length === 0
+    ? null
+    : pointsInArea.length === 1
+      ? `Sedang bertugas di area ${pointsInArea[0].name}`
+      : `Sedang bertugas di ${pointsInArea[0].name} dan ${pointsInArea[1].name}`
 
   return (
     <div className="flex flex-col justify-start px-4 pt-3 pb-4">
@@ -553,11 +551,11 @@ export default function RouteSelectScreen({ go, onBack, selectedDockId }: RouteS
           Memeriksa lokasi GPS...
         </div>
       )}
-      {geoStatus === 'inside' && activeGeofence && (
+      {geoStatus === 'inside' && areaLabel && (
         <div className="rounded-xl bg-blue-50 border border-blue-200 p-3 mb-3 flex items-center gap-2">
           <Lock size={13} className="text-blue-600 shrink-0" />
           <p className="text-[12px] text-blue-700">
-            <span className="font-semibold">Sedang bertugas di area {activeGeofence.name}</span>
+            <span className="font-semibold">{areaLabel}</span>
           </p>
         </div>
       )}
@@ -653,26 +651,13 @@ export default function RouteSelectScreen({ go, onBack, selectedDockId }: RouteS
         )}
         {!loading && available.map(renderRouteCard)}
 
-        {/* Kalau belum ada satu pun rute yang cocok, JANGAN sembunyikan
-            semuanya di balik tombol lipat — petugas harus tetap melihat rute
-            yang tersedia di geofence (statusnya terkunci + alasannya). */}
-        {!loading && available.length === 0 && locked.length > 0 && (
-          <p className="px-1 pt-0.5 text-[10px] font-black uppercase tracking-[0.14em] text-slate-400">
-            Rute tersedia (terkunci sementara)
-          </p>
+        {/* Tidak ada kartu rute terkunci: hanya rute yang bisa dipilih di
+            geofence aktif yang dirender. Bila tidak ada, beri pesan singkat. */}
+        {!loading && geoStatus !== 'checking' && available.length === 0 && list.length > 0 && (
+          <div className="tcard tinner rounded-2xl p-3">
+            <p className="text-[12px] text-slate-500">Belum ada rute yang sesuai lokasi Anda.</p>
+          </div>
         )}
-        {!loading && (available.length === 0 ? locked : []).map(renderRouteCard)}
-
-        {!loading && available.length > 0 && locked.length > 0 && (
-          <button
-            onClick={() => setShowLocked(v => !v)}
-            className="tbtn-secondary flex w-full items-center justify-center gap-1.5 rounded-xl py-2.5 text-[11px] font-semibold active:scale-[0.99]"
-          >
-            {showLocked ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
-            Rute lainnya ({locked.length})
-          </button>
-        )}
-        {!loading && available.length > 0 && showLocked && locked.map(renderRouteCard)}
       </div>
 
       <button
