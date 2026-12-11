@@ -88,7 +88,7 @@ function PlateFields({
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
       <div className="sm:col-span-2">
-        <label className="text-[11px] text-slate-500 block mb-1">No. Polisi (opsional)</label>
+        <label className="text-[11px] text-slate-500 block mb-1">No. Polisi</label>
         <input
           value={form.plate}
           onChange={e => onPlateChange(e.target.value)}
