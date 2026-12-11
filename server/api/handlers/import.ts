@@ -38,7 +38,6 @@ const IMPORT_TABLES = [
   "plate_scans",
   "app_versions",
   "device_versions",
-  "admin_credentials",
 ] as const;
 
 /** Bucket penyimpanan yang boleh diisi lewat impor. */

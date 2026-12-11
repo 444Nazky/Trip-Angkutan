@@ -252,7 +252,7 @@ export async function deleteVehicleType(req: Request, id: string): Promise<Respo
     const { error } = await db.from("vehicle_types").delete().eq("id", id);
     if (error) throw error;
 
-    return json({ success: true, id, name, deletedRows: 0, deletedMaster: 0 });
+    return json({ success: true, id, name });
   } catch (error) {
     console.error("Delete vehicle type error:", error);
     return json({ error: `Jenis kendaraan gagal dihapus karena galat server: ${dbDetail(error)}` }, 500);

@@ -81,10 +81,12 @@ export async function getAppVersion(req: Request, url: URL): Promise<Response> {
     const releases = (data ?? []).sort((x: any, y: any) => compareVersions(x.version, y.version));
     const latest = releases[releases.length - 1];
     if (!latest) {
-      return json({ latestVersion: current, updateAvailable: false, downloadUrl: null, releaseNotes: null });
+      // Belum ada rilis: jangan menggemakan `current` seolah-olah itu versi
+      // terbaru yang benar-benar diterbitkan.
+      return json({ latestVersion: null, updateAvailable: false, downloadUrl: null, releaseNotes: null });
     }
 
-    const releaseNotes = latest.release_notes || "Update tersedia";
+    const releaseNotes = latest.release_notes || null;
     // Jangan janjikan unduhan kalau berkas APK-nya tidak ada di penyimpanan:
     // perangkat akan mengunduh 404 lalu menampilkan "update gagal". Lebih baik
     // tidak menawarkan pembaruan sampai berkas benar-benar tersedia.
@@ -147,8 +149,9 @@ export async function apkList(_req: Request): Promise<Response> {
       .map((r: any) => ({ version: r.version, filename: `app-${r.version}.apk` }))
       .sort((a: any, b: any) => compareVersions(a.version, b.version));
     return json({ count: versions.length, apks: versions });
-  } catch {
-    return json({ count: 0, apks: [] });
+  } catch (error) {
+    console.error("List APK error:", error);
+    return json({ error: "APK_LIST_FAILED", message: "Daftar APK gagal dimuat" }, 500);
   }
 }
 
@@ -243,6 +246,9 @@ export async function publishVersion(req: Request): Promise<Response> {
 export async function appDownload(req: Request, version: string): Promise<Response> {
   try {
     const { data } = await db.from("app_versions").select("download_url, apk_hash").eq("version", version).limit(1).single();
+    // Versi yang tidak pernah diterbitkan tidak boleh diarahkan ke path APK
+    // karangan; balas 404 apa adanya.
+    if (!data) return json({ error: "APK_NOT_FOUND" }, 404);
     const url = withApkHash(
       absoluteUrl(req, data?.download_url || storagePublicUrl(APK_BUCKET, `app-${version}.apk`)),
       data?.apk_hash,
