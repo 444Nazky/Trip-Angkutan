@@ -2,8 +2,9 @@ import { db, json, requireAdmin } from "../_shared.ts";
 
 // Unit no. polisi yang boleh ditarik per dermaga (diatur admin di Pengaturan).
 // Mobile hanya mengunduh plat yang unit-nya termasuk dalam gabungan unit
-// dermaga-dermaga milik petugas yang login (lihat getOfflineMasterPack);
-// plat tanpa unit (termasuk plat default) selalu ikut.
+// dermaga-dermaga milik petugas yang login (lihat getOfflineMasterPack).
+// Bila unit kosong, server memakai Unit per Region; bila keduanya kosong,
+// hanya plat default yang ikut.
 
 /** GET /dermaga-units → { units: Record<dermagaId, string[]> } */
 export async function getDermagaUnits(req: Request): Promise<Response> {

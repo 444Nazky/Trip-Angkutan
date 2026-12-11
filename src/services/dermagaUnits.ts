@@ -3,7 +3,8 @@ import { api } from './api'
 /**
  * Mapping unit no. polisi per dermaga (diatur admin di Pengaturan).
  * Mobile hanya mengunduh plat yang unit-nya termasuk dalam gabungan unit
- * dermaga-dermaga milik petugas yang login (difilter di server).
+ * dermaga-dermaga milik petugas yang login (difilter di server). Bila kosong,
+ * server memakai Unit per Region; bila itu juga kosong, hanya plat default.
  */
 
 export async function getDermagaUnits(): Promise<Record<string, string[]> | null> {

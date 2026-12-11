@@ -10,8 +10,8 @@ interface RegionUnitsPanelProps {
  * Pengaturan unit no. polisi per region.
  *
  * Mobile hanya mengunduh plat yang unit-nya termasuk dalam gabungan unit
- * region-region milik petugas yang login (difilter di server). Plat tanpa
- * unit (termasuk plat default) selalu ikut supaya form tidak kehilangan opsi.
+ * region-region milik petugas yang login (difilter di server). Bila unit
+ * kosong atau belum diset, hanya plat default yang diunduh.
  */
 export function RegionUnitsPanel({ showToast }: RegionUnitsPanelProps) {
   const [regions, setRegions] = useState<Region[]>([])
@@ -63,12 +63,12 @@ export function RegionUnitsPanel({ showToast }: RegionUnitsPanelProps) {
     setSaving(true)
     try {
       const next = { ...mapping, [selectedId]: checked }
-      // Region tanpa unit yang dicentang = tidak membatasi (hapus dari peta).
+      // Region tanpa unit dicentang = hanya plat default yang dikirim ke HP.
       if (checked.length === 0) delete next[selectedId]
       const res = await saveRegionUnits(next)
       if (!res.ok) return showToast(res.reason ?? 'Gagal menyimpan unit region', 'error')
       setMapping(next)
-      showToast('Simpan Unit Region — mobile berikutnya mengunduh sesuai filter')
+      showToast('Unit Region tersimpan. HP petugas mengikuti saat Sinkronisasi.')
     } finally {
       setSaving(false)
     }
@@ -79,7 +79,7 @@ export function RegionUnitsPanel({ showToast }: RegionUnitsPanelProps) {
       <h3 className="font-bold text-slate-900">Unit per Region</h3>
       <p className="mt-0.5 text-[12px] text-slate-500">
         Pilih unit no. polisi yang boleh ditarik tiap region. Mobile hanya mengunduh plat dari unit yang
-        diset di sini (plat tanpa unit dan plat default selalu ikut).
+        diset di sini. Bila kosong, hanya plat default yang diunduh.
       </p>
 
       {state === 'loading' ? (

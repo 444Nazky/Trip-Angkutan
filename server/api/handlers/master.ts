@@ -349,6 +349,38 @@ export async function deleteTariff(req: Request, id: string): Promise<Response> 
 // ---------- OFFLINE MASTER PACK ----------
 
 /**
+ * Nomor polisi default yang selalu ikut ke HP.
+ *
+ * Sama dengan daftar yang dipakai dashboard admin (PlatesTab) untuk menandai
+ * baris DEFAULT. Plat ini tidak punya unit, jadi tidak boleh ikut aturan
+ * filter unit: form mobile butuh plat default sebagai pilihan dasar.
+ */
+export const DEFAULT_PLATE_KEYS = new Set(["KB9997INT", "KB9998LKL", "KB9999EXT"]);
+
+export function normalizePlateKey(raw: unknown): string {
+  return String(raw ?? "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+}
+
+/**
+ * Apakah satu plat boleh masuk paket mobile.
+ *
+ * `allowedUnits === null` berarti tanpa filter (admin atau gagal baca
+ * mapping). Selain itu hanya plat default dan plat yang unitnya termasuk
+ * daftar yang boleh. Unit kosong BUKAN alasan untuk meloloskan plat biasa.
+ */
+export function plateAllowedForOfficer(
+  plate: { plate?: unknown; unit?: unknown; sid?: unknown },
+  allowedUnits: Set<string> | null,
+): boolean {
+  if (!normalizePlateKey(plate.plate)) return false;
+  if (!allowedUnits) return true;
+  if (DEFAULT_PLATE_KEYS.has(normalizePlateKey(plate.plate))) return true;
+  if (String(plate.sid ?? "").trim().toUpperCase() === "DEFAULT") return true;
+  const unit = String(plate.unit ?? "").trim().toUpperCase();
+  return !!unit && allowedUnits.has(unit);
+}
+
+/**
  * Paket master data untuk mode offline (petugas HP).
  *
  * Seamula tidak ada endpoint yang bisa dipakai petugas untuk menarik
@@ -376,7 +408,7 @@ export async function getOfflineMasterPack(req: Request): Promise<Response> {
 
     const [regionsRes, platesRes, tariffsRes, typesRes] = await Promise.all([
       db.from("regions").select("id, name, code"),
-      db.from("vehicle_plates").select("plate, status, origin_region_id, unit").eq("is_active", 1),
+      db.from("vehicle_plates").select("plate, status, origin_region_id, unit, sid").eq("is_active", 1),
       db.from("region_tariffs").select("region_id, tariff_type, nominal_tariff, is_active"),
       // Master jenis kendaraan: satu-satunya daftar yang sah. HP memakainya
       // untuk dropdown jenis kendaraan supaya sama persis dengan dashboard
@@ -397,12 +429,9 @@ export async function getOfflineMasterPack(req: Request): Promise<Response> {
     // Urutan sumber:
     //   1. Unit per dermaga (dermaga_plate_units) untuk dermaga petugas.
     //   2. Bila dermaga belum diset, Unit per region (region_plate_units).
-    //   3. Bila admin belum mengatur unit sama sekali, semua plat ikut
-    //      (kompatibel mundur).
-    //
-    // Petugas tanpa akses region DAN dermaga mendapat paket kosong: akses
-    // yang dicabut admin harus hilang dari HP pada sinkron berikutnya, bukan
-    // justru membuka semua plat.
+    //   3. Bila unit belum diset sama sekali (atau sudah dihapus semua),
+    //      hanya plat default yang dikirim. Akses yang dicabut admin tidak
+    //      boleh berubah menjadi "semua plat".
     let allowedUnits: Set<string> | null = null;
     if (ctx.role === "officer" && ctx.officerId) {
       try {
@@ -441,12 +470,9 @@ export async function getOfflineMasterPack(req: Request): Promise<Response> {
           units = await readUnits("region_plate_units", "region_id", [...regionIds]);
         }
 
-        if (units.length > 0) {
-          allowedUnits = new Set(units);
-        } else if (dermagaIds.length === 0 && regionIds.size === 0) {
-          allowedUnits = new Set();
-        }
-        // Ada akses tetapi admin belum mengatur unit -> tanpa filter.
+        // Kosong = admin belum mengatur unit, atau menghapus semua centang.
+        // Hanya plat default yang boleh lewat (lihat plateAllowedForOfficer).
+        allowedUnits = new Set(units);
       } catch {
         allowedUnits = null; // gagal baca mapping = jangan filter (fail-open)
       }
@@ -461,9 +487,10 @@ export async function getOfflineMasterPack(req: Request): Promise<Response> {
           ? codeById.get(String(p.origin_region_id)) ?? null
           : null,
         unit: String(p.unit ?? "").trim().toUpperCase(),
+        sid: String(p.sid ?? "").trim(),
       }))
-      .filter((p) => p.plate && p.status && (!allowedUnits || (!!p.unit && allowedUnits.has(p.unit))))
-      .map(({ unit: _unit, ...p }) => p);
+      .filter((p) => p.status && plateAllowedForOfficer(p, allowedUnits))
+      .map(({ unit: _unit, sid: _sid, ...p }) => p);
 
     const regionTariffs = ((tariffsRes.data ?? []) as any[])
       .map((t) => ({

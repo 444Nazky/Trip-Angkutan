@@ -3,7 +3,8 @@ import { api } from './api'
 /**
  * Mapping unit no. polisi per region (diatur admin di Pengaturan).
  * Mobile hanya mengunduh plat yang unit-nya termasuk dalam gabungan unit
- * region-region milik petugas yang login (difilter di server).
+ * region-region milik petugas yang login (difilter di server). Bila kosong,
+ * hanya plat default yang diunduh.
  */
 
 export async function getRegionUnits(): Promise<Record<string, string[]> | null> {

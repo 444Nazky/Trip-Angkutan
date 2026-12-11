@@ -256,8 +256,8 @@ export async function pullOfflineMaster(opts?: { force?: boolean }): Promise<{
 
   // Server balas kosong → jangan timpa cache yang masih berguna, KECUALI
   // server menandai paket ini sebagai jawaban resmi (`pulledAt`). Paket resmi
-  // yang kosong berarti akses petugas memang dicabut admin, jadi cache lama
-  // harus ikut dibersihkan pada sinkron ini.
+  // yang kosong berarti server memang tidak punya plat untuk petugas ini,
+  // jadi cache lama harus ikut dibersihkan pada sinkron ini.
   const authoritative = typeof (data as { pulledAt?: unknown }).pulledAt === 'number'
   if (!authoritative && plates.length === 0 && regions.length === 0) {
     return {

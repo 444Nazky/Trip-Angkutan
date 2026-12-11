@@ -112,11 +112,11 @@ describe('pullOfflineMaster', () => {
     expect(getOfflineMasterStatus().plates).toBe(3)
   })
 
-  it('paket resmi kosong (akses dicabut) membersihkan cache lama', async () => {
+  it('paket resmi kosong membersihkan cache lama', async () => {
     await pullOfflineMaster()
     expect(getOfflineMasterStatus().plates).toBe(3)
-    // Server menjawab dengan pulledAt = jawaban resmi: seluruh akses petugas
-    // sudah dicabut admin, jadi plat lama tidak boleh tertinggal di HP.
+    // Server menjawab dengan pulledAt = jawaban resmi dan tidak punya plat
+    // untuk petugas ini, jadi plat lama tidak boleh tertinggal di HP.
     h.getResponse = {
       ok: true,
       data: { pulledAt: Date.now(), regions: PACK.regions, plates: [], regionTariffs: PACK.regionTariffs },

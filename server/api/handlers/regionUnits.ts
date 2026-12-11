@@ -2,8 +2,8 @@ import { db, json, requireAdmin } from "../_shared.ts";
 
 // Unit no. polisi yang boleh ditarik per region (diatur admin di Pengaturan).
 // Mobile hanya mengunduh plat yang unit-nya termasuk dalam gabungan unit
-// region-region milik petugas yang login (lihat getOfflineMasterPack);
-// plat tanpa unit (termasuk plat default) selalu ikut.
+// region-region milik petugas yang login (lihat getOfflineMasterPack).
+// Bila unit kosong, hanya plat default yang ikut.
 
 /** GET /region-units → { units: Record<regionId, string[]> } */
 export async function getRegionUnits(req: Request): Promise<Response> {
