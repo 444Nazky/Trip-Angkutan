@@ -49,7 +49,9 @@ export default function HistoryDetailScreen({ go, onBack }: HistoryDetailScreenP
   const { trips, detailTripId, officer, editTrip, patchDraft } = useApp()
   const back = onBack ?? (() => go('history'))
   const myTrips = trips.filter(x => x.officerId ? String(x.officerId) === String(officer.id) : x.officer === officer.name)
-  const t = myTrips.find(x => x.id === detailTripId) ?? myTrips[0]
+  // Jangan pernah jatuh ke trip lain: detail yang tidak ditemukan harus
+  // menampilkan empty state, bukan data milik trip berbeda (data palsu).
+  const t = detailTripId ? myTrips.find(x => x.id === detailTripId) : undefined
   const [editState, setEditState] = useState<'checking' | 'allowed' | 'blocked'>('checking')
   const [authAction, setAuthAction] = useState<'edit' | 'add-vehicle' | null>(null)
 
@@ -471,11 +473,11 @@ export default function HistoryDetailScreen({ go, onBack }: HistoryDetailScreenP
               cancelState === 'failed' ? 'text-red-600' : cancelState === 'sent' ? 'text-emerald-600' : 'text-amber-600'
             }`}>
               {cancelState === 'failed'
-                ? `${cancelItem?.lastError ?? 'Server menolak dokumen pembatalan'}${cancelItem?.attempts ? ` · percobaan ${cancelItem.attempts}` : ''} — belum masuk dashboard admin`
+                ? `${cancelItem?.lastError ?? 'Server menolak dokumen pembatalan'}${cancelItem?.attempts ? ` · percobaan ${cancelItem.attempts}` : ''}. Belum masuk dashboard admin`
                 : cancelState === 'sent'
                   ? `Dokumen pembatalan diterima server kantor${cancelDelivered?.noCancel ? ` · ${cancelDelivered.noCancel}` : ''} · ${t.date}`
                   : cancelItem?.lastError
-                    ? `${cancelItem.lastError} — coba lagi lewat tombol sinkron di Beranda`
+                    ? `${cancelItem.lastError}. Coba lagi lewat tombol sinkron di Beranda`
                     : 'Dokumen pembatalan aman tersimpan di perangkat dan menunggu sinkron manual'}
             </p>
           </div>
@@ -511,7 +513,7 @@ export default function HistoryDetailScreen({ go, onBack }: HistoryDetailScreenP
             sendFailed ? 'text-red-600' : isSynced ? 'text-emerald-600' : 'text-amber-600'
           }`}>
             {sendFailed
-              ? `${syncStatus?.error ?? 'Server menolak data trip'}${syncStatus?.attempts ? ` · percobaan ${syncStatus.attempts}` : ''} — data BELUM masuk dashboard admin`
+              ? `${syncStatus?.error ?? 'Server menolak data trip'}${syncStatus?.attempts ? ` · percobaan ${syncStatus.attempts}` : ''}. Data BELUM masuk dashboard admin`
               : isSynced
                 ? `Data tersinkron ke ${t.syncedTarget ?? 'server'} · ${t.date}`
                 : photoStuck

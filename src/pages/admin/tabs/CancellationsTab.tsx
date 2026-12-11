@@ -189,6 +189,14 @@ export function CancellationsTab({ showToast, onClose }: CancellationsTabProps) 
   const [rows, setRows] = useState<TripCancellation[]>([])
   const [summary, setSummary] = useState<TripCancellationSummary | null>(null)
   const [state, setState] = useState<'loading' | 'ready' | 'offline'>('loading')
+  /**
+   * Status per sumber data. Dua request ini bisa gagal sendiri-sendiri, jadi
+   * "gagal" tidak boleh disamakan dengan "kosong": daftar yang gagal dimuat
+   * tidak boleh memunculkan klaim "belum ada trip dibatalkan", dan ringkasan
+   * yang gagal dimuat tidak boleh menampilkan angka 0 seolah-olah nyata.
+   */
+  const [listState, setListState] = useState<'loading' | 'ready' | 'offline'>('loading')
+  const [summaryState, setSummaryState] = useState<'loading' | 'ready' | 'offline'>('loading')
   const [error, setError] = useState<string | null>(null)
   /** Baris kendaraan yang rinciannya dibuka (klik baris). */
   const [expanded, setExpanded] = useState<string | null>(null)
@@ -218,15 +226,25 @@ export function CancellationsTab({ showToast, onClose }: CancellationsTabProps) 
       fetchTripCancellations(filters),
       fetchTripCancellationSummary(filters),
     ])
+    // Baris lama dibuang saat daftar gagal dimuat: data basi yang masih
+    // tampil akan terbaca sebagai keadaan sekarang.
+    setRows(list ?? [])
+    setSummary(sum)
+    setListState(list === null ? 'offline' : 'ready')
+    setSummaryState(sum === null ? 'offline' : 'ready')
     if (list === null && sum === null) {
       setState('offline')
       setError('Server tidak menjawab permintaan dokumen pembatalan.')
       return
     }
-    setRows(list ?? [])
-    setSummary(sum)
     setState('ready')
-    setError(null)
+    setError(
+      list === null
+        ? 'Daftar dokumen pembatalan tidak dapat dimuat dari server.'
+        : sum === null
+          ? 'Ringkasan pembatalan tidak dapat dimuat dari server.'
+          : null,
+    )
   }, [filters])
 
   useEffect(() => {
@@ -295,6 +313,11 @@ export function CancellationsTab({ showToast, onClose }: CancellationsTabProps) 
   const total = summary?.total ?? rows.length
   const groups = useMemo(() => buildOfficerGroups(rows), [rows])
   const vehicleTotal = summary?.vehicleCount ?? groups.reduce((s, g) => s + g.unitCount, 0)
+  /** Kedua sumber gagal: angka tidak diketahui, bukan nol. */
+  const numbersUnknown = listState === 'offline' && summaryState === 'offline'
+  /** Daftar gagal dimuat: rincian (kendaraan/petugas/alasan) tidak diketahui. */
+  const detailUnknown = listState === 'offline'
+  const summaryUnknown = summaryState === 'offline'
 
   // Golongan yang muncul pada kendaraan yang dibatalkan.
   const golonganList = useMemo(() => {
@@ -420,10 +443,12 @@ export function CancellationsTab({ showToast, onClose }: CancellationsTabProps) 
       {error && (
         <div className="rounded-2xl border border-[var(--admin-danger-border)] bg-[var(--admin-danger-soft)] px-4 py-3">
           <p className="text-[13px] font-bold text-[var(--admin-danger-text)]">{error}</p>
-          <p className="mt-0.5 text-[11px] text-[var(--admin-danger-text)]">
-            Pastikan tabel <span className="font-mono">trip_cancellations</span> sudah ada di
-            database (jalankan migrasi server).
-          </p>
+          {state === 'offline' && (
+            <p className="mt-0.5 text-[11px] text-[var(--admin-danger-text)]">
+              Pastikan tabel <span className="font-mono">trip_cancellations</span> sudah ada di
+              database (jalankan migrasi server).
+            </p>
+          )}
         </div>
       )}
 
@@ -432,30 +457,46 @@ export function CancellationsTab({ showToast, onClose }: CancellationsTabProps) 
         <SummaryCard
           label="Total Pembatalan"
           Icon={Ban}
-          value={total.toLocaleString('id-ID')}
-          unit="Trip"
-          hint="Total transaksi dibatalkan"
+          value={numbersUnknown ? '-' : total.toLocaleString('id-ID')}
+          unit={numbersUnknown ? undefined : 'Trip'}
+          hint={numbersUnknown ? 'Jumlah tidak diketahui - server tidak merespons' : 'Total transaksi dibatalkan'}
         />
         <SummaryCard
           label="Golongan & Jenis Kendaraan"
           Icon={CarFront}
-          value={vehicleTotal.toLocaleString('id-ID')}
-          unit="Unit"
-          hint={golonganList.length > 0 ? joinNatural(golonganList) : 'Belum ada kendaraan dibatalkan'}
+          value={numbersUnknown ? '-' : vehicleTotal.toLocaleString('id-ID')}
+          unit={numbersUnknown ? undefined : 'Unit'}
+          hint={
+            numbersUnknown
+              ? 'Jumlah tidak diketahui - server tidak merespons'
+              : detailUnknown
+                ? 'Rincian kendaraan tidak dapat dimuat dari server'
+                : golonganList.length > 0 ? joinNatural(golonganList) : 'Belum ada kendaraan dibatalkan'
+          }
         />
         <SummaryCard
           label="Alasan Teratas"
           Icon={ListChecks}
-          value={(topReason?.count ?? 0).toLocaleString('id-ID')}
-          unit={topReason?.reason}
-          hint={topReasonNote || 'Alasan pembatalan terbanyak'}
+          value={summaryUnknown ? '-' : (topReason?.count ?? 0).toLocaleString('id-ID')}
+          unit={summaryUnknown ? undefined : topReason?.reason}
+          hint={
+            summaryUnknown
+              ? 'Ringkasan alasan tidak dapat dimuat dari server'
+              : topReasonNote || 'Alasan pembatalan terbanyak'
+          }
         />
         <SummaryCard
           label="Petugas"
           Icon={Users}
-          value={officerCount.toLocaleString('id-ID')}
-          unit="Orang"
-          hint={officerNames.length > 0 ? officerNames.join(', ') : 'Belum ada petugas'}
+          value={numbersUnknown ? '-' : officerCount.toLocaleString('id-ID')}
+          unit={numbersUnknown ? undefined : 'Orang'}
+          hint={
+            numbersUnknown
+              ? 'Jumlah tidak diketahui - server tidak merespons'
+              : detailUnknown
+                ? 'Nama petugas tidak dapat dimuat dari server'
+                : officerNames.length > 0 ? officerNames.join(', ') : 'Belum ada petugas'
+          }
         />
       </div>
 
@@ -492,8 +533,12 @@ export function CancellationsTab({ showToast, onClose }: CancellationsTabProps) 
           </div>
         </div>
 
-        {state === 'loading' && rows.length === 0 ? (
+        {listState === 'loading' && rows.length === 0 ? (
           <p className="px-4 py-6 text-center text-[12px] text-[var(--admin-text-faint)] animate-pulse">Memuat...</p>
+        ) : listState === 'offline' ? (
+          <p className="px-4 py-6 text-center text-[12px] text-[var(--admin-danger-text)]">
+            Daftar pembatalan tidak dapat dimuat dari server. Muat ulang untuk mencoba lagi.
+          </p>
         ) : rows.length === 0 ? (
           <p className="px-4 py-6 text-center text-[12px] text-[var(--admin-text-faint)]">
             Belum ada trip yang dibatalkan pada rentang ini.

@@ -217,7 +217,11 @@ export function RoutesTab({ showToast }: RoutesTabProps) {
    */
   const loadGeofencePoints = async (r: RouteRow) => {
     const all = await fetchGeofenceRules()
-    if (!all) return
+    if (!all) {
+      // Gagal memuat: jangan tinggalkan titik rute sebelumnya sebagai milik rute ini.
+      setGeofencePoints([])
+      return
+    }
     const routeCode = routeCodeOf(r)
     const origin = r.route_from.trim().toUpperCase()
     const scoped = all.filter(p => !p.dermagaId || p.dermagaId === r.dermaga_id)
@@ -247,6 +251,10 @@ export function RoutesTab({ showToast }: RoutesTabProps) {
     setActiveGeofence(null)
     setMapsLink('')
     setCurrentRouteForGeofence(r)
+    // Kosongkan dulu: titik rute yang dibuka sebelumnya bukan milik rute ini.
+    // Tanpa ini, kegagalan GET /geofences menampilkan titik rute lama seolah
+    // geofence rute yang sedang dibuka.
+    setGeofencePoints([])
     await loadGeofencePoints(r)
   }
 

@@ -38,7 +38,7 @@ export default function RecapSheet() {
     setState(s => (s === 'ready' ? s : 'loading'))
     const sess = await ensureAdminSession()
     if (!alive.current) return
-    if (!sess.ok) { setState('offline'); return }
+    if (!sess.ok) { setRows([]); setState('offline'); return }
 
     const [data, masterTypes, opts] = await Promise.all([
       fetchTripReports(filters),
@@ -46,7 +46,7 @@ export default function RecapSheet() {
       fetchReportFilters().catch(() => null),
     ])
     if (!alive.current) return
-    if (data === null) { setState('offline'); return }
+    if (data === null) { setRows([]); setState('offline'); return }
     setRows(data)
     if (opts) setOptions(opts)
     // Daftar master dipakai supaya rekap menampilkan SEMUA jenis kendaraan,

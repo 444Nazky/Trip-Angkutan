@@ -12,7 +12,7 @@ import {
   OCR_MAX_EDGE,
   OCR_QUALITY,
 } from '../../services/imageUtil'
-import { getActiveGeofenceSnapshot, getCurrentPosition } from '../../services/geofence'
+import { getActiveGeofenceSnapshot, getCurrentPosition, getLastKnownPosition } from '../../services/geofence'
 import { getStoredDermaga } from '../../services/auth'
 import { notifyToast } from '../../services/toast'
 import { regionDisplayName } from '../../services/adminPull'
@@ -97,6 +97,8 @@ export default function CameraScreen({ go }: CameraScreenProps) {
   const { draft, patchDraft, officer, patchTripPhoto, patchVehiclePhoto, draftLocked } = useApp()
   const [busy, setBusy] = useState(false)
   const [errorMsg, setErrorMsg] = useState('')
+  // HUD hanya boleh mengklaim GPS aktif bila koordinat benar-benar ada.
+  const [gpsReady, setGpsReady] = useState(false)
   const [liveState, setLiveState] = useState<'off' | 'starting' | 'ready' | 'denied'>('off')
   const [, setTick] = useState(0)
   const videoRef = useRef<HTMLVideoElement>(null)
@@ -150,6 +152,12 @@ export default function CameraScreen({ go }: CameraScreenProps) {
     return () => window.clearInterval(id)
   }, [])
 
+  // Fix tersimpan yang sudah ada menjadi status awal HUD. Status ini
+  // diperbarui lagi dengan hasil GPS tepat saat foto diambil.
+  useEffect(() => {
+    if (getLastKnownPosition()) setGpsReady(true)
+  }, [])
+
   // Draft yang lewat batas 15 menit tidak boleh ditambah foto lagi: keluar
   // dari layar kamera sebelum jepret diambil.
   useEffect(() => {
@@ -195,7 +203,7 @@ export default function CameraScreen({ go }: CameraScreenProps) {
     } catch {
       setLiveState('denied')
       if (isSelfie) {
-        setErrorMsg('Kamera depan tidak tersedia — pastikan izin kamera diberikan')
+        setErrorMsg('Kamera depan tidak tersedia - pastikan izin kamera diberikan')
       } else if (!Capacitor.isNativePlatform()) {
         setErrorMsg('Kamera tidak tersedia')
       }
@@ -271,6 +279,7 @@ export default function CameraScreen({ go }: CameraScreenProps) {
     // GPS: pakai fix cache kalau ada (hampir instan), fallback request singkat.
     // Tidak pernah menahan proses lebih dari ~2.5 detik.
     const { lat, lon } = await getPhotoPosition()
+    setGpsReady(lat != null && lon != null)
 
     if (isOcr) {
       // OCR butuh resolusi lebih tinggi — downscale ke 1280 (bukan 640).
@@ -428,7 +437,7 @@ export default function CameraScreen({ go }: CameraScreenProps) {
 
       console.warn('[camera] native gagal', err)
       await startStream()
-      setErrorMsg('Kamera tidak terbuka — ketuk tombol untuk mencoba lagi')
+      setErrorMsg('Kamera tidak terbuka - ketuk tombol untuk mencoba lagi')
     }
   }
 
@@ -452,7 +461,7 @@ export default function CameraScreen({ go }: CameraScreenProps) {
     if (!streamRef.current) await startStream()
     const dataUrl = snapshotFromCanvas()
     if (!dataUrl) {
-      setErrorMsg('Kamera belum siap — coba lagi')
+      setErrorMsg('Kamera belum siap - coba lagi')
       return
     }
     await deliver(dataUrl)
@@ -508,7 +517,7 @@ export default function CameraScreen({ go }: CameraScreenProps) {
         <div className="flex items-center gap-1.5 rounded-lg bg-black/55 px-2.5 py-1.5 backdrop-blur">
           <MapPin size={11} className="text-blue-300" />
           <span className="text-blue-200 text-[10px] font-mono">
-            {regionLabel ? `${regionLabel} · ` : ''}GPS aktif saat jepret
+            {regionLabel ? `${regionLabel} · ` : ''}{gpsReady ? 'GPS aktif' : 'GPS tidak tersedia'}
           </span>
         </div>
       </div>

@@ -18,11 +18,41 @@ const REGION_ID = "3f9b1c2e-5a7d-4b8c-9e1f-2a3b4c5d6e7f";
 
 const saved: Record<string, unknown>[] = [];
 
+// Data baca untuk GET /region-tariffs. Region hanya punya tarif flat "lokal";
+// "eksternal" belum diisi -> harus dikirim null, bukan 0.
+const flatRows = [
+  { region_id: REGION_ID, tariff_type: "lokal", nominal_tariff: 45000, is_active: 1 },
+];
+const vehicleRows = [
+  {
+    region_id: REGION_ID,
+    vehicle_type: "motor",
+    lokal_tariff: 15000,
+    muatan_tariff: 45000,
+    kosong_tariff: 40000,
+    is_active: 1,
+  },
+];
+// Simulasi kegagalan query per tabel (bukan "tidak ada data").
+let failTable: "region_tariffs" | "region_tariff_rows" | null = null;
+
 const server = Deno.serve({ port: 0, hostname: "127.0.0.1", onListen: () => {} }, async (req) => {
   const url = new URL(req.url);
   const table = url.pathname.slice(1);
   if (table === "regions" && req.method === "GET") {
-    return Response.json([{ id: REGION_ID }]);
+    return Response.json([{ id: REGION_ID, name: "Badau", code: "KMP1" }]);
+  }
+  if (table === "region_tariffs" && req.method === "GET") {
+    if (failTable === "region_tariffs") {
+      return Response.json({ message: "db down", code: "08006" }, { status: 500 });
+    }
+    return Response.json(flatRows);
+  }
+  if (table === "region_tariff_rows" && req.method === "GET") {
+    if (failTable === "region_tariff_rows") {
+      return Response.json({ message: "db down", code: "08006" }, { status: 500 });
+    }
+    return Response.json(vehicleRows);
   }
   if (table === "region_tariff_rows" && req.method === "POST") {
     saved.push(await req.json());
@@ -35,8 +65,14 @@ Deno.env.set("POSTGREST_URL", `http://127.0.0.1:${(server.addr as Deno.NetAddr).
 Deno.env.set("JWT_SECRET", "secret-untuk-uji-tarif");
 
 const { signToken } = await import("../_shared.ts");
-const { updateRegionTariff } = await import("./regionTariffs.ts");
+const { updateRegionTariff, getRegionTariffs } = await import("./regionTariffs.ts");
 const token = await signToken({ officerId: REGION_ID, role: "admin", username: "admin" });
+
+function adminGet(): Request {
+  return new Request("http://127.0.0.1:3000/api/region-tariffs", {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+}
 
 function put(payload: unknown): Request {
   return new Request(`http://127.0.0.1:3000/api/region-tariffs/${REGION_ID}`, {
@@ -63,6 +99,38 @@ Deno.test("PUT baris tarif region non-BADAU tersimpan (body dibaca sekali)", asy
 Deno.test("payload tanpa vehicleType tetap ditolak 400 (bukan 500)", async () => {
   const res = await updateRegionTariff(put({ foo: 1 }), REGION_ID);
   assertStringIncludes(String((await res.json()).error ?? ""), "tariffType");
+});
+
+Deno.test("GET tarif region: baris flat yang belum diisi dikirim null, bukan 0", async () => {
+  failTable = null;
+  const res = await getRegionTariffs(adminGet());
+  assertEquals(res.status, 200);
+  const rows = await res.json();
+  const region = rows.find((r: any) => r.id === REGION_ID);
+  assertEquals(region.lokal_tariff, 45000);
+  assertEquals(region.eksternal_tariff, null);
+  assertEquals(region.eksternal_active, null);
+  assertEquals(region.rows[0].lokalTariff, 15000);
+});
+
+Deno.test("GET tarif region 500 saat query tarif flat gagal (bukan semua 0)", async () => {
+  failTable = "region_tariffs";
+  try {
+    const res = await getRegionTariffs(adminGet());
+    assertEquals(res.status, 500);
+  } finally {
+    failTable = null;
+  }
+});
+
+Deno.test("GET tarif region 500 saat query baris tarif gagal (bukan semua 0)", async () => {
+  failTable = "region_tariff_rows";
+  try {
+    const res = await getRegionTariffs(adminGet());
+    assertEquals(res.status, 500);
+  } finally {
+    failTable = null;
+  }
 });
 
 Deno.test("cleanup", () => server.shutdown());

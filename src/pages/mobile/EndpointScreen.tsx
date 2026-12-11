@@ -215,7 +215,9 @@ function SyncResultCard({
             <div className="min-w-0 flex-1">
               <div className="flex items-start justify-between gap-2">
                 <p className="text-[12px] leading-snug text-slate-700">cek server...</p>
-                <Fraction loaded={progressToLoaded(state.checkProgress, 1)} total={1} />
+                {state.phase !== 'running' && (
+                  <Fraction loaded={progressToLoaded(state.checkProgress, 1)} total={1} />
+                )}
               </div>
               <ProgressBar value={state.checkProgress} />
             </div>
@@ -228,7 +230,9 @@ function SyncResultCard({
             <div className="min-w-0 flex-1">
               <div className="flex items-start justify-between gap-2">
                 <p className="text-[12px] leading-snug text-slate-700">{item.text}</p>
-                <Fraction loaded={progressToLoaded(item.progress, item.total)} total={item.total} />
+                {state.phase !== 'running' && (
+                  <Fraction loaded={progressToLoaded(item.progress, item.total)} total={item.total} />
+                )}
               </div>
               <ProgressBar value={item.total > 0 ? item.progress : 0} />
             </div>
@@ -254,10 +258,9 @@ function interruptedDetail(state: SyncState, kind: 'download' | 'upload'): strin
     const remaining = Math.max(0, Math.floor(row.total) - sent)
     return `Berhenti di ${row.text} (${fraction(sent, row.total)}). ${remaining} trip belum terkirim.`
   }
-  const row = state.items.find(item => item.progress < 100) ?? state.items[state.items.length - 1]
+  const row = state.items.find(item => item.total > 0) ?? state.items[0]
   if (!row) return 'Sisa data belum tersinkron.'
-  const loaded = progressToLoaded(row.progress, row.total)
-  return `Berhenti di ${row.text} (${fraction(loaded, row.total)}). Sisa data belum tersinkron.`
+  return `Berhenti di ${row.text}. Sisa data belum tersinkron.`
 }
 
 interface InterruptBannerProps {
@@ -503,14 +506,19 @@ export default function EndpointScreen(_props: EndpointScreenProps = {}) {
       if (!res.success) {
         const network = res.networkError === true
         setDownloadState(prev => {
-          const acc = accumulate(prev.items)
+          // Tidak ada satu pun sumber yang terkonfirmasi: jangan tampilkan
+          // fraksi hasil animasi. Semua baris kembali 0/N sampai sync ulang.
+          const resetItems = prev.items.map(row => ({ ...row, progress: 0 }))
+          const acc = accumulate(resetItems)
           return {
             ...prev,
             phase: 'error',
             interrupted: network,
+            checkProgress: 0,
+            items: resetItems,
             error: network ? INTRANET_DOWN_ERROR : (res.errors[0] ?? 'gagal, coba lagi'),
             summary: prev.items.length > 0
-              ? resultLine(acc.done, acc.total, false, network)
+              ? resultLine(0, acc.total, false, network)
               : null,
           }
         })
@@ -537,6 +545,8 @@ export default function EndpointScreen(_props: EndpointScreenProps = {}) {
         ...prev,
         phase: 'error',
         interrupted: true,
+        checkProgress: 0,
+        items: prev.items.map(row => ({ ...row, progress: 0 })),
         error: INTRANET_DOWN_ERROR,
       }))
       return 'network'
@@ -693,7 +703,14 @@ export default function EndpointScreen(_props: EndpointScreenProps = {}) {
     await performSync(mode, true)
   }
 
-  const sessionOk = !isGuest
+  // Status sesi hanya boleh disebut "ok" bila petugas login DAN intranet
+  // benar-benar terjangkau. Offline bukan berarti sesi sah.
+  const sessionOk = !isGuest && conn === 'online'
+  const sessionLabel = isGuest
+    ? 'sesi tamu'
+    : conn === 'online'
+      ? `sesi ok: ${session.routes} rute, ${session.points} titik`
+      : 'sesi belum terverifikasi'
 
   return (
     <div className="flex flex-col px-4 pb-6 pt-3" style={{ gap: 12 }}>
@@ -702,7 +719,7 @@ export default function EndpointScreen(_props: EndpointScreenProps = {}) {
         data-testid="session-indicator"
         className={`text-[12px] font-semibold ${sessionOk ? 'text-emerald-600' : 'text-slate-500'}`}
       >
-        {sessionOk ? `sesi ok: ${session.routes} rute, ${session.points} titik` : 'sesi tamu'}
+        {sessionLabel}
       </p>
 
       <div className="tcard p-4">

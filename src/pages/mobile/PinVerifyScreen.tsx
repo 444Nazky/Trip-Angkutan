@@ -27,17 +27,27 @@ export default function PinVerifyScreen({ go }: PinVerifyScreenProps) {
 
   const [digits, setDigits] = useState<string[]>([])
   const [error, setError] = useState(false)
+  const [errorMsg, setErrorMsg] = useState('')
   const [loading, setLoading] = useState(false)
 
   const pressedPin = digits.join('')
 
   const press = (d: string) => {
     setError(false)
+    setErrorMsg('')
     if (d === 'del') { setDigits(p => p.slice(0, -1)); return }
     if (digits.length < 6) setDigits(p => [...p, d])
   }
 
+  // Simpan alasan asli dari pemanggil. Hanya kegagalan PIN (invalid/401) yang
+  // diterjemahkan menjadi "PIN salah"; alasan lain (offline, server, petugas
+  // tidak ditemukan) ditampilkan apa adanya supaya petugas tahu penyebabnya.
   const rejectPin = (reason?: string) => {
+    const raw = String(reason ?? '').trim()
+    const message = /401|invalid|pin salah/i.test(raw)
+      ? 'PIN salah, coba lagi'
+      : raw || 'Verifikasi gagal, coba lagi'
+    setErrorMsg(message)
     setError(true)
     setTimeout(() => { setDigits([]); setError(false) }, 700)
     if (reason) console.warn('[pin-verify] verifikasi gagal:', reason)
@@ -59,6 +69,7 @@ export default function PinVerifyScreen({ go }: PinVerifyScreenProps) {
     }
     setLoading(true)
     setError(false)
+    setErrorMsg('')
 
     try {
       // Verify the entered PIN for the *target* officer. The no-argument
@@ -95,13 +106,13 @@ export default function PinVerifyScreen({ go }: PinVerifyScreenProps) {
         return
       }
 
-      rejectPin('Offline — hash PIN petugas belum tersimpan di perangkat ini')
+      rejectPin('Offline: hash PIN petugas belum tersimpan di perangkat ini')
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err ?? '')
       if (msg.toLowerCase().includes('network') || msg.toLowerCase().includes('timeout')) {
-        rejectPin('Server tidak merespon — coba lagi')
+        rejectPin('Server tidak merespon, coba lagi')
       } else {
-        rejectPin('Verifikasi gagal — coba lagi')
+        rejectPin('Verifikasi gagal, coba lagi')
       }
     } finally {
       setLoading(false)
@@ -143,7 +154,7 @@ export default function PinVerifyScreen({ go }: PinVerifyScreenProps) {
       </p>
       {!navigator.onLine && (
         <p className="text-amber-600 text-[11px] font-semibold mb-1">
-          Offline — verifikasi lokal aktif
+          Offline - verifikasi lokal aktif
         </p>
       )}
 
@@ -165,9 +176,9 @@ export default function PinVerifyScreen({ go }: PinVerifyScreenProps) {
         ))}
       </div>
 
-      {error && (
+      {errorMsg && (
         <p className="text-red-500 text-[12px] font-semibold mb-3">
-          PIN salah — coba lagi
+          {errorMsg}
         </p>
       )}
 
@@ -201,7 +212,7 @@ export default function PinVerifyScreen({ go }: PinVerifyScreenProps) {
 
       {!navigator.onLine && (
         <p className="text-slate-400 text-[11px] mt-2 text-center">
-          Offline — hash PIN tersimpan di perangkat ini
+          Offline - hash PIN tersimpan di perangkat ini
         </p>
       )}
     </div>

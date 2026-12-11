@@ -1,0 +1,1 @@
+{"nodes": [{"id": "$graphify-root$_server_db_migrations_20261211040000_plate_format_cleanup_sql", "label": "20261211040000_plate_format_cleanup.sql", "file_type": "code", "source_file": "server/db/migrations/20261211040000_plate_format_cleanup.sql", "source_location": null}], "edges": []}

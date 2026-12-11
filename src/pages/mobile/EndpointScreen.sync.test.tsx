@@ -225,7 +225,8 @@ describe('tombol Sinkronisasi (Download lalu Upload)', () => {
       expect(text).toContain(`master ${name}`)
     }
     expect(text).not.toContain('master tarif')
-    expect(container.querySelectorAll('[data-testid="fraction"]').length).toBeGreaterThan(0)
+    // Saat masih berjalan, fraksi tidak ditampilkan (belum ada hasil nyata).
+    expect(container.querySelectorAll('[data-testid="fraction"]').length).toBe(0)
   })
 
   it('selesai penuh: ringkasan sukses, spinner berhenti, tanpa toast', async () => {
@@ -325,13 +326,13 @@ describe('tombol Sinkronisasi (Download lalu Upload)', () => {
     })
     await advance(1000)
 
-    // Baris yang sedang berjalan dibekukan di fraksi terakhirnya.
-    expect(fractionText(rowByKey('Download', 'officers'))).toBe('1/2')
+    // Tidak ada sumber yang terkonfirmasi: semua baris kembali 0/N (jujur).
+    expect(fractionText(rowByKey('Download', 'officers'))).toBe('0/2')
     expect(rowStatus('Download', 'officers')).toBe('failed')
-    expect(rowStatus('Download', 'routes')).toBe('done')
-    expect(summaryText('Download')).toBe('gagal 1/2, sambungan terputus, coba lagi')
+    expect(rowStatus('Download', 'routes')).toBe('failed')
+    expect(summaryText('Download')).toBe('gagal 0/2, sambungan terputus, coba lagi')
     expect(container.querySelector('[data-testid="sync-interrupt-detail"]')?.textContent)
-      .toBe('Berhenti di master petugas (1/2). Sisa data belum tersinkron.')
+      .toBe('Berhenti di master petugas. Sisa data belum tersinkron.')
     expect(container.querySelector('[data-testid="sync-toast"]')).toBeNull()
     // Upload tidak dijalankan sama sekali.
     expect(s.now).not.toHaveBeenCalled()

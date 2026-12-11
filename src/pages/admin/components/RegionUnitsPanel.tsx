@@ -24,21 +24,34 @@ export function RegionUnitsPanel({ showToast }: RegionUnitsPanelProps) {
 
   useEffect(() => {
     if (state !== 'idle') return
+    let alive = true
     setState('loading')
-    Promise.all([fetchRegions(), getPlateUnits(), getRegionUnits()]).then(([rs, units, map]) => {
-      const list = Array.isArray(rs) ? rs : []
-      if (!Array.isArray(rs)) { setState('offline'); return }
-      setRegions(list)
-      setAllUnits(units ?? [])
-      const m = map ?? {}
-      setMapping(m)
-      const first = list[0]
-      if (first) {
-        setSelectedId(first.id)
-        setChecked(m[first.id] ?? [])
-      }
-      setState('ready')
-    })
+    Promise.all([fetchRegions(), getPlateUnits(), getRegionUnits()])
+      .then(([rs, units, map]) => {
+        if (!alive) return
+        // Ketiga sumber harus benar-benar termuat. Dulu hanya wilayah yang dicek,
+        // jadi unit/ mapping yang gagal menjadi [] / {} lalu "Belum ada UNIT" dan
+        // Simpan menimpa mapping asli di server dengan daftar kosong.
+        if (!Array.isArray(rs) || !Array.isArray(units) || map === null) {
+          setState('offline')
+          return
+        }
+        setRegions(rs)
+        setAllUnits(units)
+        setMapping(map)
+        const first = rs[0]
+        if (first) {
+          setSelectedId(first.id)
+          setChecked(map[first.id] ?? [])
+        }
+        setState('ready')
+      })
+      .catch(() => {
+        if (alive) setState('offline')
+      })
+    return () => {
+      alive = false
+    }
   }, [state])
 
   const pickRegion = (id: string) => {
@@ -82,10 +95,23 @@ export function RegionUnitsPanel({ showToast }: RegionUnitsPanelProps) {
         diset di sini. Bila kosong, hanya plat default yang diunduh.
       </p>
 
-      {state === 'loading' ? (
+      {state === 'idle' || state === 'loading' ? (
         <p className="mt-4 text-center text-sm text-slate-400 animate-pulse">Memuat...</p>
       ) : state === 'offline' ? (
-        <p className="mt-4 text-center text-sm text-slate-400">Offline — tidak bisa memuat data.</p>
+        <div className="mt-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-[12px] text-red-700">
+          <p className="font-semibold">Gagal memuat unit region.</p>
+          <p className="mt-0.5">
+            Data unit tidak ditampilkan dan simpan dinonaktifkan supaya mapping yang sudah tersimpan
+            di server tidak tertimpa daftar kosong.
+          </p>
+          <button
+            type="button"
+            onClick={() => setState('idle')}
+            className="mt-2 rounded-lg border border-red-200 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-red-700 transition hover:bg-red-50"
+          >
+            Coba lagi
+          </button>
+        </div>
       ) : (
         <div className="mt-4 space-y-4">
           <div>

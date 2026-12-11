@@ -216,10 +216,12 @@ export default function ReportSheet() {
     setState(s => (s === 'ready' ? s : 'loading'))
     const sess = await ensureAdminSession()
     if (!alive.current) return
-    if (!sess.ok) { setState('offline'); return }
+    // Gagal memuat harus mengosongkan baris lama: kalau tidak, tabel tetap
+    // menampilkan data sebelumnya sementara status bilang "Offline".
+    if (!sess.ok) { setRows([]); setState('offline'); return }
     const [data, opts] = await Promise.all([fetchTripReports(f), fetchReportFilters()])
     if (!alive.current) return
-    if (data === null) { setState('offline'); return }
+    if (data === null) { setRows([]); setState('offline'); return }
     setRows(data)
     if (opts) setOptions(opts)
     setState('ready')
@@ -588,7 +590,7 @@ export default function ReportSheet() {
                     })}
                 </tbody>
               ))}
-              {vehicleRows.length > 0 && (
+              {state === 'ready' && vehicleRows.length > 0 && (
                 <tfoot>
                   <tr className="bg-slate-100 font-bold text-slate-700">
                     <td colSpan={10} className="px-3 py-3 border-2 border-slate-300 text-[12px]">

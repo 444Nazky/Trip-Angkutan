@@ -1,17 +1,17 @@
-# Graph Report - Trip-Angkutan  (2026-12-08)
+# Graph Report - Trip-Angkutan  (2026-12-11)
 
 ## Corpus Check
-- 475 files · ~421,710 words
+- 485 files · ~549,170 words
 - Verdict: corpus is large enough that graph structure adds value.
-- Unclassified: 53 file(s) not represented in the graph (top: .xml 13, (none) 11, .db 9)
+- Unclassified: 52 file(s) not represented in the graph (top: .xml 12, (none) 11, .db 9)
 
 ## Summary
-- 5130 nodes · 9462 edges · 343 communities (268 shown, 75 thin omitted)
-- Extraction: 98% EXTRACTED · 2% INFERRED · 0% AMBIGUOUS · INFERRED: 233 edges (avg confidence: 0.88)
+- 5244 nodes · 9984 edges · 343 communities (274 shown, 69 thin omitted)
+- Extraction: 98% EXTRACTED · 2% INFERRED · 0% AMBIGUOUS · INFERRED: 219 edges (avg confidence: 0.89)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `16819858`
+- Built from commit: `d460efd3`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -20,11 +20,11 @@
 - exportDb.ts
 - store.tsx
 - CancellationsTab.tsx
-- BreakdownSummaryCard.tsx
-- RouteSelectScreen.tsx
+- json
+- UpdateService
+- localDb.ts
+- prefetch.ts
 - AdminDashboard.tsx
-- react
-- geofence.ts
 - index.ts
 - offlineDb.ts
 - RoutesTab
@@ -32,80 +32,80 @@
 - index.ts
 - _metrics.ts
 - CameraScreen.tsx
-- services/serverStats.ts
-- adminPull.ts
+- ref_https
+- routes.ts
 - tesseract-core-lstm.wasm.js
-- restoreMobile.ts
 - handlers/trips.ts
-- api.ts
+- settings.ts
+- HistoryDetailScreen
 - RegionTab.render.test.tsx
 - geofence.ts
 - RouteSelectScreen.tsx
 - ReportSheet.tsx
-- brandkit/SKILL.md
+- ServerStatsPanel.tsx
 - High-Agency Frontend Skill
 - Architectural Deep Dive: Destructuring Compatibility Shim
-- ReportsTab.tsx
+- schema.sql
 - adminPull.ts
-- _shared.ts
+- publish-apk.mjs
 - api
 - Deploy API Intranet ke `ubuntu.local` (192.168.1.123)
-- tariffs.ts
+- TariffTab.tsx
 - worker.min.js
 - _ratelimit.ts
-- services/officers.ts
+- services/plates.ts
 - CORE DIRECTIVE: IMAGE-FIRST WEBSITE DESIGN TO CODE
 - CORE DIRECTIVE: PREMIUM MOBILE APP IMAGE DIRECTION
 - S
 - xlsx.ts
 - App.tsx
-- App Hosting CLI Commands
+- appUpdate.ts
 - OfficersTab
 - _system.ts
 - Security Reference
 - dependencies
-- import-to-intranet.mjs
-- ReportSheet.tsx
+- reports.ts
+- PlatesTab
 - handlers/serverStats.ts
 - Firebase Remote Config - Android Setup Guide (Kotlin)
 - RestoreMobileTab.tsx
 - appVersion.ts
-- appUpdate.ts
+- services/trips.ts
 - E
-- Project Guidelines - Trip Angkutan
+- HistoryScreen.tsx
 - build_modul.py
-- RoutesTab.tsx
+- MobileApp.tsx
 - Alur Aplikasi Trip Angkutan — Dokumentasi Lengkap
 - Schema Reference
-- Deterministic Rules for Migration
+- services/geofences.ts
 - Changelog
 - Trip Angkutan
 - LoginPage.tsx
 - firebase-basics/SKILL.md
 - Key Attributes
 - Stitch Design Taste — Semantic Design System Skill
-- sync.ts
-- Configuration Reference
-- Security Reference
+- 2. Alur Pelaporan Web (Administrasi / Backend)
+- handlers/plates.ts
+- CameraScreen.tsx
 - Architecture.md
 - app
-- Supabase
+- ref_node_path
 - README.md
 - Architecture.md
 - Supabase
 - Changelog
 - Firebase Crashlytics - Android Setup Guide (Kotlin)
-- Firebase Remote Config - Android Setup Guide (Kotlin)
+- api.ts
 - Alur Aplikasi Trip Angkutan — Dokumentasi Lengkap
 - paint.js
-- compilerOptions
-- lintFilePatterns
-- prefetchAllCriticalData
+- GeofenceConfigScreen.tsx
+- handlers/xlsx.ts
+- StoragePermissionPrompt.tsx
 - restart.sh
-- tariffRules.ts
-- auth
+- ocr.ts
+- getActiveGeofenceSnapshot
 - System-Design.md
-- tripCancel.ts
+- Deterministic Rules for Migration
 - Schema Reference
 - RoutesTab.tsx
 - Design Audit
@@ -116,9 +116,9 @@
 - 3. Functional Requirements (FR)
 - Trip Angkutan
 - 2. Core Requirements
-- 1. Vector Similarity Search (Semantic)
+- appVersion.ts
 - I
-- biometric.ts
+- reset-admin-password.mjs
 - Firestore Web SDK Usage Guide
 - Advanced Validation for Business Logic
 - SKILL: Industrial Brutalism & Tactical Telemetry UI
@@ -132,7 +132,7 @@
 - Firebase Authentication Web SDK
 - ⛔️ CRITICAL RULE: NO INLINE INITIALIZATION ⛔️
 - Firestore Indexes Reference
-- Design System: Taste Standard
+- formatPlateNumber
 - ⛔️ CRITICAL RULES & ENVIRONMENT CHECKS
 - MobileApp.tsx
 - 2. Alur Pelaporan Web (Administrasi / Backend)
@@ -140,7 +140,7 @@
 - development
 - 8. API Design
 - verify-apks.mjs
-- Step-by-Step Migration Execution
+- BAGIAN A — Yang Terjadi di Dalam Aplikasi
 - Firebase Android Setup Guide
 - Web SDK
 - Firebase SQL Connect
@@ -163,8 +163,8 @@
 - CORE DIRECTIVE: AWWWARDS-LEVEL DESIGN ENGINEERING
 - 4. DESIGN ENGINEERING DIRECTIVES (Bias Correction)
 - Firebase Authentication - Android Setup Guide (Kotlin)
-- Flutter & Firebase Setup Guide
-- Realtime Reference
+- officers.test.ts
+- @capacitor/core
 - Firebase SQL Connect - Android Setup Guide (Kotlin)
 - Flutter SDK
 - iOS SDK
@@ -173,7 +173,7 @@
 - Trip Angkutan Android
 - download-tiles.js
 - ErrorBoundary
-- tariffs.ts
+- normalizePlateKey
 - ⛔️ CRITICAL RULE: NO INLINE INITIALIZATION ⛔️
 - main.swift
 - advanced-full-text-search.md
@@ -194,7 +194,7 @@
 - data-n-plus-one.md
 - data-pagination.md
 - data-upsert.md
-- ocr.ts
+- 1. Alur Aplikasi Mobile (Petugas Lapangan)
 - Manual Initialization
 - OfflineMapPreview.tsx
 - imagegen-frontend-web/SKILL.md
@@ -202,12 +202,12 @@
 - ⛔️ CRITICAL RULE: NO INLINE INITIALIZATION ⛔️
 - firebase-basics/references/ios_setup.md
 - O
-- services/vehicleTypes.ts
+- api
 - Ai
-- vitest
-- VehicleFormScreen.tsx
-- services/geofences.ts
-- CameraScreen
+- credentialSync.ts
+- 4. Data Master & Referensi
+- appUpdate.ts
+- tariffRules.ts
 - APPENDICES - Real Source-Backed Reference Material
 - 11. REDESIGN PROTOCOL
 - lock-deadlock-prevention.md
@@ -228,7 +228,7 @@
 - Manual Initialization
 - 12. THE COMBINATORIAL VARIATION ENGINE
 - 8. ANTI-AI-SLOP RULES
-- ErrorBoundary
+- LoginPage.tsx
 - Brag Plan — Trip Angkutan
 - query-composite-indexes.md
 - Workflow
@@ -236,10 +236,10 @@
 - SideloadingHelper.tsx
 - query-covering-indexes.md
 - rebuild.sh
-- 1. Local Prototyping: Data Seeding
+- 20261031010000_vehicle_types_canonical.sql
 - 29. ANTI-AI-SLOP RULES
 - 5. IMAGE COUNT & PAGE SLICING
-- APPENDICES - Real Source-Backed Reference Material
+- 2. Component Breakdown
 - 11. REDESIGN PROTOCOL
 - 3. DEFAULT ARCHITECTURE & CONVENTIONS
 - 6. PERFORMANCE & ACCESSIBILITY GUARDRAILS
@@ -264,7 +264,7 @@
 - Recommended: Global Setup
 - 3. Typographic Architecture
 - 29. ANTI-AI-SLOP RULES
-- 5. IMAGE COUNT & PAGE SLICING
+- Pelajaran: `pin_hash` NULL dari `GET /officers` merusak login offline
 - imagegen-frontend-web/SKILL.md
 - r
 - coord
@@ -273,38 +273,19 @@
 - 5. CONTEXT-AWARE PROACTIVITY
 - 8. DARK MODE PROTOCOL
 - Antigravity Setup
-- Recommended Method: Using Plugins
-- Cursor Setup
-- firebase-firestore/SKILL.md
-- 21. MOBILE ANTI-AI-TELLS RULE
-- query-missing-indexes.md
-- conn-prepared-statements.md
-- data-batch-inserts.md
-- 7. DIAL DEFINITIONS (Technical Reference)
-- data-pagination.md
-- 33. DEFAULT SECTION PACKS
-- 14. HERO MINIMALISM RULES
-- 37. EXAMPLE INTERPRETATIONS
-- 2. PLATFORM MODE RULE
-- 37. EXAMPLE INTERPRETATIONS
-- 15. DEFAULT SITE PACKS
-- 20. EXAMPLE INTERPRETATIONS
-- gradlew
-- cdp.mjs
-- query-partial-indexes.md
-- query-index-types.md
-- query-missing-indexes.md
-- query-partial-indexes.md
-- reset-trip-data.sh
-- firebase-ai-logic-basics/SKILL.md
-- schema-constraints.md
-- schema-lowercase-identifiers.md
-- global.d.ts
-- schema-data-types.md
-- Package.swift
-- security-rls-basics.md
-- security-rls-performance.md
-- _template.md
+- ref_https
+- VehicleFormScreen.test.tsx
+- ReportsTab.tsx
+- 20261102000000_app_settings.sql
+- PlatesTab.tsx
+- biometric.ts
+- eslint.config.js
+- Project Guidelines - Trip Angkutan
+- trips.test.ts
+- forceSyncGeofencesFromBackend
+- getCurrentPosition
+- @capacitor/cli
+- _officerExtras.ts
 - Package.swift
 - audio.sh
 - contact-sheet.sh
@@ -315,118 +296,113 @@
 - environment.prod.ts
 - schema-partitioning.md
 - README.md
-- UpdateService
 - clamp
-- recap.ts
-- SideloadingHelper.tsx
-- saveFile.ts
+- RouteSelectScreen.tsx
 - logs.sh
-- react
 - modul penggunaan/SKILL.md
-- Queries
+- 1. Local Prototyping: Data Seeding
 - vitest
-- ServerProfileEditor.tsx
 - $h
-- 2. Alur Pelaporan Web (Administrasi / Backend)
-- exportDb.test.ts
-- reset-admin-password.mjs
-- SaveFilePlugin
-- eslint.config.js
-- appUpdate.test.ts
+- Queries
+- DailySyncGate.tsx
+- recap.ts
 - backup_trips.ts
-- 4. Data Master & Referensi
-- @capacitor/cli
-- EndpointScreen.tsx
-- EndpointTab.tsx
+- App.tsx
+- refreshBackendSession
+- vitest
+- saveFile.ts
 - La
 - maps/README.md
-- 2. Component Breakdown
-- engines
+- geofence.test.ts
+- geofenceGps.test.ts
+- exportDb.test.ts
+- SideloadingHelper.tsx
+- SaveFilePlugin
 
 ## God Nodes (most connected - your core abstractions)
-1. `json()` - 101 edges
-2. `route()` - 81 edges
-3. `react` - 74 edges
-4. `S()` - 67 edges
-5. `requireAdmin()` - 66 edges
-6. `vitest` - 56 edges
-7. `lucide-react` - 49 edges
-8. `I()` - 47 edges
-9. `AppProvider()` - 46 edges
-10. `dbDetail()` - 41 edges
+1. `json()` - 111 edges
+2. `route()` - 89 edges
+3. `react` - 80 edges
+4. `requireAdmin()` - 75 edges
+5. `S()` - 67 edges
+6. `vitest` - 61 edges
+7. `lucide-react` - 51 edges
+8. `useApp()` - 49 edges
+9. `AppProvider()` - 48 edges
+10. `I()` - 47 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `Built-ins` --references--> `storageBucket()`  [INFERRED]
-  .agents/skills/extension-to-functions-codebase/references/configuration-migration.md → server/api/_db.ts
-- `6. Authentication & Authorization` --references--> `requireAdmin()`  [INFERRED]
-  Architecture.md → server/api/_shared.ts
-- `5.2 Padanan nama field` --references--> `releaseNotes()`  [INFERRED]
-  user guide/cheatsheet.md → server/api/handlers/appVersion.ts
+- `Architecture and flow` --references--> `probeServer()`  [INFERRED]
+  README.md → src/services/sync.ts
+- `2. `diagram-alur-aplikasi.png` — alur kerja program (landscape)` --references--> `probeServer()`  [INFERRED]
+  user guide/README-diagram.md → src/services/sync.ts
 - `4.1 Versi BARU (belum pernah terbit)` --references--> `publishVersion()`  [INFERRED]
   user guide/cheatsheet.md → server/api/handlers/appVersion.ts
-- `Backend - Dual Endpoint` --references--> `handleRequest()`  [INFERRED]
-  AI_RULES.md → server/api/index.ts
+- `5.2 Padanan nama field` --references--> `releaseNotes()`  [INFERRED]
+  user guide/cheatsheet.md → server/api/handlers/appVersion.ts
+- `Built-ins` --references--> `storageBucket()`  [INFERRED]
+  .agents/skills/extension-to-functions-codebase/references/configuration-migration.md → server/api/_db.ts
 
 ## Import Cycles
 - None detected.
 
-## Communities (343 total, 75 thin omitted)
+## Communities (343 total, 69 thin omitted)
 
 ### Community 0 - "tripCancel.ts"
-Cohesion: 0.06
-Nodes (62): SyncFailureToast(), runSync(), getApiBaseUrl(), syncOfficerCredentials(), SyncResult, acquireLock(), addToSyncQueue(), backoffMs() (+54 more)
+Cohesion: 0.07
+Nodes (60): SyncFailureToast(), BackendOfficer, OFFICERS_UPDATED_EVENT, acquireLock(), addToSyncQueue(), backoffMs(), dataUrlToBlobManual(), dbGetById() (+52 more)
 
 ### Community 1 - "exportDb.ts"
 Cohesion: 0.13
 Nodes (25): ARCHIVE_IMAGE_DIR, archiveFilename(), archiveTimestamp(), archiveUserSegment(), base64Chunks(), buildLocalDatabaseExport(), addPhoto(), buildTripArchive() (+17 more)
 
 ### Community 2 - "store.tsx"
-Cohesion: 0.07
-Nodes (43): durationText(), applyQueuedPhotos(), AppProvider(), EMPTY_OFFICER, emptyDraft, fmtClock(), fmtElapsed(), formatRp() (+35 more)
+Cohesion: 0.05
+Nodes (69): applyQueuedPhotos(), AppProvider(), EMPTY_OFFICER, emptyDraft, fmtClock(), fmtElapsed(), formatRp(), golonganFor() (+61 more)
 
 ### Community 3 - "CancellationsTab.tsx"
-Cohesion: 0.06
-Nodes (54): LoginPageProps, tryOfflineLogin(), cleanPointName(), resolveAreaLabel(), handleConfirm(), handleReloadSession(), clearCredentials(), getCredentials() (+46 more)
+Cohesion: 0.09
+Nodes (45): handleConfirm(), clearCredentials(), getCredentials(), getStoredOfficer(), getStoredRoutes(), Officer, Route, saveOfficer() (+37 more)
 
-### Community 4 - "BreakdownSummaryCard.tsx"
-Cohesion: 0.10
-Nodes (71): deviceVersions(), releaseNotes(), reportDeviceVersion(), absoluteFileUrl(), BACKUP_DIR(), listBackups(), deleteGeofence(), createDermaga() (+63 more)
+### Community 4 - "json"
+Cohesion: 0.09
+Nodes (75): Akar masalah, deviceVersions(), reportDeviceVersion(), selectDermaga(), absoluteFileUrl(), BACKUP_DIR(), listBackups(), getDermagaUnits() (+67 more)
 
-### Community 5 - "RouteSelectScreen.tsx"
+### Community 5 - "UpdateService"
+Cohesion: 0.15
+Nodes (7): makeService(), clearStoredState(), getStoredVersion(), setStoredVersion(), sleep(), UpdateService, Tahap 4 — Deteksi ketidakcocokan versi & unduhan APK
+
+### Community 6 - "localDb.ts"
+Cohesion: 0.08
+Nodes (45): fake-indexeddb@^6.2.5, fake-indexeddb, readStored(), CANCEL_REASONS, CancelReason, isCancelReason(), ALL_STORES, dbAll() (+37 more)
+
+### Community 7 - "prefetch.ts"
 Cohesion: 0.07
-Nodes (37): ActiveLocationScreen(), ActiveLocationScreenProps, mocks, render(), RouteSelectScreen(), handleContinue(), handleSyncGeofence(), isLastUsed() (+29 more)
+Nodes (39): 4.1 Struktur Penyimpanan, 4.2 Skema Sync Item, 4.3 Seed Data Bawaan (Login Offline Sejak Instal Pertama), 4. Data Master untuk Offline, PinVerifyScreen(), confirm(), finishAuth(), refreshSessionAfterPin() (+31 more)
 
-### Community 6 - "AdminDashboard.tsx"
-Cohesion: 0.13
-Nodes (30): fake-indexeddb@^6.2.5, fake-indexeddb, fullTrip(), mountApp(), prepareColdStart(), Probe(), readStored(), seen (+22 more)
-
-### Community 7 - "react"
-Cohesion: 0.05
-Nodes (50): @capacitor/core, CameraScreenProps, DermagaSelectScreen(), DermagaSelectScreenProps, FloatingBottomNav(), HistoryDetailScreen(), confirmAuth(), startAddVehicle() (+42 more)
-
-### Community 8 - "geofence.ts"
-Cohesion: 0.10
-Nodes (49): GeofenceConfigScreen(), handleSync(), refresh(), GeofenceConfigScreenProps, belongsTo(), buildDiagnosis(), fetchGeofenceRows(), FetchRowsResult (+41 more)
+### Community 8 - "AdminDashboard.tsx"
+Cohesion: 0.14
+Nodes (22): mergeBackendOfficers(), AdminTab, BackendOfficerRow, DermagaAccess, emptyRouteForm, GeofencePoint, Officer, RouteDermaga (+14 more)
 
 ### Community 9 - "index.ts"
 Cohesion: 0.08
-Nodes (44): cacheGet(), cacheInvalidate(), cacheKey(), cacheSet(), cacheSweep(), defaultTtl(), Entry, ROUTE_TTL (+36 more)
+Nodes (45): 5. Hardening dan pola positif, cacheGet(), cacheInvalidate(), cacheKey(), cacheSet(), cacheSweep(), defaultTtl(), Entry (+37 more)
 
 ### Community 10 - "offlineDb.ts"
 Cohesion: 0.06
 Nodes (5): ApkInstallerPlugin, NativeBiometricPlugin, BiometricPrompt.AuthenticationCallback, SaveFilePlugin, StoragePermissionPlugin
 
 ### Community 11 - "RoutesTab"
-Cohesion: 0.14
-Nodes (23): normalizeRouteCode(), routeCodeOf(), RoutesTab(), applyParsedCoords(), cancelGeofenceEdit(), clearResolveTimer(), closeGeofencePanel(), deleteGeofencePoint() (+15 more)
+Cohesion: 0.10
+Nodes (33): normalizeRouteCode(), routeCodeOf(), RoutesTab(), applyParsedCoords(), cancelGeofenceEdit(), clearResolveTimer(), closeEditRoute(), closeGeofencePanel() (+25 more)
 
 ### Community 12 - "offlineDb.ts"
-Cohesion: 0.10
-Nodes (34): bcryptjs, seedTestOfficer(), BackendOfficer, CacheEntry, fetchBackendOfficers(), loadCache(), OFFICERS_UPDATED_EVENT, saveCache() (+26 more)
+Cohesion: 0.14
+Nodes (30): bcryptjs, seedTestOfficer(), CacheEntry, fetchBackendOfficers(), loadCache(), saveCache(), syncOfficersToLocal(), toMobileOfficer() (+22 more)
 
 ### Community 13 - "index.ts"
-Cohesion: 0.07
-Nodes (41): author, devDependencies, @angular/build@^22.2.2, @angular/cli@^22.2.2, @angular/compiler@22.1.7, @angular/compiler-cli@22.1.7, angular-eslint@22.0.0, autoprefixer@^10.6.1 (+33 more)
+Cohesion: 0.06
+Nodes (43): author, devDependencies, @angular/build@^22.2.2, @angular/cli@^22.2.2, @angular/compiler@22.1.7, @angular/compiler-cli@22.1.7, angular-eslint@22.0.0, autoprefixer@^10.6.1 (+35 more)
 
 ### Community 14 - "_metrics.ts"
 Cohesion: 0.07
@@ -436,29 +412,29 @@ Nodes (44): checkAuth(), checkDatabase(), checkStorage(), Component, ComponentSt
 Cohesion: 0.05
 Nodes (43): 1. Logo Cover, 1. Monogram + Meaning, 2 × 3 REFERENCE-STYLE LAYOUT, 2. Logo Construction, 2. Product Action, 3. Digital Application, 3. Metaphor Fusion, 4. Brand Essence (+35 more)
 
-### Community 16 - "services/serverStats.ts"
-Cohesion: 0.07
-Nodes (26): 1. Grafik Komposisi Muatan Tidak Tampil, 2. Tab Laporan Menampilkan Master Tarif, 3. Admin Dashboard Menampilkan Halaman Login Mobile, 4. Assets (JS/CSS/Logo) Tidak Terbaca, 5. Perubahan Frontend Tidak Muncul, Admin Dashboard Features, AI Rules - Trip Angkutan, API Endpoints (+18 more)
+### Community 16 - "ref_https"
+Cohesion: 0.10
+Nodes (27): db, adminLogin(), authRateLimiter(), login(), memberLogin(), rateBuckets, rateLimit(), refreshToken() (+19 more)
 
-### Community 17 - "adminPull.ts"
-Cohesion: 0.07
-Nodes (40): 4.3 Seed Data Bawaan (Login Offline Sejak Instal Pertama), activeRoutes(), DermagaAccess, FORCE_ROSTER_SYNC_KEY, getStoredRegions(), pullRegionsToLocal(), REGIONS_STORAGE_KEY, saveRegions() (+32 more)
+### Community 17 - "routes.ts"
+Cohesion: 0.42
+Nodes (9): deleteRoute(), GeofenceCodeRow, normalizeRouteCode(), readGeofenceCodeRows(), removeGeofenceRouteCode(), rewriteGeofenceRouteCode(), routeCodeOf(), updateRoute() (+1 more)
 
 ### Community 18 - "tesseract-core-lstm.wasm.js"
 Cohesion: 0.04
 Nodes (47): Aa, Ab(), B(), Bb(), c(), Cb(), chdir(), chown() (+39 more)
 
-### Community 19 - "restoreMobile.ts"
-Cohesion: 0.10
-Nodes (36): ARCHIVE_JSON_NAME, ArchiveRead, archiveTripCode(), buildTripDoc(), collectPhotoRefs(), conditionallyTrackVehicles(), deleteFile(), deleteRows() (+28 more)
+### Community 19 - "handlers/trips.ts"
+Cohesion: 0.05
+Nodes (85): decryptArchivePayload(), ARCHIVE_JSON_NAME, ArchiveRead, archiveTripCode(), buildTripDoc(), collectPhotoRefs(), conditionallyTrackVehicles(), deleteFile() (+77 more)
 
-### Community 20 - "handlers/trips.ts"
-Cohesion: 0.07
-Nodes (50): normalizeGolongan(), asUuidOrNull(), cancelTrip(), columnCache, completeTrip(), countLinkedVehicles(), createTrip(), deleteStoredPhotos() (+42 more)
+### Community 20 - "settings.ts"
+Cohesion: 0.36
+Nodes (8): DEFAULT_DRAFT_TTL_MINUTES, DRAFT_TTL_KEY, getSettings(), MAX_DRAFT_TTL_MINUTES, MIN_DRAFT_TTL_MINUTES, normalizeDraftTtlMinutes(), putSettings(), readAll()
 
-### Community 21 - "api.ts"
-Cohesion: 0.09
-Nodes (32): environment, SettingsPanelProps, api, ApiBaseCandidate, ApiError, ApiResponse, autoDetectApiBaseUrl(), autoDetectApiBaseUrlAsync() (+24 more)
+### Community 21 - "HistoryDetailScreen"
+Cohesion: 0.24
+Nodes (8): durationText(), HistoryDetailScreen(), confirmAuth(), startAddVehicle(), startEdit(), render(), state, trip
 
 ### Community 22 - "RegionTab.render.test.tsx"
 Cohesion: 0.06
@@ -476,57 +452,57 @@ Nodes (30): App Hosting CLI Commands, Automated deployment via GitHub (CI/CD), B
 Cohesion: 0.06
 Nodes (34): angularCompilerOptions, enableI18nLegacyMessageIdFormat, strictInjectionParameters, strictInputAccessModifiers, strictTemplates, compileOnSave, compilerOptions, allowJs (+26 more)
 
-### Community 26 - "brandkit/SKILL.md"
-Cohesion: 0.11
-Nodes (35): BackupCard(), formatAgo(), Meter(), ReportLoadPanel(), ServerStatsPanel(), load(), loadBackups(), StatCard() (+27 more)
+### Community 26 - "ServerStatsPanel.tsx"
+Cohesion: 0.05
+Nodes (46): vitest, ErrorBoundary, Props, State, BackupCard(), formatAgo(), Meter(), ReportLoadPanel() (+38 more)
 
 ### Community 27 - "High-Agency Frontend Skill"
 Cohesion: 0.06
 Nodes (30): 10. FINAL PRE-FLIGHT CHECK, 1. ACTIVE BASELINE CONFIGURATION, 2. DEFAULT ARCHITECTURE & CONVENTIONS, 3. DESIGN ENGINEERING DIRECTIVES (Bias Correction), 4. CREATIVE PROACTIVITY (Anti-Slop Implementation), 5. PERFORMANCE GUARDRAILS, 6. TECHNICAL REFERENCE (Dial Definitions), 7. AI TELLS (Forbidden Patterns) (+22 more)
 
 ### Community 28 - "Architectural Deep Dive: Destructuring Compatibility Shim"
-Cohesion: 0.07
-Nodes (27): 1. Per-Function Configuration, 2. Global Configuration (`setGlobalOptions`), 3. Migrating Environment Configurations (`functions.config()`), Advanced Interpolation & Logic, Built-ins, Common Property Translations, Deterministic Rules for Migration, Initialization & Scope (+19 more)
+Cohesion: 0.13
+Nodes (13): 1. Cloud Firestore, 2. Cloud Storage, 3. Realtime Database, 4. Remote Config, Architectural Deep Dive: Destructuring Compatibility Shim, Best Practices for AI Agents, Example Transformation, How it Works (+5 more)
 
-### Community 29 - "ReportsTab.tsx"
-Cohesion: 0.11
-Nodes (29): react-dom, Photo, PhotoViewer(), getSrc(), PhotoViewerProps, resolvePhotoUrl(), buildDateGroups(), dateFolderLabel() (+21 more)
+### Community 29 - "schema.sql"
+Cohesion: 0.06
+Nodes (54): idx_region_tariff_rows_region, region_tariff_rows, trips_officer_client_trip_idx, region_tariff_rows_region_type_key, region_tariff_rows_region_type_key, vehicle_types, vehicle_types_active_idx, vt_canonical (+46 more)
 
 ### Community 30 - "adminPull.ts"
 Cohesion: 0.09
-Nodes (35): buildOfficerGroups(), CancelDateGroup, CancellationsTab(), dateIsOpen(), exportXlsx(), officerIsOpen(), toggleDate(), toggleOfficer() (+27 more)
+Nodes (33): buildOfficerGroups(), CancelDateGroup, CancellationsTab(), dateIsOpen(), officerIsOpen(), toggleDate(), toggleOfficer(), CancellationsTabProps (+25 more)
 
-### Community 31 - "_shared.ts"
-Cohesion: 0.05
-Nodes (35): adminLogin(), authRateLimiter(), login(), memberLogin(), rateBuckets, rateLimit(), refreshToken(), regionLogin() (+27 more)
+### Community 31 - "publish-apk.mjs"
+Cohesion: 0.16
+Nodes (12): ARGUMENTS, detectApkBadging(), findAapt2(), formatBytes(), getFileSize(), httpRequest(), main(), parseArgs() (+4 more)
 
 ### Community 32 - "api"
-Cohesion: 0.08
-Nodes (38): labelOf(), RegionTab(), buildDermagaCode(), cancelEditDermaga(), dermagaRow(), exportDermagas(), handleCreateDermaga(), handleDeleteDermaga() (+30 more)
+Cohesion: 0.10
+Nodes (31): labelOf(), RegionTab(), buildDermagaCode(), cancelEditDermaga(), dermagaRow(), handleCreateDermaga(), handleDeleteDermaga(), handleSaveDermagaName() (+23 more)
 
 ### Community 33 - "Deploy API Intranet ke `ubuntu.local` (192.168.1.123)"
-Cohesion: 0.10
-Nodes (20): BreakdownSummaryCard(), Bucket, buildBreakdown(), Column, GOLONGAN_ORDER, GOLONGAN_RANK, masterIndex(), Mode (+12 more)
+Cohesion: 0.08
+Nodes (30): BreakdownSummaryCard(), Bucket, buildBreakdown(), Column, GOLONGAN_ORDER, GOLONGAN_RANK, masterIndex(), Mode (+22 more)
 
-### Community 34 - "tariffs.ts"
-Cohesion: 0.09
-Nodes (36): AmountCell(), Cell, digits(), EMPTY_FORM, Field(), fmtNum(), iconForType(), LockedInternalCell() (+28 more)
+### Community 34 - "TariffTab.tsx"
+Cohesion: 0.06
+Nodes (53): 2.2 Master Tarif (`AdminDashboard.tsx` tab 'tariff'), TariffRow, AmountCell(), Cell, digits(), EMPTY_FORM, Field(), fmtNum() (+45 more)
 
 ### Community 35 - "worker.min.js"
-Cohesion: 0.08
-Nodes (66): a(), B(), c(), a(), s(), ct(), d(), dt() (+58 more)
+Cohesion: 0.07
+Nodes (65): a(), B(), c(), a(), s(), ct(), d(), dt() (+57 more)
 
 ### Community 36 - "_ratelimit.ts"
 Cohesion: 0.10
-Nodes (24): base64ToBytes(), checkVersionFromServer(), cleanupOldApkFiles(), downloadApk(), fetchReleaseNotes(), getApkPath(), getDeviceId(), getUpdateApiUrl() (+16 more)
+Nodes (23): base64ToBytes(), checkVersionFromServer(), cleanupOldApkFiles(), downloadApk(), fetchReleaseNotes(), getDeviceId(), getUpdateApiUrl(), httpJson() (+15 more)
 
-### Community 37 - "services/officers.ts"
-Cohesion: 0.07
-Nodes (53): PlatesTab(), handleDel(), handleSave(), resetForm(), PlatesTabProps, choosePlate(), handlePlateChange(), runCheck() (+45 more)
+### Community 37 - "services/plates.ts"
+Cohesion: 0.15
+Nodes (18): getOfflineMaster(), getOfflineRegionCode(), getOfflineRegionTariff(), isPlateStatus(), OFFLINE_MASTER_KEY, OFFLINE_MASTER_SCHEMA_VERSION, OFFLINE_MASTER_TTL_MS, OfflineMasterPack (+10 more)
 
 ### Community 38 - "CORE DIRECTIVE: IMAGE-FIRST WEBSITE DESIGN TO CODE"
-Cohesion: 0.08
-Nodes (17): dir, HERE, browser, CDP, CHECKS, chrome, HERE, ws (+9 more)
+Cohesion: 0.11
+Nodes (12): browser, CDP, CHECKS, chrome, HERE, ws, browser, CDP (+4 more)
 
 ### Community 39 - "CORE DIRECTIVE: PREMIUM MOBILE APP IMAGE DIRECTION"
 Cohesion: 0.07
@@ -542,15 +518,15 @@ Nodes (23): `cleanUrls` (Optional), Full Example, `headers` (Optional), Hosting 
 
 ### Community 42 - "App.tsx"
 Cohesion: 0.08
-Nodes (24): serveStoredFile(), 10. Kenapa Arsitektur Ini, 11. Catatan & Kendala Aktual, 12. Rujukan File, 1.1 Dua endpoint, satu kode, 1. Ringkasan Arsitektur, 3.1 Cek Versi (version check), 3.2 Unduh APK (binary) (+16 more)
+Nodes (23): serveStoredFile(), 10. Kenapa Arsitektur Ini, 11. Catatan & Kendala Aktual, 12. Rujukan File, 1.1 Dua endpoint, satu kode, 1. Ringkasan Arsitektur, 3.1 Cek Versi (version check), 3.2 Unduh APK (binary) (+15 more)
 
-### Community 43 - "App Hosting CLI Commands"
-Cohesion: 0.18
-Nodes (26): Backend - FULL INTRANET (tanpa cloud), EndpointPicker(), apply(), handleReset(), handleSaveForce(), handleTestAndApply(), handleTestOnly(), messageFor() (+18 more)
+### Community 43 - "appUpdate.ts"
+Cohesion: 0.16
+Nodes (9): checkNow(), AppUpdateController, updateDisabled(), isNewerVersion(), parseVersion(), shouldForceUpdate(), 6. Pemicu Manual (Invarian), Tahap 2 — Petugas menekan "Cek & Perbarui" (Halaman Profil) (+1 more)
 
 ### Community 44 - "OfficersTab"
-Cohesion: 0.20
-Nodes (19): OfficersTab(), dermagaOptionsFor(), dermagaRegionNames(), exportOfficers(), findBackendOfficer(), formatOfficerRoutes(), handleAddOff(), handleDelOff() (+11 more)
+Cohesion: 0.17
+Nodes (20): OfficersTab(), dermagaOptionsFor(), dermagaRegionNames(), findBackendOfficer(), formatOfficerRoutes(), handleAddOff(), handleDelOff(), handleUpdOff() (+12 more)
 
 ### Community 45 - "_system.ts"
 Cohesion: 0.08
@@ -562,15 +538,15 @@ Nodes (24): Access Levels, Anti-Patterns, @auth Directive, auth.token Fields, Au
 
 ### Community 47 - "dependencies"
 Cohesion: 0.08
-Nodes (26): dependencies, @angular/core@22.1.7, bcryptjs@^3.0.3, @capacitor/camera@^8.2.5, @capacitor-community/sqlite@^8.1.1, @capacitor/core@^8.5.2, @capacitor/device@^8.0.3, @capacitor/filesystem@^8.1.4 (+18 more)
+Nodes (25): dependencies, @angular/core@22.1.7, bcryptjs@^3.0.3, @capacitor/camera@^8.2.5, @capacitor-community/sqlite@^8.1.1, @capacitor/device@^8.0.3, @capacitor/filesystem@^8.1.4, @capacitor/geolocation@^8.2.3 (+17 more)
 
-### Community 48 - "import-to-intranet.mjs"
-Cohesion: 0.11
-Nodes (21): args, BUCKETS, CLOUD_URL, cloudGet(), cloudHeaders(), DRY_RUN, envFile, fetchObject() (+13 more)
-
-### Community 49 - "ReportSheet.tsx"
+### Community 48 - "reports.ts"
 Cohesion: 0.10
-Nodes (33): ReportFilterBar(), changeDate(), ReportFilterBarProps, routeLabel(), COLUMNS, dateDdMmYyyy(), DateGroup, fmtCoords() (+25 more)
+Nodes (31): Project notes, Team coordination, wibDateRange(), wibDayRange(), wibLastDaysRange(), buildTripExportMeta(), dateRange(), EffectiveTariff (+23 more)
+
+### Community 49 - "PlatesTab"
+Cohesion: 0.17
+Nodes (21): PlatesTab(), buildInput(), closeEdit(), formFromPlate(), handleCreate(), handleDel(), handleMove(), handleUpdate() (+13 more)
 
 ### Community 50 - "handlers/serverStats.ts"
 Cohesion: 0.08
@@ -584,25 +560,25 @@ Nodes (21): 1. Add dependencies to Gradle build files, 2. Set in-app defaults, 3
 Cohesion: 0.21
 Nodes (11): formatBytes(), formatDate(), formatRupiah(), localDateKey(), PreviewResult, PreviewTrip, RestoreMobileTab(), onDrop() (+3 more)
 
-### Community 54 - "appUpdate.ts"
-Cohesion: 0.10
-Nodes (21): @capacitor/app@^8.1.1, @capacitor/app, checkNow(), AppUpdateController, AppUpdateKind, AppUpdateStatus, IDLE, Listener (+13 more)
+### Community 54 - "services/trips.ts"
+Cohesion: 0.09
+Nodes (43): ReportFilterBar(), ReportFilterBarProps, routeLabel(), formatRevenue(), LoadState, RecapSheet(), exportRecap(), COLUMNS (+35 more)
 
 ### Community 55 - "E"
 Cohesion: 0.06
 Nodes (9): E(), J(), L(), M(), Nf(), Pf(), Q(), Rf() (+1 more)
 
-### Community 56 - "Project Guidelines - Trip Angkutan"
-Cohesion: 0.11
-Nodes (18): Arsitektur Sistem (MUTLAK), Backend, Catatan Tambahan - Endpoint Ganti Saat Runtime, Checklist Sebelum Deploy, CSS Variables - ATURAN KRITIS, Deployment, Frontend, graphify Usage (+10 more)
+### Community 56 - "HistoryScreen.tsx"
+Cohesion: 0.15
+Nodes (27): ConnectionIndicator(), mocks, render(), HistoryScreen(), SyncBadge(), Draft, fmtDate(), fmtTime() (+19 more)
 
 ### Community 57 - "build_modul.py"
 Cohesion: 0.07
 Nodes (9): admin(), body(), flush_mobile_section(), image(), para(), part(), section(), wrap_text_right() (+1 more)
 
-### Community 58 - "RoutesTab.tsx"
-Cohesion: 0.14
-Nodes (21): mergeBackendOfficers(), AdminTab, BackendOfficerRow, DermagaAccess, emptyRouteForm, GeofencePoint, Officer, RouteDermaga (+13 more)
+### Community 58 - "MobileApp.tsx"
+Cohesion: 0.04
+Nodes (80): lucide-react, react, CancelTripDialogProps, DraftLockToast(), DraftLockToastProps, GuestLoginPrompt(), MobileModal(), MobileModalProps (+72 more)
 
 ### Community 59 - "Alur Aplikasi Trip Angkutan — Dokumentasi Lengkap"
 Cohesion: 0.10
@@ -612,13 +588,13 @@ Nodes (20): Advanced aggregation with RANK, Advanced CTE with upserts (atomic ge
 Cohesion: 0.10
 Nodes (20): @col, Contents, Core Directives, Customizing Tables, Data Types, @default, Defining Types, Enumerations (+12 more)
 
-### Community 61 - "Deterministic Rules for Migration"
-Cohesion: 0.10
-Nodes (20): [0.1.3](https://github.com/supabase/agent-skills/compare/v0.1.2...v0.1.3) (2026-06-02), [0.1.4](https://github.com/supabase/agent-skills/compare/v0.1.3...v0.1.4) (2026-06-05), [0.1.5](https://github.com/supabase/agent-skills/compare/v0.1.4...v0.1.5) (2026-07-10), [0.1.6](https://github.com/supabase/agent-skills/compare/v0.1.5...supabase-v0.1.6) (2026-07-30), [0.1.7](https://github.com/supabase/agent-skills/compare/v0.1.6...supabase-v0.1.7) (2026-08-12), [0.1.8](https://github.com/supabase/agent-skills/compare/v0.1.7...supabase-v0.1.8) (2026-09-24), [0.1.9](https://github.com/supabase/agent-skills/compare/v0.1.8...supabase-v0.1.9) (2026-09-28), Bug Fixes (+12 more)
+### Community 61 - "services/geofences.ts"
+Cohesion: 0.24
+Nodes (7): ActionResult, fetchGeofencePointsForRoute(), fetchGeofenceRules(), GeofenceRule, Coords, haversineMeters(), LocationDistance
 
 ### Community 62 - "Changelog"
-Cohesion: 0.16
-Nodes (17): ARCHIVE_AAD, ARCHIVE_ENCRYPTION_ALG, ARCHIVE_ENCRYPTION_FORMAT, ARCHIVE_ENCRYPTION_ITERATIONS, ARCHIVE_ENCRYPTION_KDF, ARCHIVE_ENCRYPTION_KEY_ID, ARCHIVE_ENCRYPTION_KIND, ArchiveDecryptResult (+9 more)
+Cohesion: 0.14
+Nodes (16): ARCHIVE_AAD, ARCHIVE_ENCRYPTION_ALG, ARCHIVE_ENCRYPTION_FORMAT, ARCHIVE_ENCRYPTION_ITERATIONS, ARCHIVE_ENCRYPTION_KDF, ARCHIVE_ENCRYPTION_KEY_ID, ARCHIVE_ENCRYPTION_KIND, ArchiveDecryptResult (+8 more)
 
 ### Community 63 - "Trip Angkutan"
 Cohesion: 0.10
@@ -640,17 +616,17 @@ Nodes (18): Contents, Create, Create with Server Values, Delete, Embedded Querie
 Cohesion: 0.22
 Nodes (8): Best Practices, Common Pitfalls to Avoid, Output Format (DESIGN.md Structure), Overview, Prerequisites, Stitch Design Taste — Semantic Design System Skill, The Goal, Tips for Success
 
-### Community 68 - "sync.ts"
-Cohesion: 0.16
-Nodes (12): ARGUMENTS, detectApkBadging(), findAapt2(), formatBytes(), getFileSize(), httpRequest(), main(), parseArgs() (+4 more)
+### Community 68 - "2. Alur Pelaporan Web (Administrasi / Backend)"
+Cohesion: 0.40
+Nodes (5): 2.1 Dashboard Overview (`AdminDashboard.tsx` tab 'overview'), 2.3 Master Plat (`AdminDashboard.tsx` tab 'plates'), 2.4 Master Petugas (`AdminDashboard.tsx` tab 'officers'), 2.5 Laporan (`AdminDashboard.tsx` tab 'reports'), 2. Alur Pelaporan Web (Administrasi / Backend)
 
-### Community 69 - "Configuration Reference"
-Cohesion: 0.16
-Nodes (18): BUCKETS, checkLocalRest(), CLOUD_URL, cloudGet(), cloudHeaders(), copyObject(), FILE_COLUMNS, listObjects() (+10 more)
+### Community 69 - "handlers/plates.ts"
+Cohesion: 0.12
+Nodes (26): checkPlate(), createPlate(), deletePlate(), getPlateRegistrations(), getPlates(), isPlaceholderPlate(), isPlatePendingStatus(), isPlateStatus() (+18 more)
 
-### Community 70 - "Security Reference"
-Cohesion: 0.27
-Nodes (9): dataUrlByteLength(), dataUrlToBlob(), DOC_MAX_EDGE, DOC_QUALITY, drawWatermark(), formatWatermarkLines(), OCR_MAX_EDGE, OCR_QUALITY (+1 more)
+### Community 70 - "CameraScreen.tsx"
+Cohesion: 0.14
+Nodes (24): CameraScreen(), deliver(), handleCapture(), openNativeCamera(), processPhoto(), snapshotFromCanvas(), startStream(), cleanPointName() (+16 more)
 
 ### Community 71 - "Architecture.md"
 Cohesion: 0.11
@@ -660,9 +636,9 @@ Nodes (17): 1. Query Formats (`queryFormat` argument), 1. Vector Similarity Sear
 Cohesion: 0.11
 Nodes (17): 1. Meta Information & Core Directive, 2. THE "ABSOLUTE ZERO" DIRECTIVE (STRICT ANTI-PATTERNS), 3. THE CREATIVE VARIANCE ENGINE, 4. HAPTIC MICRO-AESTHETICS (COMPONENT MASTERY), 5. MOTION CHOREOGRAPHY (FLUID DYNAMICS), 6. PERFORMANCE GUARDRAILS, 7. EXECUTION PROTOCOL, 8. PRE-OUTPUT CHECKLIST (+9 more)
 
-### Community 73 - "Supabase"
-Cohesion: 0.11
-Nodes (15): Fix suggestion, Source, What happened, Skill Feedback, Steps, Core Principles, Debugging, Making and Committing Schema Changes (+7 more)
+### Community 73 - "ref_node_path"
+Cohesion: 0.12
+Nodes (8): dir, HERE, listening, procs, SERVICES, aapt2, ROOT, targets
 
 ### Community 74 - "README.md"
 Cohesion: 0.12
@@ -684,53 +660,53 @@ Nodes (16): Add a Document with Auto-ID (`addDoc`), Firestore Web SDK Usage Guid
 Cohesion: 0.17
 Nodes (11): 1. Skill Meta, 2.1 Swiss Industrial Print, 2.2 Tactical Telemetry & CRT Terminal, 2. Visual Archetypes, 4. Color System, 5. Layout and Spatial Engineering, 6. UI Components and Symbology, 7. Textural and Post-Processing Effects (+3 more)
 
-### Community 79 - "Firebase Remote Config - Android Setup Guide (Kotlin)"
-Cohesion: 0.12
-Nodes (16): [1.2.0](https://github.com/supabase/agent-skills/compare/v1.1.1...v1.2.0) (2026-06-02), [1.3.0](https://github.com/supabase/agent-skills/compare/v1.2.0...v1.3.0) (2026-06-05), [1.4.0](https://github.com/supabase/agent-skills/compare/v1.3.0...v1.4.0) (2026-07-10), [1.5.0](https://github.com/supabase/agent-skills/compare/supabase-postgres-best-practices-v1.4.0...supabase-postgres-best-practices-v1.5.0) (2026-07-30), [1.6.0](https://github.com/supabase/agent-skills/compare/supabase-postgres-best-practices-v1.5.0...supabase-postgres-best-practices-v1.6.0) (2026-07-30), Bug Fixes, Bug Fixes, Bug Fixes (+8 more)
+### Community 79 - "api.ts"
+Cohesion: 0.07
+Nodes (65): Backend - FULL INTRANET (tanpa cloud), Riwayat Masalah, EndpointPicker(), apply(), handleReset(), handleSaveForce(), handleTestAndApply(), handleTestOnly() (+57 more)
 
 ### Community 80 - "Alur Aplikasi Trip Angkutan — Dokumentasi Lengkap"
-Cohesion: 0.17
-Nodes (11): 3.1 Mekanisme Sync (`sync.ts`), 3.2 Status Sinkronisasi Trip, 3.3 Refresh Backend Session (`auth.ts:89-98`), 3. Sinkronisasi & Offline-First, 5. API Contracts (Ringkasan), 6. File Kunci per Fitur, 7. Catatan Implementasi Penting, Alur Aplikasi Trip Angkutan — Dokumentasi Lengkap (+3 more)
+Cohesion: 0.15
+Nodes (12): 3.1 Mekanisme Sync (`sync.ts`), 3.2 Status Sinkronisasi Trip, 3.2a Tombol Sinkronisasi di Halaman Server (`EndpointScreen.tsx`), 3.3 Refresh Backend Session (`auth.ts:89-98`), 3. Sinkronisasi & Offline-First, 5. API Contracts (Ringkasan), 6. File Kunci per Fitur, 7. Catatan Implementasi Penting (+4 more)
 
 ### Community 81 - "paint.js"
 Cohesion: 0.22
 Nodes (14): anim(), clamp01(), DAYS, easeInOut(), easeOut(), fadeTo(), nf, render() (+6 more)
 
-### Community 82 - "compilerOptions"
-Cohesion: 0.16
-Nodes (18): AdminAutoLogin(), App(), Shell(), LoginPage(), handleLogin(), onKey(), settleWithin(), setAdminCredentials() (+10 more)
+### Community 82 - "GeofenceConfigScreen.tsx"
+Cohesion: 0.33
+Nodes (8): GeofenceConfigScreen(), handleSync(), refresh(), GeofenceConfigScreenProps, foreignRouteCodesForPoint(), GeofenceScopeDiagnosis, getLastGeofenceDiagnosis(), scopedGeofencePoints()
 
-### Community 83 - "lintFilePatterns"
-Cohesion: 0.12
-Nodes (15): 1. Concrete Transformation Patterns, 2. Error-First Structure, 3. Quantified Impact, 4. Self-Contained Examples, 5. Semantic Naming, Code Example Standards, Comments, Impact Level Guidelines (+7 more)
+### Community 83 - "handlers/xlsx.ts"
+Cohesion: 0.24
+Nodes (14): buildXlsx(), buildZip(), centralHeader(), colRef(), concat(), crc32(), CRC_TABLE, encoder (+6 more)
 
-### Community 84 - "prefetchAllCriticalData"
-Cohesion: 0.17
-Nodes (16): DailySyncGate(), h, PinVerifyScreen(), confirm(), finishAuth(), refreshSessionInBackground(), rejectPin(), PinVerifyScreenProps (+8 more)
+### Community 84 - "StoragePermissionPrompt.tsx"
+Cohesion: 0.18
+Nodes (15): askStoragePermission(), markAsked(), settle(), StoragePermissionPrompt(), allow(), close(), waiters, wasAsked() (+7 more)
 
 ### Community 85 - "restart.sh"
 Cohesion: 0.19
 Nodes (15): collectHtmlRefs(), CSS_OUT, ensureWww(), errors, JS_OUT, KEEP_AT_ROOT, log(), main() (+7 more)
 
-### Community 86 - "tariffRules.ts"
-Cohesion: 0.08
-Nodes (40): Project notes, Team coordination, wibDateRange(), wibDayRange(), wibLastDaysRange(), db, chunks(), IMPORT_BUCKETS (+32 more)
+### Community 86 - "ocr.ts"
+Cohesion: 0.36
+Nodes (8): tesseract.js@^7.0.0, tesseract.js, blobToDataUrl(), normalizePlate(), preprocessImage(), preprocessSrc(), readPlateFromImage(), toStandardFormat()
 
-### Community 87 - "auth"
-Cohesion: 0.19
-Nodes (17): GeofenceCodeRow, getOfficerRoutes(), normalizeRouteCode(), readGeofenceCodeRows(), removeGeofenceRouteCode(), rewriteGeofenceRouteCode(), routeCodeOf(), updateRoute() (+9 more)
+### Community 87 - "getActiveGeofenceSnapshot"
+Cohesion: 0.23
+Nodes (18): belongsTo(), getActiveGeofenceSnapshot(), haversineDistance(), pickPointAt(), pointNameHasCode(), pointsForDock(), resolvePosition(), reverseRouteCode() (+10 more)
 
 ### Community 88 - "System-Design.md"
-Cohesion: 0.13
-Nodes (20): AdminDashboard(), AppearancePanel(), reset(), update(), statsPayload, SettingsTab(), ensureAdminSession(), ACCENT_OPTIONS (+12 more)
+Cohesion: 0.18
+Nodes (16): AppearancePanel(), reset(), update(), ACCENT_OPTIONS, ACCENT_PALETTE, AccentKey, AdminTheme, applyTheme() (+8 more)
 
-### Community 89 - "tripCancel.ts"
-Cohesion: 0.12
-Nodes (26): DocPhoto, HistoryDetailScreenProps, VehicleEntry, CANCEL_REASONS, CancelReason, isCancelReason(), typedCancelReason(), initLocalDb() (+18 more)
+### Community 89 - "Deterministic Rules for Migration"
+Cohesion: 0.14
+Nodes (14): 1. Per-Function Configuration, 2. Global Configuration (`setGlobalOptions`), 3. Migrating Environment Configurations (`functions.config()`), Advanced Interpolation & Logic, Built-ins, Common Property Translations, Deterministic Rules for Migration, Initialization & Scope (+6 more)
 
 ### Community 90 - "Schema Reference"
-Cohesion: 0.18
-Nodes (18): exportRecap(), exportPlates(), exportRoutes(), buildXlsx(), buildZip(), centralHeader(), colRef(), concat() (+10 more)
+Cohesion: 0.17
+Nodes (23): exportXlsx(), exportOfficers(), exportPlates(), exportDermagas(), exportRoutes(), exportTariffs(), buildXlsx(), buildZip() (+15 more)
 
 ### Community 91 - "RoutesTab.tsx"
 Cohesion: 0.13
@@ -761,20 +737,20 @@ Cohesion: 0.13
 Nodes (14): 1. The Anti-Ruby Mandate, 2. Modern Xcode Folder Synchronization, 3. Allowed Scripting Languages, 4. Toolchain Verification, 5. Mandatory Linker Flags for Static Frameworks (Firebase), **CRITICAL: Always Use Latest SDK Version**, ⛔️ CRITICAL RULES & ENVIRONMENT CHECKS, Empty Directory Workflow (+6 more)
 
 ### Community 98 - "Trip Angkutan"
-Cohesion: 0.20
+Cohesion: 0.22
 Nodes (6): Architecture and flow, Development, Documentation, Screenshots, Trip Angkutan, What it does
 
 ### Community 99 - "2. Core Requirements"
 Cohesion: 0.22
 Nodes (13): ASSET_JS, checkEndpointConsistency(), errors, fail(), findCloudEndpoints(), isPrivateHost(), main(), notes (+5 more)
 
-### Community 100 - "1. Vector Similarity Search (Semantic)"
-Cohesion: 0.26
+### Community 100 - "appVersion.ts"
+Cohesion: 0.27
 Nodes (15): absoluteUrl(), apkList(), appDownload(), compareVersionFilter(), compareVersions(), compareVersionsNoStamp(), getAppVersion(), isForce() (+7 more)
 
-### Community 102 - "biometric.ts"
-Cohesion: 0.23
-Nodes (15): biometricAvailable(), BiometricOutcome, enrollBiometric(), fromBase64(), hasBiometricCredential(), isNativeAndroid(), keyFor(), NativeBiometric (+7 more)
+### Community 102 - "reset-admin-password.mjs"
+Cohesion: 0.25
+Nodes (4): args, explicitPassword, POSTGREST_URL, username
 
 ### Community 103 - "Firestore Web SDK Usage Guide"
 Cohesion: 0.14
@@ -817,7 +793,7 @@ Cohesion: 0.14
 Nodes (13): Answering the questions, Anti-goals, Brag Plan — Trip Angkutan, Music cue guidance, Privacy note, S1 — HOOK · 0.00 → 2.52 (5.0s), S2 — REVEAL · 2.52 → 6.02 (3.5s), S3 — HIGHLIGHT A · 6.02 → 9.52 (3.5s) — *the field officer* (+5 more)
 
 ### Community 113 - "Firebase Authentication Web SDK"
-Cohesion: 0.18
+Cohesion: 0.16
 Nodes (13): 1. Ambil kode terbaru, 2. Pasang secret, 3. Jalankan, 4. Verifikasi, Deploy API Intranet ke `ubuntu.local` (192.168.1.123), Jebakan #7 — index admin tertimpa build mobile, Jebakan yang sudah pernah kejadian, Kalau ubuntu.local memang tidak mau dipakai (+5 more)
 
 ### Community 114 - "⛔️ CRITICAL RULE: NO INLINE INITIALIZATION ⛔️"
@@ -828,9 +804,9 @@ Nodes (15): scripts, build, build:raw, cache:clean, dev, docs:screenshots, downl
 Cohesion: 0.14
 Nodes (12): bucketDir(), DbError, DbResult, FILES_PREFIX, list(), objectPath(), parseError(), postgrestUrl() (+4 more)
 
-### Community 116 - "Design System: Taste Standard"
-Cohesion: 0.14
-Nodes (12): 1. System Overview, 2.1 Mobile Application (Ionic + React), 2.2 Backend API (Supabase Edge Function "api"), 2.3 Admin Dashboard (embedded), 2. Component Breakdown, 3.1 Normal Operation, 3.2 Offline Operation, 3. Data Flow (+4 more)
+### Community 116 - "formatPlateNumber"
+Cohesion: 0.19
+Nodes (17): PlateFields(), onPlateChange(), update(), plateForSave(), fillDefaultPlate(), handlePlateChange(), setField(), formatPlateNumber() (+9 more)
 
 ### Community 117 - "⛔️ CRITICAL RULES & ENVIRONMENT CHECKS"
 Cohesion: 0.15
@@ -857,10 +833,10 @@ Cohesion: 0.15
 Nodes (13): container_name, entrypoint, environment, image, networks, restart, volumes, BACKUP_DIR (+5 more)
 
 ### Community 123 - "verify-apks.mjs"
-Cohesion: 0.22
-Nodes (10): ApkInstaller, ApkInstallerPlugin, isNativeAndroid(), LegacyFileOpener, legacyFileOpener(), legacyOpen(), normalizeAbsolutePath(), openApkInstaller() (+2 more)
+Cohesion: 0.18
+Nodes (12): ApkInstaller, ApkInstallerPlugin, isNativeAndroid(), LegacyFileOpener, legacyFileOpener(), legacyOpen(), normalizeAbsolutePath(), openApkInstaller() (+4 more)
 
-### Community 124 - "Step-by-Step Migration Execution"
+### Community 124 - "BAGIAN A — Yang Terjadi di Dalam Aplikasi"
 Cohesion: 0.20
 Nodes (10): 1. Prasyarat (harus terpenuhi sebelum uji), 2. Alur Detail — 9 Tahap, 3. Diagram State Machine, 4. Syarat Upgrade di Android (yang sering bikin gagal), 5. Kasus Uji (Test Case), BAGIAN A — Yang Terjadi di Dalam Aplikasi, Tahap 1 — Pembacaan versi lokal (otomatis, saat aplikasi hidup), Tahap 5 — Verifikasi integritas (SHA-256) (+2 more)
 
@@ -901,8 +877,8 @@ Cohesion: 0.17
 Nodes (12): build, container_name, env_file, environment, image, networks, ports, restart (+4 more)
 
 ### Community 135 - "reset-admin-password.mjs"
-Cohesion: 0.13
-Nodes (15): 10. API Endpoint Plan, 1. Prinsip Desain, 2. Arsitektur Lapisan, 3. Diagram Alur Offline-First Lengkap, 4.1 Struktur Penyimpanan, 4.2 Skema Sync Item, 4. Data Master untuk Offline, 5.1 Muatan Kosong (+7 more)
+Cohesion: 0.17
+Nodes (12): 10. API Endpoint Plan, 1. Prinsip Desain, 2. Arsitektur Lapisan, 3. Diagram Alur Offline-First Lengkap, 5.1 Muatan Kosong, 5.2 Ada Muatan, 5. Alur Trip Offline-First Detail, 6. Sinkronisasi Dua Arah (+4 more)
 
 ### Community 136 - "Cloud Functions Integration Reference"
 Cohesion: 0.29
@@ -922,7 +898,7 @@ Nodes (8): addCrashlyticsRunScriptBuildPhase(), hasCrashlyticsRunScriptBuildPhas
 
 ### Community 140 - "3. Temuan confirmed dan status perbaikan"
 Cohesion: 0.12
-Nodes (16): 1. [CRITICAL] APK publish endpoint uses source-known default secret and no principal binding, 1. Ruang lingkup dan metodologi, 2. [HIGH] APK update integrity verification fails open with same-channel hash, 2. Ringkasan eksekutif, 3. [HIGH] PostgREST anonymous role is DB owner with trust auth and no RLS, 3. Temuan confirmed dan status perbaikan, 4. [HIGH] Intranet API treats requests without Authorization as admin by default, 4. Needs validation (belum ada severitas) (+8 more)
+Nodes (15): 1. [CRITICAL] APK publish endpoint uses source-known default secret and no principal binding, 1. Ruang lingkup dan metodologi, 2. [HIGH] APK update integrity verification fails open with same-channel hash, 2. Ringkasan eksekutif, 3. [HIGH] PostgREST anonymous role is DB owner with trust auth and no RLS, 3. Temuan confirmed dan status perbaikan, 4. [HIGH] Intranet API treats requests without Authorization as admin by default, 4. Needs validation (belum ada severitas) (+7 more)
 
 ### Community 141 - "10. REFERENCE VOCABULARY (Pattern Names the Agent Should Know)"
 Cohesion: 0.20
@@ -948,13 +924,9 @@ Nodes (10): 22. STYLE VARIATION ENGINE, Decorative Asset Set, Image Art Directio
 Cohesion: 0.20
 Nodes (9): 1. Protocol Overview, 2. Absolute Negative Constraints (Banned Elements), 3. Typographic Architecture, 4. Color Palette (Warm Monochrome + Spot Pastels), 5. Component Specifications, 6. Iconography & Imagery Directives, 7. Subtle Motion & Micro-Animations, 8. Execution Protocol (+1 more)
 
-### Community 147 - "Flutter & Firebase Setup Guide"
-Cohesion: 0.20
-Nodes (9): 1. Query Performance (query), 2. Connection Management (conn), 3. Security & RLS (security), 4. Schema Design (schema), 5. Concurrency & Locking (lock), 6. Data Access Patterns (data), 7. Monitoring & Diagnostics (monitor), 8. Advanced Features (advanced) (+1 more)
-
-### Community 148 - "Realtime Reference"
-Cohesion: 0.20
-Nodes (10): 1.1 Inisiasi Awal & Login, 1.2 Memulai Trip Baru, 1.3 Pemilihan Kondisi (TripConditionScreen), 1.4 Alur "Angkutan Kosong" (Kondisi: Kosong), 1.5 Alur "Ada Muatan" (Kondisi: Ada Angkutan), 1.6 Batas Waktu Draft & Draft per Petugas, 1.7 Trip yang Sudah Selesai = FINAL, 1.8 Pembatalan Trip (bukan "Hapus") (+2 more)
+### Community 148 - "@capacitor/core"
+Cohesion: 0.36
+Nodes (6): @capacitor/core@^8.5.2, @capacitor/core, isDevMode(), isLocalhost(), isLocalhostDev(), cap
 
 ### Community 149 - "Firebase SQL Connect - Android Setup Guide (Kotlin)"
 Cohesion: 0.20
@@ -977,8 +949,8 @@ Cohesion: 0.27
 Nodes (7): args, CDP, chromePath(), connect(), main(), outDir, SHOTS
 
 ### Community 154 - "Trip Angkutan Android"
-Cohesion: 0.12
-Nodes (12): argv, codeArg, done, rootArg, save(), skipped, syncGradle(), syncPackageJson() (+4 more)
+Cohesion: 0.24
+Nodes (9): argv, codeArg, done, rootArg, save(), skipped, syncGradle(), syncPackageJson() (+1 more)
 
 ### Community 155 - "download-tiles.js"
 Cohesion: 0.10
@@ -988,9 +960,9 @@ Nodes (21): concurrency, DEFAULTS, delayMs, fetchTile(), fs, https, lat, latToTi
 Cohesion: 0.20
 Nodes (7): EXTRA_LAN_IPS, missing, PORT, REQUIRED, TLS_CERT_FILE, TLS_ENABLED, TLS_KEY_FILE
 
-### Community 157 - "tariffs.ts"
-Cohesion: 0.11
-Nodes (18): TariffRow, toActionResult(), deleteGeofenceRule(), updateGeofenceRule(), AdminRegionRow, createTariff(), deleteAdminRegion(), fetchTariffs() (+10 more)
+### Community 157 - "normalizePlateKey"
+Cohesion: 0.17
+Nodes (16): meaningfulApplication(), renderScreen(), VehicleFormScreen(), applyPlateMaster(), pushVehicle(), runCheck(), serverConfirmsInternal(), validatePlateInput() (+8 more)
 
 ### Community 158 - "⛔️ CRITICAL RULE: NO INLINE INITIALIZATION ⛔️"
 Cohesion: 0.24
@@ -1072,9 +1044,9 @@ Nodes (7): Authentication in Security Rules, Basic Checks, Check if user is sign
 Cohesion: 0.25
 Nodes (7): 1. Configure and Verify Firebase MCP Server, 1. Install and Verify Firebase Extension, 2. Restart and Verify Connection, 2. Restart and Verify Connection, Alternative: Manual MCP Configuration (Project Scope), Gemini CLI Setup, Recommended: Installing Extensions
 
-### Community 178 - "ocr.ts"
-Cohesion: 0.36
-Nodes (8): tesseract.js@^7.0.0, tesseract.js, blobToDataUrl(), normalizePlate(), preprocessImage(), preprocessSrc(), readPlateFromImage(), toStandardFormat()
+### Community 178 - "1. Alur Aplikasi Mobile (Petugas Lapangan)"
+Cohesion: 0.20
+Nodes (10): 1.1 Inisiasi Awal & Login, 1.2 Memulai Trip Baru, 1.3 Pemilihan Kondisi (TripConditionScreen), 1.4 Alur "Angkutan Kosong" (Kondisi: Kosong), 1.5 Alur "Ada Muatan" (Kondisi: Ada Angkutan), 1.6 Batas Waktu Draft & Draft per Petugas, 1.7 Trip yang Sudah Selesai = FINAL, 1.8 Pembatalan Trip (bukan "Hapus") (+2 more)
 
 ### Community 179 - "Manual Initialization"
 Cohesion: 0.25
@@ -1104,29 +1076,29 @@ Nodes (7): internal, networks, backend, frontend, services, volumes, pgdata
 Cohesion: 0.08
 Nodes (8): bi(), O(), pi(), sg(), si(), T(), tg(), wg()
 
-### Community 186 - "services/vehicleTypes.ts"
-Cohesion: 0.21
-Nodes (15): formatRevenue(), LoadState, RecapSheet(), fetchReportFilters(), fetchTripReports(), toQuery(), fetchVehicleTypes(), getStoredVehicleTypes() (+7 more)
+### Community 186 - "api"
+Cohesion: 0.12
+Nodes (14): AppSettingsPanel(), SettingsPanelProps, RegionUnitsPanel(), handleSave(), RegionUnitsPanelProps, EndpointTab(), EndpointTabProps, statsPayload (+6 more)
 
 ### Community 187 - "Ai"
 Cohesion: 0.12
 Nodes (6): Ai(), Ha(), ii(), ri(), vi(), yi()
 
-### Community 188 - "vitest"
-Cohesion: 0.11
-Nodes (34): vitest, DraftLockToast(), ConnectionIndicator(), mocks, render(), HistoryScreen(), stateOf(), SyncBadge() (+26 more)
+### Community 188 - "credentialSync.ts"
+Cohesion: 0.40
+Nodes (4): refreshStoredRoutes(), syncOfficerCredentials(), SyncResult, prefetchRoutes()
 
-### Community 189 - "VehicleFormScreen.tsx"
-Cohesion: 0.19
-Nodes (11): VehicleFormScreen(), pushVehicle(), validatePlateInput(), VehicleFormScreenProps, golonganFor(), load(), tariffFor(), unitLabel() (+3 more)
+### Community 189 - "4. Data Master & Referensi"
+Cohesion: 0.40
+Nodes (5): 4.1 Region & Rute (`data.ts:3-8`), 4.2 Master Tarif (`data.ts:19-25`), 4.3 Kategori Kendaraan Mobile (`VehicleFormScreen.tsx:119-137`), 4.4 Status Plat Nomor (`plates.ts` + `data.ts`), 4. Data Master & Referensi
 
-### Community 190 - "services/geofences.ts"
-Cohesion: 0.20
-Nodes (11): ActionResult, createGeofenceRule(), createRouteGeofencePoint(), fetchGeofencePointsForRoute(), fetchGeofenceRules(), GeofenceRule, Coords, haversineMeters() (+3 more)
+### Community 190 - "appUpdate.ts"
+Cohesion: 0.13
+Nodes (11): @capacitor/app@^8.1.1, @capacitor/app, appUpdate, AppUpdateKind, AppUpdateStatus, IDLE, Listener, apkRelease (+3 more)
 
-### Community 191 - "CameraScreen"
-Cohesion: 0.33
-Nodes (10): CameraScreen(), deliver(), handleCapture(), openNativeCamera(), processPhoto(), snapshotFromCanvas(), startStream(), getPhotoPosition() (+2 more)
+### Community 191 - "tariffRules.ts"
+Cohesion: 0.15
+Nodes (13): columnSupport, FlatRegionTariff, getMasterTariffs(), getRegionTariffOverrides(), getRegionTariffs(), MasterTariffRow, OPERATIONAL_CATEGORIES, OperationalCategory (+5 more)
 
 ### Community 192 - "APPENDICES - Real Source-Backed Reference Material"
 Cohesion: 0.29
@@ -1208,9 +1180,9 @@ Nodes (7): depends_on, depends_on, condition, db, rest, condition, depends_on
 Cohesion: 0.29
 Nodes (7): web, build, container_name, image, networks, ports, restart
 
-### Community 212 - "ErrorBoundary"
-Cohesion: 0.20
-Nodes (3): ErrorBoundary, Props, State
+### Community 212 - "LoginPage.tsx"
+Cohesion: 0.17
+Nodes (14): CREDENTIAL_SYNC_HINT, LoginPage(), handleLogin(), onKey(), scrollToInput(), LoginPageProps, tryOfflineLogin(), SESSION_READY_EVENT (+6 more)
 
 ### Community 213 - "Brag Plan — Trip Angkutan"
 Cohesion: 0.29
@@ -1240,10 +1212,6 @@ Nodes (5): 1. Install and Verify Firebase Skills, 2. Configure and Verify Fireba
 Cohesion: 0.33
 Nodes (5): 1. Create a Firebase Project and App, 2. Installation, 3. Initialization, 4. Using Services, Firebase Web Setup Guide
 
-### Community 220 - "1. Local Prototyping: Data Seeding"
-Cohesion: 0.33
-Nodes (6): 1. Local Prototyping: Data Seeding, Resetting Seed Data, ⚠️ Seeding Directives Rule, Seeding Independent Tables (FK Order), Seeding Related Tables (Nested Relational Inserts), The `seed_data.gql` Workflow
-
 ### Community 221 - "29. ANTI-AI-SLOP RULES"
 Cohesion: 0.33
 Nodes (6): 29. ANTI-AI-SLOP RULES, Content slop, Density slop, Layout slop, Typography slop, Visual slop
@@ -1252,9 +1220,9 @@ Nodes (6): 29. ANTI-AI-SLOP RULES, Content slop, Density slop, Layout slop, Typo
 Cohesion: 0.33
 Nodes (6): 5. IMAGE COUNT & PAGE SLICING, Continuity Rule, Counting rule, Format, Section size variety, THIS IS THE PRIMARY OUTPUT RULE
 
-### Community 223 - "APPENDICES - Real Source-Backed Reference Material"
-Cohesion: 0.33
-Nodes (5): How to Use, References, Rule Categories by Priority, Supabase Postgres Best Practices, When to Apply
+### Community 223 - "2. Component Breakdown"
+Cohesion: 0.50
+Nodes (4): 2.1 Mobile Application (Ionic + React), 2.2 Backend API (Node.js + Express + SQLite), 2.3 Admin Dashboard (CodeIgniter 2.2.4), 2. Component Breakdown
 
 ### Community 224 - "11. REDESIGN PROTOCOL"
 Cohesion: 0.33
@@ -1352,117 +1320,149 @@ Nodes (4): 3.1 Macro-Typography (Structural Headers), 3.2 Micro-Typography (Data
 Cohesion: 0.70
 Nodes (4): psql_(), run_backup(), cleardata.sh script, storage_()
 
+### Community 250 - "Pelajaran: `pin_hash` NULL dari `GET /officers` merusak login offline"
+Cohesion: 0.40
+Nodes (4): Aturan (WAJIB untuk perubahan berikutnya), Cara mendeteksi ulang, Gejala, Pelajaran: `pin_hash` NULL dari `GET /officers` merusak login offline
+
 ### Community 253 - "r"
 Cohesion: 0.16
 Nodes (10): Ja(), r(), Rb(), readFile(), Sb(), C, writeFile(), xa() (+2 more)
+
+### Community 261 - "ref_https"
+Cohesion: 0.05
+Nodes (20): saved, server, deletedQueries, saved, SavedRow, server, startFakePostgrest(), server (+12 more)
+
+### Community 263 - "ReportsTab.tsx"
+Cohesion: 0.09
+Nodes (35): react-dom, Photo, PhotoViewer(), getSrc(), PhotoViewerProps, resolvePhotoUrl(), changeDate(), cancelTimeLabel() (+27 more)
+
+### Community 265 - "PlatesTab.tsx"
+Cohesion: 0.18
+Nodes (13): EMPTY_PLATE_FORM, GROUP_LABEL, GROUP_ORDER, MainGolongan, NO_PLATE_LABEL, PENDING_LABEL, PlateFormState, PlatesTabProps (+5 more)
+
+### Community 266 - "biometric.ts"
+Cohesion: 0.23
+Nodes (15): biometricAvailable(), BiometricOutcome, enrollBiometric(), fromBase64(), hasBiometricCredential(), isNativeAndroid(), keyFor(), NativeBiometric (+7 more)
+
+### Community 267 - "eslint.config.js"
+Cohesion: 0.29
+Nodes (6): reactHooks, tseslint, eslint-plugin-react-hooks@^7.1.1, typescript-eslint@^8.61.0, eslint-plugin-react-hooks, typescript-eslint
+
+### Community 268 - "Project Guidelines - Trip Angkutan"
+Cohesion: 0.12
+Nodes (16): Arsitektur Sistem (MUTLAK), Backend, Catatan Tambahan - Endpoint Ganti Saat Runtime, Checklist Sebelum Deploy, CSS Variables - ATURAN KRITIS, Deployment, Frontend, graphify Usage (+8 more)
+
+### Community 269 - "trips.test.ts"
+Cohesion: 0.14
+Nodes (11): applyFilters(), fake, FakeTable, loadHandler(), multipart(), pgrstError(), PNG, requestFor() (+3 more)
+
+### Community 271 - "forceSyncGeofencesFromBackend"
+Cohesion: 0.16
+Nodes (21): activeRoutes(), DermagaAccess, readSessionInfo(), getStoredRoutes(), hasDockScopedRoutes(), buildDiagnosis(), fetchGeofenceRows(), forceSyncGeofencesFromBackend() (+13 more)
+
+### Community 273 - "getCurrentPosition"
+Cohesion: 0.15
+Nodes (18): ActiveLocationScreen(), ActiveLocationScreenProps, ActiveSnapshot, cacheGpsFix(), FetchRowsResult, ForceSyncResult, GEOFENCE_UPDATED_EVENT, GeofenceRaw (+10 more)
+
+### Community 277 - "@capacitor/cli"
+Cohesion: 0.50
+Nodes (3): config, @capacitor/cli@8.5.2, @capacitor/cli
 
 ### Community 315 - "README.md"
 Cohesion: 0.33
 Nodes (5): 1. `diagram-arsitektur.png` — hubungan antar komponen, 2. `diagram-alur-aplikasi.png` — alur kerja program (landscape), 3. `diagram-alur-pengguna.png` — alur untuk pengguna, Diagram Sistem Trip Angkutan, Regenerate gambar
 
-### Community 316 - "UpdateService"
-Cohesion: 0.15
-Nodes (7): makeService(), clearStoredState(), getStoredVersion(), setStoredVersion(), sleep(), UpdateService, Tahap 4 — Deteksi ketidakcocokan versi & unduhan APK
-
 ### Community 317 - "clamp"
 Cohesion: 0.50
 Nodes (4): 8. Web Engineering Directives, 7. Responsive Rules, 7. Define Responsive Rules, clamp()
 
-### Community 318 - "recap.ts"
-Cohesion: 0.20
-Nodes (6): buildRecap(), fillMasterTypes(), GOLONGAN_ORDER, RecapGroup, RecapRow, ReportVehicle
-
-### Community 319 - "SideloadingHelper.tsx"
-Cohesion: 0.25
-Nodes (4): InstallInstructionsModalProps, InstallResultHandlerProps, SideloadingHelperProps, sideloadingStyles
-
-### Community 320 - "saveFile.ts"
-Cohesion: 0.24
-Nodes (5): saveBinaryWithPicker(), saveChunksWithPicker(), SaveFile, SaveFileResult, saveStreamWithPicker()
+### Community 319 - "RouteSelectScreen.tsx"
+Cohesion: 0.15
+Nodes (21): mocks, render(), RouteSelectScreen(), handleContinue(), handleSyncGeofence(), isLastUsed(), isRouteLocked(), RouteSelectScreenProps (+13 more)
 
 ### Community 321 - "logs.sh"
 Cohesion: 0.67
 Nodes (5): die(), print_list(), run_docker(), logs.sh script, usage()
 
-### Community 322 - "react"
-Cohesion: 0.07
-Nodes (42): lucide-react, react, CancelTripDialogProps, DraftLockToastProps, MobileModal(), MobileModalProps, askStoragePermission(), markAsked() (+34 more)
-
-### Community 324 - "Queries"
-Cohesion: 0.25
-Nodes (8): Aliases, Basic Query, Expression Operators (Compare with Server Values), Filter Operators, List with Filtering, Logical Operators, Queries, Relational Queries
+### Community 324 - "1. Local Prototyping: Data Seeding"
+Cohesion: 0.33
+Nodes (6): 1. Local Prototyping: Data Seeding, Resetting Seed Data, ⚠️ Seeding Directives Rule, Seeding Independent Tables (FK Order), Seeding Related Tables (Nested Relational Inserts), The `seed_data.gql` Workflow
 
 ### Community 325 - "vitest"
-Cohesion: 0.10
-Nodes (24): dateInputValue(), endOfDay(), GolonganIcon(), golonganOf(), golonganRank(), GolonganRecap, isLoaded(), parseDateInput() (+16 more)
-
-### Community 326 - "ServerProfileEditor.tsx"
-Cohesion: 0.46
-Nodes (7): Props, ServerProfileEditor(), handleSave(), getServerProfile(), saveServerProfile(), ServerProfile, setApiBaseUrl()
+Cohesion: 0.15
+Nodes (18): copyText(), dateInputValue(), endOfDay(), GolonganIcon(), golonganOf(), golonganRank(), GolonganRecap, isLoaded() (+10 more)
 
 ### Community 327 - "$h"
 Cohesion: 0.20
 Nodes (3): $h(), a(), Kf()
 
-### Community 328 - "2. Alur Pelaporan Web (Administrasi / Backend)"
-Cohesion: 0.29
-Nodes (7): 2.1 Dashboard Overview (`AdminDashboard.tsx` tab 'overview'), 2.2 Master Tarif (`AdminDashboard.tsx` tab 'tariff'), 2.3 Master Plat (`AdminDashboard.tsx` tab 'plates'), 2.4 Master Petugas (`AdminDashboard.tsx` tab 'officers'), 2.5 Laporan (`AdminDashboard.tsx` tab 'reports'), 2. Alur Pelaporan Web (Administrasi / Backend), RegionTariffRow
-
-### Community 329 - "exportDb.test.ts"
+### Community 329 - "Queries"
 Cohesion: 0.25
-Nodes (7): jszip@^3.10.2, jszip, ARCHIVE_JSON_NAME, LOCAL_TRIPS_CACHE_KEY, NOW, old, recent
+Nodes (8): Aliases, Basic Query, Expression Operators (Compare with Server Values), Filter Operators, List with Filtering, Logical Operators, Queries, Relational Queries
 
-### Community 330 - "reset-admin-password.mjs"
-Cohesion: 0.25
-Nodes (4): args, explicitPassword, POSTGREST_URL, username
+### Community 332 - "DailySyncGate.tsx"
+Cohesion: 0.38
+Nodes (8): DailySyncGate(), h, render(), DAILY_SYNC_EVENT, lastSyncDate(), markSyncedToday(), needsDailySync(), todayKey()
 
-### Community 332 - "eslint.config.js"
-Cohesion: 0.29
-Nodes (6): reactHooks, tseslint, eslint-plugin-react-hooks@^7.1.1, typescript-eslint@^8.61.0, eslint-plugin-react-hooks, typescript-eslint
+### Community 333 - "recap.ts"
+Cohesion: 0.20
+Nodes (6): buildRecap(), fillMasterTypes(), GOLONGAN_ORDER, RecapGroup, RecapRow, ReportVehicle
 
 ### Community 334 - "backup_trips.ts"
 Cohesion: 0.47
 Nodes (4): addPhotos(), allRows(), main(), storageDir
 
-### Community 335 - "4. Data Master & Referensi"
-Cohesion: 0.40
-Nodes (5): 4.1 Region & Rute (`data.ts:3-8`), 4.2 Master Tarif (`data.ts:19-25`), 4.3 Kategori Kendaraan Mobile (`VehicleFormScreen.tsx:119-137`), 4.4 Status Plat Nomor (`plates.ts` + `data.ts`), 4. Data Master & Referensi
+### Community 335 - "App.tsx"
+Cohesion: 0.14
+Nodes (16): AdminAutoLogin(), App(), Shell(), AdminDashboard(), api, setAdminCredentials(), startGpsWatch(), stopGpsWatch() (+8 more)
 
-### Community 336 - "@capacitor/cli"
-Cohesion: 0.50
-Nodes (3): config, @capacitor/cli@8.5.2, @capacitor/cli
+### Community 336 - "refreshBackendSession"
+Cohesion: 0.15
+Nodes (13): clearSessionToken(), debugAuth(), ensureBackendSession(), hasAcceptedToken(), isSessionActive(), isSessionReady(), logout(), markSessionActive() (+5 more)
 
-### Community 337 - "EndpointScreen.tsx"
-Cohesion: 0.12
-Nodes (24): EndpointScreen(), animateProgress(), delay(), handleSyncFromAdmin(), setCheckProgress(), formatClock(), IDLE_SYNC, masterDataFingerprint() (+16 more)
+### Community 337 - "vitest"
+Cohesion: 0.05
+Nodes (59): accumulate(), ConnState, EndpointScreen(), animateProgress(), buildDownloadItems(), delay(), handleGuestCredentials(), handleRetryConnection() (+51 more)
 
-### Community 338 - "EndpointTab.tsx"
-Cohesion: 0.50
-Nodes (3): AppSettingsPanel(), EndpointTab(), EndpointTabProps
+### Community 338 - "saveFile.ts"
+Cohesion: 0.24
+Nodes (5): saveBinaryWithPicker(), saveChunksWithPicker(), SaveFile, SaveFileResult, saveStreamWithPicker()
 
-### Community 341 - "2. Component Breakdown"
-Cohesion: 0.50
-Nodes (4): 2.1 Mobile Application (Ionic + React), 2.2 Backend API (Node.js + Express + SQLite), 2.3 Admin Dashboard (CodeIgniter 2.2.4), 2. Component Breakdown
+### Community 341 - "geofence.test.ts"
+Cohesion: 0.18
+Nodes (9): renderRouteCard(), distanceMeters(), formatDistance(), getRouteDestinationPoint(), inDock(), purgeGeofenceCache(), h, POINT (+1 more)
+
+### Community 342 - "geofenceGps.test.ts"
+Cohesion: 0.25
+Nodes (5): resetGpsFixCache(), FixOptions, getCurrentPosition(), h, makeError()
+
+### Community 344 - "exportDb.test.ts"
+Cohesion: 0.25
+Nodes (7): jszip@^3.10.2, jszip, ARCHIVE_JSON_NAME, LOCAL_TRIPS_CACHE_KEY, NOW, old, recent
+
+### Community 345 - "SideloadingHelper.tsx"
+Cohesion: 0.25
+Nodes (4): InstallInstructionsModalProps, InstallResultHandlerProps, SideloadingHelperProps, sideloadingStyles
 
 ## Knowledge Gaps
-- **6 isolated node(s):** `PackageDescription`, `Foundation`, `PathKit`, `node`, `4. Verifikasi` (+1 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 2446 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **75 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **6 isolated node(s):** `Foundation`, `PathKit`, `node`, `PackageDescription`, `4. Verifikasi` (+1 more)
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 2394 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **69 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `vitest` connect `vitest` to `tripCancel.ts`, `store.tsx`, `CancellationsTab.tsx`, `RouteSelectScreen.tsx`, `AdminDashboard.tsx`, `react`, `geofence.ts`, `RoutesTab`, `offlineDb.ts`, `index.ts`, `adminPull.ts`, `api.ts`, `brandkit/SKILL.md`, `ReportsTab.tsx`, `adminPull.ts`, `api`, `Deploy API Intranet ke `ubuntu.local` (192.168.1.123)`, `tariffs.ts`, `services/officers.ts`, `OfflineMapPreview.tsx`, `appUpdate.ts`, `VehicleFormScreen.tsx`, `Changelog`, `recap.ts`, `LoginPage.tsx`, `react`, `vitest`, `Security Reference`, `exportDb.test.ts`, `appUpdate.test.ts`, `EndpointScreen.tsx`, `ErrorBoundary`, `prefetchAllCriticalData`, `System-Design.md`, `tripCancel.ts`, `2. Core Requirements`, `5. IMAGE COUNT & PAGE SLICING`?**
-  _High betweenness centrality (0.101) - this node is a cross-community bridge._
-- **What connects `PackageDescription`, `Foundation`, `PathKit` to the rest of the system?**
+- **Why does `vitest` connect `ServerStatsPanel.tsx` to `tripCancel.ts`, `store.tsx`, `VehicleFormScreen.test.tsx`, `ReportsTab.tsx`, `localDb.ts`, `prefetch.ts`, `RoutesTab`, `offlineDb.ts`, `index.ts`, `officers.test.ts`, `@capacitor/core`, `HistoryDetailScreen`, `_officerExtras.ts`, `normalizePlateKey`, `adminPull.ts`, `api`, `Deploy API Intranet ke `ubuntu.local` (192.168.1.123)`, `TariffTab.tsx`, `_ratelimit.ts`, `services/plates.ts`, `PlatesTab`, `OfflineMapPreview.tsx`, `HistoryScreen.tsx`, `MobileApp.tsx`, `api`, `Changelog`, `appUpdate.ts`, `RouteSelectScreen.tsx`, `LoginPage.tsx`, `CameraScreen.tsx`, `DailySyncGate.tsx`, `recap.ts`, `api.ts`, `refreshBackendSession`, `vitest`, `LoginPage.tsx`, `geofence.test.ts`, `geofenceGps.test.ts`, `exportDb.test.ts`, `Schema Reference`, `2. Core Requirements`, `formatPlateNumber`?**
+  _High betweenness centrality (0.111) - this node is a cross-community bridge._
+- **What connects `Foundation`, `PathKit`, `node` to the rest of the system?**
   _6 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `tripCancel.ts` be split into smaller, more focused modules?**
-  _Cohesion score 0.0593607305936073 - nodes in this community are weakly interconnected._
-- **Why does `react` connect `react` to `tripCancel.ts`, `store.tsx`, `CancellationsTab.tsx`, `RouteSelectScreen.tsx`, `AdminDashboard.tsx`, `react`, `geofence.ts`, `index.ts`, `api.ts`, `brandkit/SKILL.md`, `ReportsTab.tsx`, `adminPull.ts`, `api`, `Deploy API Intranet ke `ubuntu.local` (192.168.1.123)`, `tariffs.ts`, `services/officers.ts`, `App Hosting CLI Commands`, `dependencies`, `ReportSheet.tsx`, `RestoreMobileTab.tsx`, `OfflineMapPreview.tsx`, `RoutesTab.tsx`, `services/vehicleTypes.ts`, `vitest`, `VehicleFormScreen.tsx`, `SideloadingHelper.tsx`, `vitest`, `ServerProfileEditor.tsx`, `EndpointScreen.tsx`, `compilerOptions`, `prefetchAllCriticalData`, `ErrorBoundary`, `System-Design.md`, `tripCancel.ts`?**
-  _High betweenness centrality (0.047) - this node is a cross-community bridge._
+  _Cohesion score 0.06584723441615452 - nodes in this community are weakly interconnected._
+- **Why does `AppUpdateController` connect `appUpdate.ts` to `SKILL: Industrial Brutalism & Tactical Telemetry UI`, `appUpdate.ts`?**
+  _High betweenness centrality (0.050) - this node is a cross-community bridge._
 - **Should `exportDb.ts` be split into smaller, more focused modules?**
   _Cohesion score 0.12535612535612536 - nodes in this community are weakly interconnected._
-- **Why does `AppUpdateController` connect `appUpdate.ts` to `SKILL: Industrial Brutalism & Tactical Telemetry UI`?**
-  _High betweenness centrality (0.044) - this node is a cross-community bridge._
+- **Why does `react` connect `MobileApp.tsx` to `tripCancel.ts`, `store.tsx`, `VehicleFormScreen.test.tsx`, `ReportsTab.tsx`, `AdminDashboard.tsx`, `PlatesTab.tsx`, `index.ts`, `getCurrentPosition`, `HistoryDetailScreen`, `ServerStatsPanel.tsx`, `adminPull.ts`, `api`, `Deploy API Intranet ke `ubuntu.local` (192.168.1.123)`, `TariffTab.tsx`, `dependencies`, `PlatesTab`, `RestoreMobileTab.tsx`, `OfflineMapPreview.tsx`, `services/trips.ts`, `HistoryScreen.tsx`, `api`, `RouteSelectScreen.tsx`, `vitest`, `CameraScreen.tsx`, `DailySyncGate.tsx`, `api.ts`, `App.tsx`, `vitest`, `GeofenceConfigScreen.tsx`, `StoragePermissionPrompt.tsx`, `LoginPage.tsx`, `System-Design.md`, `SideloadingHelper.tsx`?**
+  _High betweenness centrality (0.042) - this node is a cross-community bridge._
 - **Should `store.tsx` be split into smaller, more focused modules?**
-  _Cohesion score 0.0693815987933635 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.045658263305322126 - nodes in this community are weakly interconnected._

@@ -155,15 +155,18 @@ export function PlatesTab({ plates, onPlatesChange, showToast }: PlatesTabProps)
   const [moveTarget, setMoveTarget] = useState<Record<string, MainGolongan>>({})
   const [movingId, setMovingId] = useState<string | null>(null)
   const [registrations, setRegistrations] = useState<PlateRegistration[]>([])
+  /** Riwayat punya status sendiri: gagal dimuat bukan berarti tidak ada data. */
+  const [registrationState, setRegistrationState] = useState<'loading' | 'ready' | 'offline'>('loading')
 
   useEffect(() => {
     if (plateState !== 'idle') return
     setPlateState('loading')
     Promise.all([fetchPlates(), fetchRegions(), fetchPlateRegistrations()]).then(([pls, regs, history]) => {
+      setRegistrationState(history === null ? 'offline' : 'ready')
+      if (history) setRegistrations(history)
       if (pls === null) { setPlateState('offline'); return }
       onPlatesChange(pls)
       if (regs) setRegions(regs)
-      if (history) setRegistrations(history)
       setPlateState('ready')
     })
     // `onPlatesChange` identik dengan setter state parent (stabil), jadi
@@ -371,7 +374,11 @@ export function PlatesTab({ plates, onPlatesChange, showToast }: PlatesTabProps)
       return (
         <tr>
           <td colSpan={8} className="py-6 px-3.5 text-center text-[13px] text-slate-400 border border-slate-200">
-            {plates.length === 0 ? 'Belum ada nomor polisi terdaftar' : 'Tidak ada nomor polisi di golongan ini'}
+            {plateState === 'offline'
+              ? 'Data nomor polisi tidak dapat dimuat dari server'
+              : plates.length === 0
+                ? 'Belum ada nomor polisi terdaftar'
+                : 'Tidak ada nomor polisi di golongan ini'}
           </td>
         </tr>
       )
@@ -489,7 +496,13 @@ export function PlatesTab({ plates, onPlatesChange, showToast }: PlatesTabProps)
         <div className="xl:col-span-7 flex flex-col bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
           <div className="flex items-center justify-between gap-2 py-2 px-3.5 text-[13px] font-semibold text-white bg-[#1e293b]">
             <h3 className="text-white">History Pendaftaran dari Mobile</h3>
-            <span className="text-[11px] font-medium text-slate-300">({registrations.length} terbaru)</span>
+            <span className="text-[11px] font-medium text-slate-300">
+              {registrationState === 'loading'
+                ? '(memuat…)'
+                : registrationState === 'offline'
+                  ? '(gagal dimuat)'
+                  : `(${registrations.length} terbaru)`}
+            </span>
           </div>
           <div className="max-h-[184px] flex-1 overflow-y-auto">
             <table className="w-full border-collapse">
@@ -502,7 +515,19 @@ export function PlatesTab({ plates, onPlatesChange, showToast }: PlatesTabProps)
                 </tr>
               </thead>
               <tbody>
-                {registrations.length === 0 ? (
+                {registrationState === 'offline' ? (
+                  <tr>
+                    <td colSpan={4} className="py-6 px-3.5 text-center text-[12px] text-amber-600 border border-slate-200">
+                      Riwayat pendaftaran tidak dapat dimuat dari server
+                    </td>
+                  </tr>
+                ) : registrationState === 'loading' ? (
+                  <tr>
+                    <td colSpan={4} className="py-6 px-3.5 text-center text-[12px] text-slate-400 border border-slate-200 animate-pulse">
+                      Memuat riwayat...
+                    </td>
+                  </tr>
+                ) : registrations.length === 0 ? (
                   <tr>
                     <td colSpan={4} className="py-6 px-3.5 text-center text-[12px] text-slate-400 border border-slate-200">
                       Belum ada pendaftaran dari mobile
@@ -539,10 +564,14 @@ export function PlatesTab({ plates, onPlatesChange, showToast }: PlatesTabProps)
               {GROUP_LABEL[g]}
             </div>
             <div className="mt-1 flex items-center justify-center gap-2">
-              <span className="text-4xl font-black text-slate-900">{countBy[g]}</span>
+              <span className="text-4xl font-black text-slate-900">
+                {plateState === 'offline' ? '-' : countBy[g]}
+              </span>
             </div>
             <div className="mt-1 text-center text-[11px] text-slate-500">
-              {g === 'tambahan' ? 'Belum digolongkan, pindahkan ke kartu utama' : `${countBy[g]} nomor polisi`}
+              {plateState === 'offline'
+                ? 'Jumlah tidak diketahui - server tidak merespons'
+                : g === 'tambahan' ? 'Belum digolongkan, pindahkan ke kartu utama' : `${countBy[g]} nomor polisi`}
             </div>
           </button>
         ))}

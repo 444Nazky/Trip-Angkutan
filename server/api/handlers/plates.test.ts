@@ -108,6 +108,7 @@ function applyFilters(
 }
 
 function startFakePostgrest() {
+  let failRegionTariffs = false;
   const server = Deno.serve({ port: 0, hostname: "127.0.0.1", onListen: () => {} }, async (req) => {
     const url = new URL(req.url);
     const table = decodeURIComponent(url.pathname.slice(1));
@@ -119,6 +120,10 @@ function startFakePostgrest() {
     const wantsObject = (req.headers.get("Accept") ?? "").includes("pgrst.object");
 
     if (req.method === "GET") {
+      // Simulasi kegagalan DB (bukan "tidak ada baris") untuk uji checkPlate.
+      if (table === "region_tariffs" && failRegionTariffs) {
+        return pgrstError("08006", "database tidak dapat dihubungi", 500);
+      }
       const rows = applyFilters(t.rows, url.searchParams);
       if (wantsObject) {
         if (rows.length !== 1) return new Response(JSON.stringify({ message: "No rows" }), { status: 406 });
@@ -168,7 +173,13 @@ function startFakePostgrest() {
     return new Response("method not allowed", { status: 405 });
   });
 
-  return { url: `http://127.0.0.1:${server.addr.port}`, close: () => server.shutdown() };
+  return {
+    url: `http://127.0.0.1:${server.addr.port}`,
+    setFailRegionTariffs: (value: boolean) => {
+      failRegionTariffs = value;
+    },
+    close: () => server.shutdown(),
+  };
 }
 
 const fake = startFakePostgrest();
@@ -279,9 +290,9 @@ Deno.test("POST /plates menyatukan label tanpa nomor menjadi gada nomerny", asyn
   const { signToken } = await import("../_shared.ts");
   const token = await signToken({ role: "admin", username: "admin" });
 
-  const first = await createPlate(jsonRequest("/plates", "POST", { plate: "-", sid: "A001" }, token));
-  const second = await createPlate(jsonRequest("/plates", "POST", { plate: "", sid: "A002" }, token));
-  const third = await createPlate(jsonRequest("/plates", "POST", { plate: "gada nomernya", sid: "A003" }, token));
+  const first = await createPlate(jsonRequest("/plates", "POST", { plate: "-", sid: "A001", status: "internal" }, token));
+  const second = await createPlate(jsonRequest("/plates", "POST", { plate: "", sid: "A002", status: "internal" }, token));
+  const third = await createPlate(jsonRequest("/plates", "POST", { plate: "gada nomernya", sid: "A003", status: "internal" }, token));
   assertEquals(first.status, 201, `'-' harus 201: ${await first.clone().text()}`);
   assertEquals(second.status, 201, `kosong harus 201: ${await second.clone().text()}`);
   assertEquals(third.status, 201, `label lama harus 201: ${await third.clone().text()}`);
@@ -294,7 +305,7 @@ Deno.test("PUT /plates/:id bisa mengubah nomor menjadi gada nomerny walau sudah 
   const { signToken } = await import("../_shared.ts");
   const token = await signToken({ role: "admin", username: "admin" });
 
-  await createPlate(jsonRequest("/plates", "POST", { plate: "-", sid: "A001" }, token));
+  await createPlate(jsonRequest("/plates", "POST", { plate: "-", sid: "A001", status: "internal" }, token));
   const second = await createPlate(
     jsonRequest("/plates", "POST", { plate: "B 8080 FF", sid: "A002" }, token),
   );
@@ -403,6 +414,74 @@ Deno.test("POST /plates/check 'tambahan' ditagih seperti plat baru (lokal/ekster
   assertEquals(body.registeredStatus, "tambahan");
 });
 
+Deno.test("POST /plates admin tanpa status ditolak 400, bukan disimpan internal", async () => {
+  resetTables();
+  const { createPlate } = await loadHandler();
+  const { signToken } = await import("../_shared.ts");
+  const token = await signToken({ role: "admin", username: "admin" });
+
+  const res = await createPlate(jsonRequest("/plates", "POST", { plate: "B 9090 AA" }, token));
+  assertEquals(res.status, 400, `harus 400: ${await res.clone().text()}`);
+  assertEquals(TABLES.vehicle_plates.rows.length, 0);
+});
+
+Deno.test("POST /plates admin status tidak dikenal ditolak 400", async () => {
+  resetTables();
+  const { createPlate } = await loadHandler();
+  const { signToken } = await import("../_shared.ts");
+  const token = await signToken({ role: "admin", username: "admin" });
+
+  const res = await createPlate(
+    jsonRequest("/plates", "POST", { plate: "B 9091 AA", status: "gratis" }, token),
+  );
+  assertEquals(res.status, 400);
+  assertEquals(TABLES.vehicle_plates.rows.length, 0);
+});
+
+Deno.test("checkPlate plat terdaftar mengabaikan origin dari klien bila baris punya origin", async () => {
+  resetTables();
+  const { createPlate, checkPlate } = await loadHandler();
+  const { signToken } = await import("../_shared.ts");
+  const admin = await signToken({ role: "admin", username: "admin" });
+  await createPlate(
+    jsonRequest(
+      "/plates",
+      "POST",
+      { plate: "B 9092 AA", status: "lokal", originRegionId: OTHER_REGION },
+      admin,
+    ),
+  );
+
+  const officer = await signToken({ officerId: OFFICER_ID, regionId: REGION_ID, role: "officer" });
+  // Klien mengaku plat ini berasal dari region checkpoint (ingin tarif lokal),
+  // padahal baris master menyatakan OTHER_REGION -> harus tetap eksternal.
+  const res = await checkPlate(
+    jsonRequest("/plates/check", "POST", { plate: "B9092AA", originRegionId: REGION_ID }, officer),
+  );
+  assertEquals(res.status, 200);
+  const body = await res.json();
+  assertEquals(body.originRegionId, OTHER_REGION);
+  assertEquals(body.status, "eksternal");
+});
+
+Deno.test("checkPlate gagal baca tarif -> 500 dan tidak menyimpan scan bernominal 0", async () => {
+  resetTables();
+  const { checkPlate } = await loadHandler();
+  const { signToken } = await import("../_shared.ts");
+  const officer = await signToken({ officerId: OFFICER_ID, regionId: REGION_ID, role: "officer" });
+
+  fake.setFailRegionTariffs(true);
+  try {
+    const res = await checkPlate(
+      jsonRequest("/plates/check", "POST", { plate: "B 9093 AA" }, officer),
+    );
+    assertEquals(res.status, 500, `harus 500: ${await res.clone().text()}`);
+    assertEquals(TABLES.plate_scans.rows.length, 0);
+  } finally {
+    fake.setFailRegionTariffs(false);
+  }
+});
+
 Deno.test("POST /plates/check mengembalikan application untuk autofill jenis kendaraan", async () => {
   resetTables();
   const { createPlate, checkPlate } = await loadHandler();
@@ -412,7 +491,7 @@ Deno.test("POST /plates/check mengembalikan application untuk autofill jenis ken
     jsonRequest(
       "/plates",
       "POST",
-      { plate: "B 8080 FF", status: "internal", application: "LIGHT VEHICLE INVENTARIS STAFF" },
+      { plate: "B 8080 FF", ation: "LIGHT VEHICLE INVENTARIS STAFF" },
       admin,
     ),
   );

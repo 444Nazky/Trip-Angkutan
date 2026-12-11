@@ -31,14 +31,25 @@ interface SettingsPanelProps {
 export function AppSettingsPanel({ showToast }: SettingsPanelProps) {
   const [minutes, setMinutes] = useState<number>(600)
   const [loaded, setLoaded] = useState(false)
+  const [loadError, setLoadError] = useState('')
   const [saving, setSaving] = useState(false)
 
   const load = useCallback(async () => {
-    const res = await api.getOk<{ draftTtlMinutes: number }>('/settings')
-    if (res && typeof res.draftTtlMinutes === 'number') {
-      setMinutes(res.draftTtlMinutes)
+    setLoadError('')
+    try {
+      const res = await api.getOk<{ draftTtlMinutes: number }>('/settings')
+      if (res && typeof res.draftTtlMinutes === 'number') {
+        setMinutes(res.draftTtlMinutes)
+        setLoaded(true)
+        return
+      }
+      // Jangan tampilkan nilai bawaan seolah-olah itu nilai yang dibaca server.
+      setLoaded(false)
+      setLoadError('Nilai batas draft tidak termuat, coba lagi.')
+    } catch {
+      setLoaded(false)
+      setLoadError('Nilai batas draft tidak termuat, coba lagi.')
     }
-    setLoaded(true)
   }, [])
 
   useEffect(() => {
@@ -79,6 +90,19 @@ export function AppSettingsPanel({ showToast }: SettingsPanelProps) {
         </div>
       </div>
 
+      {loadError && (
+        <div className="mt-4 flex flex-wrap items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-[12px] font-semibold text-amber-800">
+          <span>{loadError}</span>
+          <button
+            type="button"
+            onClick={() => void load()}
+            className="rounded-lg border border-amber-300 bg-white px-2.5 py-1 text-[11px] font-bold text-amber-800 transition hover:bg-amber-100"
+          >
+            Coba lagi
+          </button>
+        </div>
+      )}
+
       <div className="mt-4 flex flex-wrap items-end gap-3">
         <label className="block">
           <span className="mb-1 block text-[11px] font-bold uppercase tracking-wide text-slate-500">
@@ -88,7 +112,8 @@ export function AppSettingsPanel({ showToast }: SettingsPanelProps) {
             type="number"
             min={MIN_MINUTES}
             max={MAX_MINUTES}
-            value={minutes}
+            value={loaded ? minutes : ''}
+            placeholder="Belum termuat"
             disabled={!loaded || saving}
             onChange={e => setMinutes(clamp(Number(e.target.value) || MIN_MINUTES))}
             className="w-32 rounded-lg border border-slate-300 px-3 py-2 text-[13px] font-semibold text-slate-900 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 disabled:bg-slate-50 disabled:text-slate-400"

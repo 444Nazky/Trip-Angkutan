@@ -136,7 +136,22 @@ export async function createPlate(req: Request): Promise<Response> {
     if (pendingStatus != null && pendingStatus !== "" && !isPlatePendingStatus(pendingStatus)) {
       return json({ error: "Golongan plat tambahan hanya boleh lokal atau eksternal" }, 400);
     }
-    const st = isPlateStatus(status) ? status : "internal";
+    // Admin WAJIB menyebut status. Dulu status yang hilang/tidak dikenal
+    // diam-diam disimpan sebagai "internal" — yaitu gratis — sehingga salah
+    // input admin bisa membebaskan kendaraan dari tarif. Hanya jalur petugas
+    // 'tambahan' yang punya nilai default.
+    let st: PlateStatusRow;
+    if (isAdmin) {
+      if (!isPlateStatus(status)) {
+        return json(
+          { error: "Status plat wajib diisi: internal, lokal, eksternal, atau tambahan" },
+          400,
+        );
+      }
+      st = status;
+    } else {
+      st = "tambahan";
+    }
     const row: Record<string, unknown> = {
       plate: parsed.plate,
       owner: owner || null,
@@ -408,6 +423,12 @@ export async function checkPlate(req: Request): Promise<Response> {
 
     let status: string;
     let origin: string | null;
+    // Region asal dari baris master. Untuk plat TERDAFTAR, ini yang menang —
+    // origin yang dikirim klien tidak boleh menggeser status/tarif. Klien
+    // hanya dipakai bila baris master sendiri tidak punya region asal.
+    const rowOrigin = registered?.origin_region_id
+      ? String(registered.origin_region_id).trim() || null
+      : null;
     // 'tambahan' = plat baru dari mobile yang belum digolongkan admin.
     // Untuk tarif ia diperlakukan seperti plat tak terdaftar (lokal/eksternal
     // menurut region), supaya tidak gratis (internal) dan tidak menagih
@@ -415,30 +436,37 @@ export async function checkPlate(req: Request): Promise<Response> {
     const regStatus = registered?.status === "tambahan" ? null : registered?.status;
     if (regStatus === "internal") {
       status = "internal";
-      origin = registered.origin_region_id || checkpointRegionId;
+      origin = rowOrigin ?? checkpointRegionId;
     } else if (regStatus) {
       status = regStatus;
-      origin = registered.origin_region_id || originRegionId || checkpointRegionId;
+      origin = rowOrigin ?? originRegionId ?? checkpointRegionId;
       if (status === "lokal" && origin && checkpointRegionId && origin !== checkpointRegionId) {
         status = "eksternal";
       }
     } else {
-      origin = registered?.origin_region_id || originRegionId || checkpointRegionId;
+      origin = rowOrigin ?? originRegionId ?? checkpointRegionId;
       status = origin && checkpointRegionId && origin !== checkpointRegionId ? "eksternal" : "lokal";
     }
 
     const jenisTarif = status === "internal" ? null : status;
     let tariffAmount = 0;
     if (jenisTarif && checkpointRegionId) {
-      const { data: regionTariff } = await db
+      // limit(1) (bukan single) supaya "tidak ada baris tarif" bukan galat
+      // 406; error yang tersisa berarti database benar-benar gagal dibaca.
+      const { data: tariffRows, error: tariffError } = await db
         .from("region_tariffs")
         .select("nominal_tariff")
         .eq("region_id", checkpointRegionId)
         .eq("tariff_type", jenisTarif)
         .eq("is_active", 1)
-        .limit(1)
-        .single();
-      tariffAmount = regionTariff?.nominal_tariff || 0;
+        .limit(1);
+      if (tariffError) {
+        console.error("Check plate tariff error:", tariffError);
+        // Jangan simpan plate_scan dengan nominal 0 hasil tebakan: itu
+        // membuat laporan tampak "tanpa tarif" padahal harga tidak diketahui.
+        return json({ error: "Gagal menghitung tarif plat" }, 500);
+      }
+      tariffAmount = Number(((tariffRows ?? []) as any[])[0]?.nominal_tariff ?? 0) || 0;
     }
 
     try {

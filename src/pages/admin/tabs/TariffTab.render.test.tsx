@@ -18,7 +18,11 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import React, { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { TariffTab } from './TariffTab'
-import { deleteRegionTariffRow, fetchRegionTariffs } from '../../../services/tariffs'
+import {
+  deleteRegionTariffRow,
+  fetchRegionTariffs,
+  upsertRegionTariffRow,
+} from '../../../services/tariffs'
 import { fetchVehicleTypes } from '../../../services/vehicleTypes'
 
 const regionRows = vi.hoisted(() => ({
@@ -53,6 +57,8 @@ vi.mock('../../../services/tariffs', async (importOriginal) => {
   return {
     ...actual,
     fetchRegionTariffs: vi.fn(async () => (regionRows.list as any[]).map((r) => ({ ...r }))),
+    // Simpan sel: default sukses; test tertentu menggantinya dengan rejection.
+    upsertRegionTariffRow: vi.fn(async () => ({ ok: true })),
     // Hapus baris tarif: hilangkan jenis dari region di "database" palsu ini,
     // persis seperti endpoint DELETE /region-tariffs/:id/rows/:type.
     deleteRegionTariffRow: vi.fn(async (regionId: string, vehicleType: string) => {
@@ -118,9 +124,11 @@ const ROWS_TOTAL =
 describe('TariffTab (accordion per region)', () => {
   let container: HTMLDivElement
   let root: Root
+  let toasts: { msg: string; type: string }[]
 
   beforeEach(() => {
     vi.clearAllMocks()
+    toasts = []
     regionRows.list = [
       { ...REGION_BADAU, rows: REGION_BADAU.rows.map((r) => ({ ...r })) },
       { ...REGION_BELITUNG, rows: REGION_BELITUNG.rows.map((r) => ({ ...r })) },
@@ -144,7 +152,9 @@ describe('TariffTab (accordion per region)', () => {
       root.render(
         React.createElement(TariffTab, {
           serverState: 'online' as const,
-          showToast: () => {},
+          showToast: (msg: string, type?: 'success' | 'error') => {
+            toasts.push({ msg, type: type ?? 'success' })
+          },
         }),
       )
     })
@@ -179,6 +189,15 @@ describe('TariffTab (accordion per region)', () => {
       el!.dispatchEvent(new MouseEvent('click', { bubbles: true }))
     })
     await act(async () => {})
+  }
+
+  async function setValue(el: HTMLInputElement | undefined, value: string) {
+    expect(el).toBeTruthy()
+    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set
+    setter?.call(el, value)
+    await act(async () => {
+      el!.dispatchEvent(new Event('input', { bubbles: true }))
+    })
   }
 
   it('membuka SEMUA region secara default tanpa perlu klik "Tampilkan"', async () => {
@@ -315,5 +334,64 @@ describe('TariffTab (accordion per region)', () => {
     expect(fetchVehicleTypes).toHaveBeenCalled()
     const body = container.textContent ?? ''
     for (const t of MASTER_TYPES) expect(body).toContain(t.name)
+  })
+
+  it('lokal 0 memakai tarif lokal wilayah dan ditandai "tarif wilayah", bukan Rp 0', async () => {
+    regionRows.list = [
+      {
+        id: 'r-flat',
+        name: 'Belitung',
+        code: 'BLT',
+        lokal_tariff: 12000,
+        lokal_active: 1,
+        eksternal_tariff: null,
+        eksternal_active: null,
+        rows: [
+          { vehicleType: 'Motor', lokalTariff: 0, muatanTariff: 45000, kosongTariff: 40000, isActive: 1 },
+        ],
+      },
+    ]
+    await renderTab()
+
+    const row = tariffRowForType('Motor')
+    expect(row).toBeTruthy()
+    const lokalCell = row!.querySelectorAll('td')[2] as HTMLTableCellElement
+    expect(lokalCell.textContent).toContain('12.000')
+    expect(lokalCell.textContent).toContain('tarif wilayah')
+    // Nominal mentah baris (0) tidak ditampilkan sebagai Rp 0.
+    expect(lokalCell.textContent).not.toMatch(/Rp\s*0\b/)
+  })
+
+  it('lokal per jenis > 0 tidak ditandai sebagai tarif wilayah', async () => {
+    await renderTab()
+    const row = tariffRowForType('Motor')
+    const lokalCell = row!.querySelectorAll('td')[2] as HTMLTableCellElement
+    expect(lokalCell.textContent).toContain('15.000')
+    expect(lokalCell.textContent).not.toContain('tarif wilayah')
+  })
+
+  it('PUT yang gagal saat edit menampilkan toast error, bukan sukses diam-diam', async () => {
+    vi.mocked(upsertRegionTariffRow).mockRejectedValueOnce(new Error('network down'))
+    await renderTab()
+
+    const row = tariffRowForType('Motor')!
+    const editButton = row.querySelector('[title="Edit tarif"]') as HTMLButtonElement
+    await click(editButton)
+
+    const muatanInput = Array.from(
+      container.querySelectorAll<HTMLInputElement>('#tariff-form input'),
+    ).find((i) => i.getAttribute('placeholder') === 'Contoh: 25000')
+    await setValue(muatanInput, '60000')
+
+    const saveButton = Array.from(container.querySelectorAll('button')).find(
+      (b) => (b.textContent ?? '').replace(/\s+/g, ' ').trim() === 'Simpan',
+    )
+    await click(saveButton)
+
+    expect(toasts.at(-1)).toEqual({
+      msg: 'Tarif kendaraan gagal disimpan karena server tidak bisa dihubungi',
+      type: 'error',
+    })
+    expect(toasts.some((t) => t.msg === 'Perubahan berhasil diterapkan')).toBe(false)
   })
 })

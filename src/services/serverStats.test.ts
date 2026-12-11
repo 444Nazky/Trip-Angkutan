@@ -1,5 +1,6 @@
 import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest'
 import {
+  fetchBackups,
   fetchServerStats,
   formatBytes,
   formatMs,
@@ -66,5 +67,58 @@ describe('panel statistik server intranet', () => {
     expect(formatMs(250)).toBe('250 ms')
     expect(formatMs(1500)).toBe('1.5 s')
     expect(formatUptime(3_600_000)).toContain('1h')
+  })
+})
+
+/**
+ * Kontrak daftar backup: "tidak ada ZIP" hanya boleh disimpulkan dari respons
+ * sukses yang memang berisi array kosong. Kegagalan HTTP/jaringan harus
+ * dikembalikan sebagai `ok: false`, bukan array kosong.
+ */
+describe('daftar backup server intranet', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  const jsonResponse = (body: unknown, status = 200) =>
+    new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
+
+  it('mengembalikan files saat server menjawab dengan array', async () => {
+    const files = [{ name: 'backup-1.zip', size: 2048, modified: 1, url: '/backups/backup-1.zip' }]
+    vi.stubGlobal('fetch', vi.fn(async () => jsonResponse({ files })))
+
+    const res = await fetchBackups()
+    expect(res.ok).toBe(true)
+    if (res.ok) expect(res.files).toEqual(files)
+  })
+
+  it('daftar kosong yang dikonfirmasi server tetap sukses', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => jsonResponse({ files: [] })))
+
+    const res = await fetchBackups()
+    expect(res.ok).toBe(true)
+    if (res.ok) expect(res.files).toEqual([])
+  })
+
+  it('HTTP error bukan berarti tidak ada ZIP', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => jsonResponse({ error: 'boom' }, 500)))
+
+    const res = await fetchBackups()
+    expect(res.ok).toBe(false)
+    if (!res.ok) expect(res.error).toContain('500')
+  })
+
+  it('network error bukan berarti tidak ada ZIP', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => { throw new TypeError('Failed to fetch') }))
+
+    const res = await fetchBackups()
+    expect(res.ok).toBe(false)
+  })
+
+  it('respons tanpa array files dianggap gagal, bukan daftar kosong', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => jsonResponse({ ok: true })))
+
+    const res = await fetchBackups()
+    expect(res.ok).toBe(false)
   })
 })

@@ -7,7 +7,7 @@ import {
   formatMs,
   formatUptime,
   intranetStatsBaseUrl,
-  type BackupFile,
+  type BackupsResult,
   type ComponentStatus,
   type MetricsBucket,
   type PathStat,
@@ -128,7 +128,9 @@ function TrafficTable({ buckets }: { buckets: MetricsBucket[] }) {
         </thead>
         <tbody className="divide-y divide-slate-800">
           {rows.map(b => {
-            const rate = b.total ? Math.round((b.ok / b.total) * 100) : 100
+            // Tanpa request sama sekali tidak ada tingkat keberhasilan yang
+            // bisa dihitung: tampilkan "-", bukan "100%".
+            const rate = b.total ? Math.round((b.ok / b.total) * 100) : null
             return (
               <tr key={b.minute} className="text-slate-300">
                 <td className="px-3 py-1.5 font-mono text-[10px]">
@@ -137,7 +139,10 @@ function TrafficTable({ buckets }: { buckets: MetricsBucket[] }) {
                 <td className="px-3 py-1.5 font-mono">{b.total}</td>
                 <td className="px-3 py-1.5 font-mono" style={{ color: '#10B981' }}>{b.ok}</td>
                 <td className="px-3 py-1.5 font-mono" style={{ color: b.err ? '#EF4444' : '#64748B' }}>{b.err}</td>
-                <td className="px-3 py-1.5 font-mono" style={{ color: rate >= 95 ? '#10B981' : rate >= 80 ? '#F59E0B' : '#EF4444' }}>{rate}%</td>
+                <td
+                  className="px-3 py-1.5 font-mono"
+                  style={{ color: rate === null ? '#64748B' : rate >= 95 ? '#10B981' : rate >= 80 ? '#F59E0B' : '#EF4444' }}
+                >{rate === null ? '-' : `${rate}%`}</td>
               </tr>
             )
           })}
@@ -251,12 +256,14 @@ average since boot {cpu.averageSinceBootPercent.toFixed(1)}%
 }
 
 function BackupCard({
-  files,
-  loading,
+  result,
 }: {
-  files: BackupFile[]
-  loading: boolean
+  /** null selama daftar belum pernah diambil (bukan berarti kosong). */
+  result: BackupsResult | null
 }) {
+  const loading = result === null
+  const files = result?.ok ? result.files : []
+
   return (
     <div className="col-span-2 flex min-h-[132px] flex-col rounded-xl border border-slate-700/60 bg-slate-800/40 p-3">
       <div className="mb-2 flex items-center justify-between">
@@ -264,11 +271,21 @@ function BackupCard({
           <FolderOpen size={12} /> backups
         </span>
         <span className="font-mono text-[10px] text-slate-500">
-          {loading ? 'loading…' : `${files.length} zip`}
+          {loading ? 'loading…' : result.ok ? `${result.files.length} zip` : 'unavailable'}
         </span>
       </div>
       <div className="min-h-0 flex-1 space-y-1 overflow-auto pr-1">
-        {!loading && files.length === 0 && (
+        {loading && (
+          <p className="rounded-lg border border-dashed border-slate-700 px-3 py-3 text-[10px] text-slate-500">
+            Listing backups…
+          </p>
+        )}
+        {!loading && !result.ok && (
+          <p className="rounded-lg border border-dashed border-red-500/40 px-3 py-3 text-[10px] text-red-300">
+            Could not list backups: {result.error}
+          </p>
+        )}
+        {!loading && result.ok && files.length === 0 && (
           <p className="rounded-lg border border-dashed border-slate-700 px-3 py-3 text-[10px] text-slate-500">
             No backup ZIPs in <span className="font-mono">/data/storage/backup</span>.
           </p>
@@ -372,8 +389,7 @@ export function ServerStatsPanel() {
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
   const [tick, setTick] = useState(0)
-  const [backups, setBackups] = useState<BackupFile[]>([])
-  const [backupsLoading, setBackupsLoading] = useState(true)
+  const [backups, setBackups] = useState<BackupsResult | null>(null)
   const mounted = useRef(true)
 
   const load = async () => {
@@ -390,11 +406,11 @@ export function ServerStatsPanel() {
   }
 
   const loadBackups = async () => {
-    setBackupsLoading(true)
-    const files = await fetchBackups()
+    // Jangan kosongkan hasil lama: null dipakai sebagai penanda "belum/sedang
+    // memuat", jadi kartu tidak sempat mengklaim tidak ada ZIP.
+    const res = await fetchBackups()
     if (!mounted.current) return
-    setBackups(files)
-    setBackupsLoading(false)
+    setBackups(res)
   }
 
   useEffect(() => {
@@ -460,11 +476,13 @@ Reload
             <StatCard label="Total Requests" value={m.total.toLocaleString('en-US')} hint={`${m.ok} success · ${m.clientError} 4xx · ${m.serverError} 5xx`} color="#3B82F6" />
             <StatCard
               label="Success Rate"
-              value={`${m.successRate}%`}
-              hint={`${m.clientError + m.serverError} failed of ${m.total} requests`}
-              color={m.successRate >= 95 ? '#10B981' : m.successRate >= 80 ? '#F59E0B' : '#EF4444'}
+              value={m.total > 0 ? `${m.successRate}%` : '-'}
+              hint={m.total > 0
+                ? `${m.clientError + m.serverError} failed of ${m.total} requests`
+                : 'No requests recorded yet'}
+              color={m.total > 0 ? (m.successRate >= 95 ? '#10B981' : m.successRate >= 80 ? '#F59E0B' : '#EF4444') : '#64748B'}
             />
-            <BackupCard files={backups} loading={backupsLoading} />
+            <BackupCard result={backups} />
             <StatCard label="Requests / Minute" value={String(m.rpsLastMinute)} hint={`${m.requestsLastHour} requests in the last hour`} color="#22D3EE" />
             <StatCard label="Average Latency" value={formatMs(m.avgMs)} hint={`p95 ${formatMs(m.p95Ms)} · max ${formatMs(m.maxMs)}`} color="#A78BFA" />
           </div>
@@ -480,7 +498,8 @@ Reload
                 </span>
                 <span className="font-mono text-[11px] font-bold text-slate-200">{formatBytes(m.memory.rss)}</span>
               </div>
-              <Meter ratio={m.memory.rss / (512 * 1024 * 1024)} color="#3B82F6" />
+              {/* Server tidak mengirim batas memori, jadi tidak ada rasio
+                  kapasitas yang sah untuk digambar sebagai persentase. */}
               <p className="mt-1.5 text-[10px] text-slate-500">
                 Heap {formatBytes(m.memory.heapUsed)} / {formatBytes(m.memory.heapTotal)}
               </p>
@@ -493,7 +512,7 @@ Reload
                 </span>
                 <span className="font-mono text-[11px] font-bold text-slate-200">{formatUptime(m.uptimeMs)}</span>
               </div>
-              <Meter ratio={Math.min(1, m.uptimeMs / (24 * 3600 * 1000))} color="#10B981" />
+              {/* Tidak ada target uptime dari server: tanpa meter 24 jam. */}
               <p className="mt-1.5 text-[10px] text-slate-500">
 Started {new Date(m.startedAt).toLocaleString('en-US')}
               </p>
@@ -506,7 +525,8 @@ Started {new Date(m.startedAt).toLocaleString('en-US')}
                 </span>
                 <span className="font-mono text-[11px] font-bold text-slate-200">{m.uniqueClientsLastHour}</span>
               </div>
-              <Meter ratio={Math.min(1, m.uniqueClientsLastHour / 50)} color="#F59E0B" />
+              {/* Jumlah klien unik bukan kapasitas: jangan digambar sebagai
+                  persentase dari angka karangan. */}
               <p className="mt-1.5 text-[10px] text-slate-500">Unique IPs in the last hour</p>
             </div>
           </div>

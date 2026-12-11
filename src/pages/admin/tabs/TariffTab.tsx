@@ -68,7 +68,12 @@ interface TariffForm {
 /** Nilai satu jenis kendaraan di satu region. `stored` = baris ada di server. */
 interface Cell {
   type: string
+  /** Nilai lokal efektif yang dipakai server: per jenis bila > 0, selain itu tarif wilayah. */
   lokal: number
+  /** Nilai lokal mentah milik baris jenis ini (0 = belum diisi). */
+  lokalStored: number
+  /** True bila `lokal` berasal dari tarif lokal flat wilayah, bukan dari baris jenis ini. */
+  lokalFallback: boolean
   muatan: number
   kosong: number
   stored: boolean
@@ -146,7 +151,15 @@ function Field({
  * lewat tombol pensil di kolom "Aksi" agar tidak ada perubahan nominal yang
  * terpicu tanpa sengaja saat menggulir atau membaca tabel.
  */
-function AmountCell({ value, title = '' }: { value: number; title?: string }) {
+function AmountCell({
+  value,
+  title = '',
+  note,
+}: {
+  value: number
+  title?: string
+  note?: string
+}) {
   return (
     <td
       title={title}
@@ -156,6 +169,9 @@ function AmountCell({ value, title = '' }: { value: number; title?: string }) {
         <span className="mr-0.5 text-[11px] text-slate-400">Rp</span>
         {fmtNum(value)}
       </span>
+      {note && (
+        <span className="mt-0.5 block text-[10px] font-medium text-amber-700">{note}</span>
+      )}
     </td>
   )
 }
@@ -304,14 +320,22 @@ export function TariffTab({ serverState, showToast }: TariffTabProps) {
   const cellsFor = useCallback(
     (region: RegionTariffRow): Cell[] => {
       const order = new Map(allTypes.map((t, i) => [normalizeType(t), i]))
+      // Tarif lokal flat wilayah: cadangan server saat lokal per jenis 0/kosong.
+      const flatLokal = Number(region.lokal_tariff ?? 0) || 0
       return (region.rows ?? [])
-        .map((o) => ({
-          type: String(o.vehicleType ?? ''),
-          lokal: Number(o.lokalTariff ?? 0) || 0,
-          muatan: Number(o.muatanTariff ?? 0) || 0,
-          kosong: Number(o.kosongTariff ?? 0) || 0,
-          stored: true,
-        }))
+        .map((o) => {
+          const lokalStored = Number(o.lokalTariff ?? 0) || 0
+          return {
+            type: String(o.vehicleType ?? ''),
+            // Sama seperti resolveTariff: per jenis > 0, selain itu flat wilayah.
+            lokal: lokalStored > 0 ? lokalStored : flatLokal,
+            lokalStored,
+            lokalFallback: lokalStored <= 0,
+            muatan: Number(o.muatanTariff ?? 0) || 0,
+            kosong: Number(o.kosongTariff ?? 0) || 0,
+            stored: true,
+          }
+        })
         .filter((c) => c.type.trim() !== '')
         .sort(
           (a, b) =>
@@ -398,6 +422,10 @@ export function TariffTab({ serverState, showToast }: TariffTabProps) {
       await reloadRegions()
       showToast('Perubahan berhasil diterapkan')
       return true
+    } catch {
+      // PUT yang ditolak/gagal jaringan tidak boleh berhenti diam-diam.
+      showToast('Tarif kendaraan gagal disimpan karena server tidak bisa dihubungi', 'error')
+      return false
     } finally {
       setSaving(false)
     }
@@ -416,7 +444,9 @@ export function TariffTab({ serverState, showToast }: TariffTabProps) {
       type:
         typeCatalog.find((t) => normalizeType(t.value) === normalizeType(cell.type))?.value ??
         cell.type,
-      lokal: String(cell.lokal),
+      // Nominal mentah baris ini, bukan nilai fallback：menyimpan ulang hanya
+      // mengubah yang benar-benar diisi admin.
+      lokal: String(cell.lokalStored),
       muatan: String(cell.muatan),
       kosong: String(cell.kosong),
     })
@@ -552,9 +582,13 @@ export function TariffTab({ serverState, showToast }: TariffTabProps) {
       const existing = target.rows?.find(
         (o) => normalizeType(o.vehicleType) === normalizeType(editTarget.type),
       )
+      const rawLokal = existing ? Number(existing.lokalTariff ?? 0) || 0 : Number(target.lokal_tariff ?? 0) || 0
+      const flatLokal = Number(target.lokal_tariff ?? 0) || 0
       const before: Cell = {
         type: editTarget.type,
-        lokal: existing ? existing.lokalTariff : (target.lokal_tariff ?? 0),
+        lokal: rawLokal > 0 ? rawLokal : flatLokal,
+        lokalStored: rawLokal,
+        lokalFallback: rawLokal <= 0,
         muatan: existing?.muatanTariff ?? 0,
         kosong: existing?.kosongTariff ?? 0,
         stored: !!existing,
@@ -564,7 +598,7 @@ export function TariffTab({ serverState, showToast }: TariffTabProps) {
         const nextCell: Cell = { ...before, muatan, kosong }
         if (!(await commitCell(target, nextCell, 'kosong', kosong))) return
       }
-      if (lokal !== null && lokal !== before.lokal) {
+      if (lokal !== null && lokal !== before.lokalStored) {
         const nextCell: Cell = { ...before, muatan, kosong }
         if (!(await commitCell(target, nextCell, 'lokal', lokal))) return
       }
@@ -951,7 +985,12 @@ export function TariffTab({ serverState, showToast }: TariffTabProps) {
                               <LockedInternalCell />
                               <AmountCell
                                 value={cell.lokal}
-                                title="Tarif lokal jenis kendaraan ini"
+                                title={
+                                  cell.lokalFallback
+                                    ? 'Tarif lokal wilayah dipakai karena jenis ini belum punya tarif lokal sendiri'
+                                    : 'Tarif lokal jenis kendaraan ini'
+                                }
+                                note={cell.lokalFallback ? 'tarif wilayah' : undefined}
                               />
                               <AmountCell
                                 value={cell.muatan}

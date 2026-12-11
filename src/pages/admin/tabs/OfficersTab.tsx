@@ -123,6 +123,10 @@ export function OfficersTab({ officers, onSaveOfficers, showToast }: OfficersTab
   const [routeDermagas, setRouteDermagas] = useState<RouteDermaga[]>([])
   const [backendOfficers, setBackendOfficers] = useState<BackendOfficerRow[]>([])
   const [loading, setLoading] = useState(true)
+  /** GET /officers gagal: jangan tampilkan onboarding "petugas pertama". */
+  const [loadError, setLoadError] = useState(false)
+  /** Naikkan untuk memicu muat ulang setelah gagal. */
+  const [reloadTick, setReloadTick] = useState(0)
   const [search, setSearch] = useState('')
   const [addOff, setAddOff] = useState(false)
   const [editOffIdx, setEditOffIdx] = useState<number | null>(null)
@@ -146,6 +150,7 @@ export function OfficersTab({ officers, onSaveOfficers, showToast }: OfficersTab
   useEffect(() => {
     let alive = true
     setLoading(true)
+    setLoadError(false)
     Promise.all([
         fetchRegions(),
         fetchRoutes(),
@@ -161,11 +166,18 @@ export function OfficersTab({ officers, onSaveOfficers, showToast }: OfficersTab
           const merged = mergeBackendOfficers(offs, officersRef.current)
           setLocalOfficers(merged)
           onSaveOfficers(merged)
+        } else {
+          // Daftar petugas tidak termuat: jangan tampilkan seolah database kosong.
+          setLoadError(true)
         }
+        setLoading(false)
+      }).catch(() => {
+        if (!alive) return
+        setLoadError(true)
         setLoading(false)
       })
     return () => { alive = false }
-  }, [onSaveOfficers])
+  }, [onSaveOfficers, reloadTick])
 
   // Seluruh wilayah dari database ditampilkan apa adanya. Dulu ada daftar
   // kode wilayah yang dikecualikan secara hardcode ('SBDZ', 'SJRE') - daftar
@@ -384,11 +396,14 @@ export function OfficersTab({ officers, onSaveOfficers, showToast }: OfficersTab
     const officer = localOfficers[localIdx]
     const newStatus = officer.status === 'Aktif' ? 'Nonaktif' : 'Aktif'
     const be = findBackendOfficer(officer)
-    if (be) {
-      const res = await api.put(`/officers/${be.id}/status`, { isActive: newStatus === 'Aktif' })
-      if (!res.ok) return showToast(failureReason(res, 'Status petugas gagal diubah karena server menolak permintaan'), 'error')
-      await reloadAndSync(await api.getOk<BackendOfficerRow[]>('/officers'))
+    if (!be) {
+      // Tanpa baris server tidak ada request yang dikirim: jangan klaim sukses.
+      showToast('Petugas ini belum ada di server — status tidak bisa diubah', 'error')
+      return
     }
+    const res = await api.put(`/officers/${be.id}/status`, { isActive: newStatus === 'Aktif' })
+    if (!res.ok) return showToast(failureReason(res, 'Status petugas gagal diubah karena server menolak permintaan'), 'error')
+    await reloadAndSync(await api.getOk<BackendOfficerRow[]>('/officers'))
     showToast(`Status diubah ke ${newStatus}`)
   }
 
@@ -522,14 +537,30 @@ export function OfficersTab({ officers, onSaveOfficers, showToast }: OfficersTab
         </button>
       </div>
 
-      {visibleOfficers.length === 0 && !loading && (
+      {loadError && (
+        <div className="bg-white rounded-2xl p-8 text-center border border-red-200 shadow-sm">
+          <p className="text-red-600 font-semibold mb-1">Daftar petugas gagal dimuat</p>
+          <p className="text-slate-400 text-sm">
+            Data petugas tidak ditampilkan supaya tidak dianggap kosong. Periksa koneksi server lalu coba lagi.
+          </p>
+          <button
+            type="button"
+            onClick={() => setReloadTick(t => t + 1)}
+            className="mt-3 rounded-xl border border-red-200 bg-white px-4 py-2 text-sm font-semibold text-red-600 transition hover:bg-red-50"
+          >
+            Coba lagi
+          </button>
+        </div>
+      )}
+
+      {!loadError && visibleOfficers.length === 0 && !loading && (
         <div className="bg-white rounded-2xl p-8 text-center border border-slate-200 shadow-sm">
           <p className="text-slate-500 font-semibold mb-1">Belum ada petugas</p>
           <p className="text-slate-400 text-sm">Klik "Tambah Petugas" untuk menambahkan petugas pertama</p>
         </div>
       )}
 
-      {officerGroups.map(region => {
+      {!loadError && officerGroups.map(region => {
         const groupOfficers = visibleOfficers.filter(o => inRegionGroup(o, region))
         if (groupOfficers.length === 0) return null
         return (

@@ -4,7 +4,7 @@ import { createRoot, type Root } from 'react-dom/client'
 
 const h = vi.hoisted(() => ({
   loginOffline: vi.fn(async () => ({ success: true as boolean, officer: undefined as unknown })),
-  loginWithPin: vi.fn(async () => ({ success: true as boolean })),
+  loginWithPin: vi.fn(async (): Promise<{ success: boolean; error?: string }> => ({ success: true })),
   refreshBackendSession: vi.fn(async () => false),
   setOfficerId: vi.fn(),
   clearVerify: vi.fn(),
@@ -96,5 +96,36 @@ describe('PinVerifyScreen — gate PIN offline', () => {
     // Token baru harus didapat SEBELUM layar ditutup, bukan setelahnya.
     expect(h.loginWithPin).toHaveBeenCalledWith('o-target', '123456')
     expect(h.refreshBackendSession).not.toHaveBeenCalled()
+  })
+
+  it('menampilkan alasan gagal yang sebenarnya, bukan selalu PIN salah', async () => {
+    h.loginOffline.mockImplementation(async () => ({ success: false, officer: undefined }))
+    h.loginWithPin.mockImplementation(async () => ({ success: false, error: 'Server sedang sibuk' }))
+    await act(async () => { root.render(<PinVerifyScreen go={h.go} />) })
+
+    for (const digit of ['1', '2', '3', '4', '5', '6']) {
+      await act(async () => { button(digit).click() })
+    }
+    await act(async () => { button('Konfirmasi PIN').click() })
+    await act(async () => { await new Promise(r => setTimeout(r, 0)) })
+
+    expect(container.textContent).toContain('Server sedang sibuk')
+    expect(container.textContent).not.toContain('PIN salah')
+    expect(h.go).not.toHaveBeenCalled()
+  })
+
+  it('hanya PIN invalid/401 yang diterjemahkan menjadi PIN salah', async () => {
+    h.loginOffline.mockImplementation(async () => ({ success: false, officer: undefined }))
+    h.loginWithPin.mockImplementation(async () => ({ success: false, error: 'invalid credentials' }))
+    await act(async () => { root.render(<PinVerifyScreen go={h.go} />) })
+
+    for (const digit of ['1', '2', '3', '4', '5', '6']) {
+      await act(async () => { button(digit).click() })
+    }
+    await act(async () => { button('Konfirmasi PIN').click() })
+    await act(async () => { await new Promise(r => setTimeout(r, 0)) })
+
+    expect(container.textContent).toContain('PIN salah')
+    expect(container.textContent).not.toContain('invalid credentials')
   })
 })

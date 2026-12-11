@@ -95,10 +95,10 @@ export default function TripSummaryScreen({ go, onBack }: TripSummaryScreenProps
   // pernah jatuh ke `activeRoutes()[0]`: kalau rute dihapus/diubah admin,
   // layar dulu menampilkan rute lain (data palsu) atau crash saat cache kosong.
   const knownRoute = activeRoutes().find(r => r.code === draft.routeCode)
-  const [draftFrom, draftTo] = String(draft.routeCode ?? '').split('-')
-  const routeFrom = knownRoute?.from || draftFrom || ''
-  const routeTo = knownRoute?.to || draftTo || ''
-  const hasRoute = !!routeFrom && !!routeTo
+  // Nama asal/tujuan hanya boleh dari master rute. Kode rute tidak dipecah
+  // dengan '-' karena hasilnya bisa tampak seperti nama tempat yang palsu.
+  const routeCode = String(draft.routeCode ?? '').trim()
+  const masterRoute = knownRoute?.from?.trim() && knownRoute?.to?.trim() ? knownRoute : undefined
   const vehicles = draft.vehicles
   // Draft terkunci (lewat 15 menit) tidak bisa diedit lagi, jadi tombol
   // kembali tidak boleh membuka langkah yang bisa mengubah isian.
@@ -168,9 +168,11 @@ export default function TripSummaryScreen({ go, onBack }: TripSummaryScreenProps
                 </span>
               </div>
               <p className="text-3xl font-black leading-tight tracking-tight text-white">
-                {hasRoute
-                  ? <>{routeFrom} <span className="text-white/50">→</span> {routeTo}</>
-                  : <span className="text-xl">Rute tidak tersedia</span>}
+                {masterRoute
+                  ? <>{masterRoute.from} <span className="text-white/50">→</span> {masterRoute.to}</>
+                  : routeCode
+                    ? <span className="text-xl">{routeCode}</span>
+                    : <span className="text-xl">Rute tidak tersedia</span>}
               </p>
             </div>
           </section>

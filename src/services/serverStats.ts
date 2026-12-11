@@ -161,20 +161,34 @@ export interface BackupFile {
   url: string
 }
 
+/**
+ * Hasil daftar backup.
+ *
+ * Dipisah dari array kosong supaya "server menjawab: memang tidak ada ZIP"
+ * tidak bisa tertukar dengan "server tidak bisa dihubungi": keduanya dulu
+ * menjadi `[]`, dan kartu backup lalu mengklaim folder backup kosong.
+ */
+export type BackupsResult =
+  | { ok: true; files: BackupFile[] }
+  | { ok: false; error: string }
+
 /** Daftar ZIP backup dari folder `storage/backup` di server Ubuntu. */
-export async function fetchBackups(): Promise<BackupFile[]> {
+export async function fetchBackups(): Promise<BackupsResult> {
   const base = intranetStatsBaseUrl()
-  if (!base) return []
+  if (!base) return { ok: false, error: 'URL server intranet belum dikonfigurasi.' }
   const headers: Record<string, string> = { Accept: 'application/json' }
   const token = getAuthToken()
   if (token) headers['Authorization'] = `Bearer ${token}`
   try {
     const res = await fetch(`${base}/backups?_t=${Date.now()}`, { headers, cache: 'no-store' })
-    if (!res.ok) return []
+    if (!res.ok) return { ok: false, error: `HTTP ${res.status}` }
     const payload = await res.json() as { files?: BackupFile[] }
-    return Array.isArray(payload.files) ? payload.files : []
-  } catch {
-    return []
+    if (!Array.isArray(payload.files)) {
+      return { ok: false, error: 'Respons daftar backup tidak dikenali.' }
+    }
+    return { ok: true, files: payload.files }
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : 'Gagal menghubungi server intranet' }
   }
 }
 

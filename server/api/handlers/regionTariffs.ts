@@ -37,6 +37,11 @@ export async function getRegionTariffs(_req: Request): Promise<Response> {
     ]);
 
     const tariffsByRegion: Record<string, Record<string, any>> = {};
+    // Kegagalan salah satu query tidak boleh tampil sebagai "semua tarif 0":
+    // itu terlihat seperti admin belum mengisi apa pun, padahal datanya ada.
+    if (tariffs.error || rows.error) {
+      throw tariffs.error ?? rows.error;
+    }
     for (const t of tariffs.data ?? []) {
       (tariffsByRegion[String(t.region_id)] ||= {})[t.tariff_type] = t;
     }
@@ -44,22 +49,29 @@ export async function getRegionTariffs(_req: Request): Promise<Response> {
     for (const r of rows.data ?? []) (rowsByRegion[String(r.region_id)] ||= []).push(r);
 
     return json(
-      (regions ?? []).map((r: any) => ({
-        id: String(r.id),
-        name: r.name,
-        code: r.code,
-        lokal_tariff: tariffsByRegion[String(r.id)]?.lokal?.nominal_tariff ?? 0,
-        lokal_active: tariffsByRegion[String(r.id)]?.lokal?.is_active ?? 0,
-        eksternal_tariff: tariffsByRegion[String(r.id)]?.eksternal?.nominal_tariff ?? 0,
-        eksternal_active: tariffsByRegion[String(r.id)]?.eksternal?.is_active ?? 0,
-        rows: (rowsByRegion[String(r.id)] ?? []).map((x) => ({
-          vehicleType: x.vehicle_type,
-          lokalTariff: Number(x.lokal_tariff ?? 0) || 0,
-          muatanTariff: x.muatan_tariff,
-          kosongTariff: x.kosong_tariff,
-          isActive: x.is_active,
-        })),
-      })),
+      (regions ?? []).map((r: any) => {
+        const flat = tariffsByRegion[String(r.id)];
+        // Baris flat yang memang belum diisi dikirim sebagai null supaya
+        // dasbor bisa menampilkan "—" (belum diatur), bukan Rp 0 palsu.
+        const lokal = flat?.lokal;
+        const eksternal = flat?.eksternal;
+        return {
+          id: String(r.id),
+          name: r.name,
+          code: r.code,
+          lokal_tariff: lokal ? (lokal.nominal_tariff ?? null) : null,
+          lokal_active: lokal ? (lokal.is_active ?? null) : null,
+          eksternal_tariff: eksternal ? (eksternal.nominal_tariff ?? null) : null,
+          eksternal_active: eksternal ? (eksternal.is_active ?? null) : null,
+          rows: (rowsByRegion[String(r.id)] ?? []).map((x) => ({
+            vehicleType: x.vehicle_type,
+            lokalTariff: x.lokal_tariff == null ? null : Number(x.lokal_tariff) || 0,
+            muatanTariff: x.muatan_tariff,
+            kosongTariff: x.kosong_tariff,
+            isActive: x.is_active,
+          })),
+        };
+      }),
     );
   } catch (error) {
     console.error("Get region tariffs error:", error);

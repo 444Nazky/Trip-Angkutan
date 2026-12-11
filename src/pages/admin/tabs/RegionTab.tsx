@@ -42,9 +42,6 @@ interface RegionTabProps {
   showToast: (msg: string, type?: 'success' | 'error') => void
 }
 
-/** Wilayah master (tarif induk) — selalu tampil paling atas. */
-const MASTER_REGION_NAME = 'BADAU'
-
 /** Kunci kelompok untuk dermaga yang wilayahnya sudah tidak ada di database. */
 const ORPHAN_KEY = '__orphan__'
 
@@ -78,7 +75,7 @@ export function RegionTab({ showToast }: RegionTabProps) {
   const [officers, setOfficers] = useState<BackendOfficerRow[] | null>(null)
   const [state, setState] = useState<'loading' | 'ready' | 'offline'>('loading')
   const [saving, setSaving] = useState(false)
-  const [dermagaForm, setDermagaForm] = useState({ regionId: '', name: '' })
+  const [dermagaForm, setDermagaForm] = useState({ regionId: '', name: '', code: '' })
   /** Pesan error yang tampil di dalam kartu form (toast tetap muncul). */
   const [formError, setFormError] = useState('')
   /** Pencarian di tabel (hanya tampilan, bukan query server). */
@@ -143,15 +140,9 @@ export function RegionTab({ showToast }: RegionTabProps) {
     [officers],
   )
 
-  /** Wilayah terurut: BADAU (master) di atas, sisanya urut nama. */
+  /** Wilayah terurut nama. Tidak ada wilayah yang dipaksa tampil paling atas. */
   const orderedRegions = useMemo(
-    () =>
-      [...regions].sort(
-        (a, b) =>
-          Number(labelOf(b).toUpperCase() === MASTER_REGION_NAME) -
-            Number(labelOf(a).toUpperCase() === MASTER_REGION_NAME) ||
-          labelOf(a).localeCompare(labelOf(b)),
-      ),
+    () => [...regions].sort((a, b) => labelOf(a).localeCompare(labelOf(b))),
     [regions],
   )
 
@@ -256,14 +247,15 @@ export function RegionTab({ showToast }: RegionTabProps) {
   }
 
   const resetForm = () => {
-    setDermagaForm({ regionId: '', name: '' })
+    setDermagaForm({ regionId: '', name: '', code: '' })
     setFormError('')
   }
 
   /**
-   * Kode dermaga tidak lagi diisi admin (kode D1/SJRE membingungkan dan
-   * dobel antar wilayah). Kode internal diturunkan dari nama dan tetap unik
-   * di dalam satu wilayah, karena kolom `code` masih dipakai database.
+   * Kode dermaga internal diturunkan dari nama dan unik di dalam wilayah,
+   * karena kolom `code` masih dipakai database. Usulan ini hanya mengisi
+   * kolom form: admin melihat dan bisa mengubahnya sebelum disimpan, jadi
+   * tidak ada kode buatan yang tersimpan diam-diam.
    */
   const buildDermagaCode = (name: string, regionId: string) => {
     const base = name.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12) || 'DERMAGA'
@@ -273,6 +265,16 @@ export function RegionTab({ showToast }: RegionTabProps) {
       code = `${base.slice(0, 14)}${n++}`
     }
     return code
+  }
+
+  /** Perbarui usulan kode saat nama / wilayah berubah. */
+  const syncDermagaCode = (name: string, regionId: string) => {
+    setDermagaForm(f => ({
+      ...f,
+      name,
+      regionId,
+      code: name.trim() && regionId ? buildDermagaCode(name, regionId) : '',
+    }))
   }
 
   const handleCreateDermaga = async () => {
@@ -288,7 +290,23 @@ export function RegionTab({ showToast }: RegionTabProps) {
       setFormError(msg)
       return showToast(msg, 'error')
     }
-    const code = buildDermagaCode(name, dermagaForm.regionId)
+    const code = dermagaForm.code.trim().toUpperCase()
+    if (!code) {
+      const msg = 'Kode dermaga wajib diisi'
+      setFormError(msg)
+      return showToast(msg, 'error')
+    }
+    if (
+      dermagas.some(
+        d =>
+          String(d.region_id ?? '') === dermagaForm.regionId &&
+          String(d.code ?? '').toUpperCase() === code,
+      )
+    ) {
+      const msg = 'Kode dermaga sudah dipakai di wilayah ini'
+      setFormError(msg)
+      return showToast(msg, 'error')
+    }
 
     setSaving(true)
     try {
@@ -501,7 +519,7 @@ export function RegionTab({ showToast }: RegionTabProps) {
         ? 'bg-amber-500'
         : 'bg-slate-400 animate-pulse'
 
-  const formDirty = !!(dermagaForm.regionId || dermagaForm.name)
+  const formDirty = !!(dermagaForm.regionId || dermagaForm.name || dermagaForm.code)
 
   return (
     <div className="space-y-4">
@@ -561,14 +579,14 @@ export function RegionTab({ showToast }: RegionTabProps) {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           <div>
             <label className={LABEL_CLS}>Wilayah *</label>
             <select
               value={dermagaForm.regionId}
               onChange={(e) => {
-                setDermagaForm({ ...dermagaForm, regionId: e.target.value })
                 setFormError('')
+                syncDermagaCode(dermagaForm.name, e.target.value)
               }}
               className={INPUT_CLS}
             >
@@ -583,12 +601,28 @@ export function RegionTab({ showToast }: RegionTabProps) {
             <input
               value={dermagaForm.name}
               onChange={(e) => {
-                setDermagaForm({ ...dermagaForm, name: e.target.value })
                 setFormError('')
+                syncDermagaCode(e.target.value, dermagaForm.regionId)
               }}
               placeholder="cth: Dermaga Badau"
               className={INPUT_CLS}
             />
+          </div>
+          <div>
+            <label className={LABEL_CLS}>Kode Dermaga *</label>
+            <input
+              value={dermagaForm.code}
+              onChange={(e) => {
+                setFormError('')
+                setDermagaForm({ ...dermagaForm, code: e.target.value.toUpperCase() })
+              }}
+              placeholder="otomatis dari nama"
+              spellCheck={false}
+              className={`${INPUT_CLS} font-mono`}
+            />
+            <p className="mt-1 text-[10.5px] text-slate-400">
+              Kode internal, unik di wilayah ini. Usulan otomatis bisa diubah sebelum disimpan.
+            </p>
           </div>
         </div>
 

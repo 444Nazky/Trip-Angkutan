@@ -12,14 +12,27 @@
 //   3. Tarif terpusat per region    -> region_tariffs (lokal / eksternal)
 //   4. Nol                          -> tidak ada sumber harga (ditandai "tanpa-tarif")
 //
-// Setiap region punya barisnya sendiri (termasuk BADAU); tidak ada fallback
-// ke master. Region tanpa baris = tarif 0, dan admin mengisinya di tabel REGION.
+// Setiap region punya barisnya sendiri; tidak ada fallback ke master. Region
+// tanpa baris = tarif 0, dan admin mengisinya di tabel REGION.
 //
 // Catatan normalisasi: penulisan jenis kendaraan di admin bisa "Truck Besar"
 // sedangkan label UI mobile "Truk Besar". both dinormalisasi ke kunci yang sama
 // supaya lookup tidak meleset -> penyebab utama laporan "Rp 0" sebelumnya.
+//
+// Galat baca database TIDAK boleh berubah menjadi harga Rp 0 / daftar kosong:
+// itu membuat laporan dan form mobile menampilkan "tanpa tarif" padahal
+// penyebabnya server gagal membaca tabel. Semua pembacaan di bawah melempar
+// galat supaya handler mengembalikan 5xx dan perangkat mempertahankan cache
+// terakhir yang masih benar.
 
-import { db } from "../_shared.ts";
+import { db, errorText } from "../_shared.ts";
+
+/** Galat baca tarif dengan konteks tabel/region + cause asli untuk log. */
+function tariffReadError(scope: string, error: unknown): Error {
+  return new Error(`Gagal membaca ${scope}: ${errorText(error) || "galat database"}`, {
+    cause: error,
+  });
+}
 
 export interface MasterTariffRow {
   id?: string;
@@ -84,37 +97,32 @@ export function invalidateTariffCache(): void {
 /**
  * Master tarif untuk mobile.
  *
- * Dulu SELALU membaca baris region BADAU. Di database nyata BADAU tidak
- * punya baris tarif, jadi endpoint mengembalikan array kosong -> aplikasi
- * mencatat tariff 0 untuk semua kendaraan. Sekarang baris diambil dari
- * region petugas (klaim token), dengan BADAU hanya sebagai cadangan bila
- * pemanggil tidak membawa region.
+ * Baris diambil dari region petugas (klaim token / officers.region_id), bukan
+ * dari kode literal (dulu "BADAU") yang tidak ada lagi di database — kode
+ * literal membuat lookup selalu kosong sehingga aplikasi mencatat tarif 0.
+ * Pemanggil WAJIB mengirim region yang nyata; bila tidak ada, ini galat
+ * (bukan daftar kosong) supaya handler mengembalikan 5xx.
  */
 export async function getMasterTariffs(
   regionId?: string | null,
   force = false,
 ): Promise<MasterTariffRow[]> {
-  let target = String(regionId ?? "").trim();
-  if (target && !force && masterCache && masterCache.regionId === target && Date.now() - masterCache.at < MASTER_TTL_MS) {
+  const target = String(regionId ?? "").trim();
+  if (!target) {
+    throw new Error(
+      "Tarif master tidak bisa dimuat: region petugas tidak diketahui (klaim token/officers.region_id kosong)",
+    );
+  }
+  if (!force && masterCache && masterCache.regionId === target && Date.now() - masterCache.at < MASTER_TTL_MS) {
     return masterCache.rows;
   }
-
-  if (!target) {
-    const { data: region } = await db
-      .from("regions")
-      .select("id")
-      .eq("code", "BADAU")
-      .limit(1);
-    target = String((region as any[] | null)?.[0]?.id ?? "");
-  }
-  if (!target) return [];
 
   const { data, error } = await db
     .from("region_tariff_rows")
     .select("id, vehicle_type, lokal_tariff, muatan_tariff, kosong_tariff, is_active")
     .eq("region_id", target)
     .eq("is_active", 1);
-  if (error || !data) return [];
+  if (error) throw tariffReadError(`baris tarif region ${target}`, error);
 
   // Lokal per jenis bisa 0 (belum diisi) -> server jatuh ke tarif lokal flat
   // wilayah (resolveTariff langkah 3). Selesaikan di sini juga supaya klien
@@ -124,7 +132,7 @@ export async function getMasterTariffs(
     (r) => r.region_id === target && r.tariff_type === "lokal" && r.is_active === 1,
   )?.nominal_tariff ?? 0;
 
-  const rows = (data as any[]).map((t) => {
+  const rows = ((data ?? []) as any[]).map((t) => {
     const perType = Number(t.lokal_tariff ?? 0) || 0;
     return {
       id: t.id,
@@ -148,8 +156,11 @@ export async function getRegionTariffs(force = false): Promise<FlatRegionTariff[
   const { data, error } = await db
     .from("region_tariffs")
     .select("region_id, tariff_type, nominal_tariff, is_active");
-  if (error || !data) return regionCache?.rows ?? [];
-  const rows = (data as any[]).map((r) => ({
+  // Jangan sajikan cache lama seolah-olah pembacaan berhasil: kegagalan DB
+  // harus terlihat oleh handler (5xx) supaya perangkat berhenti memakai
+  // jawaban ini, bukan menyimpan angka 0 sebagai "tarif resmi".
+  if (error) throw tariffReadError("tarif region", error);
+  const rows = ((data ?? []) as any[]).map((r) => ({
     region_id: String(r.region_id ?? ""),
     tariff_type: (String(r.tariff_type ?? "").toLowerCase() === "eksternal"
       ? "eksternal"
@@ -179,8 +190,8 @@ export async function getRegionTariffOverrides(force = false): Promise<OverrideT
   const { data, error } = await db
     .from("region_tariff_rows")
     .select("region_id, vehicle_type, lokal_tariff, muatan_tariff, kosong_tariff, is_active");
-  if (error || !data) return overrideCache?.rows ?? [];
-  const rows = (data as any[]).map((r) => ({
+  if (error) throw tariffReadError("baris tarif region", error);
+  const rows = ((data ?? []) as any[]).map((r) => ({
     region_id: String(r.region_id ?? ""),
     vehicle_type: String(r.vehicle_type ?? ""),
     lokal_tariff: Number(r.lokal_tariff ?? 0) || 0,

@@ -20,7 +20,7 @@ interface SyncTripsScreenProps {
  * antrean, membaca alasan gagal, dan mengirim ulang secara manual.
  */
 export default function SyncTripsScreen({ go, onBack }: SyncTripsScreenProps) {
-  const { trips, officer, setDetailTripId } = useApp()
+  const { trips, officers, setDetailTripId } = useApp()
   const [queue, setQueue] = useState<SyncItem[]>([])
 
   useEffect(() => onSyncQueueChange((_n, q) => setQueue(q)), [])
@@ -117,7 +117,7 @@ export default function SyncTripsScreen({ go, onBack }: SyncTripsScreenProps) {
                     <p className="font-mono text-[11px] text-slate-400">{trip.id}</p>
                     <div className="mt-2 flex flex-wrap items-center gap-2 text-[11px] text-slate-400">
                       <span>{trip.date} · {trip.time}</span>
-                      <span>{trip.officer || officer.name}</span>
+                      <span>{trip.officer || officers.find(o => String(o.id) === String(trip.officerId))?.name || '—'}</span>
                       <span>{trip.vehicles?.length ?? 0} unit</span>
                       <span className={`rounded-full px-2 py-1 text-[10px] font-bold ${trip.load === 'Ada Muatan' ? 'bg-blue-100 text-blue-600' : 'bg-slate-100 text-slate-500'}`}>
                         {trip.load}

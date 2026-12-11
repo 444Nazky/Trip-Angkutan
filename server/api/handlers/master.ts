@@ -1,5 +1,5 @@
 // Master data handlers: regions, dermagas, tariffs.
-import { db, json, auth, requireAdmin, dbDetail } from "../_shared.ts";
+import { db, json, auth, requireAdmin, dbDetail, errorText } from "../_shared.ts";
 import { invalidateTariffCache, getMasterTariffs as getRegionMasterTariffs } from "./tariffRules.ts";
 
 /** Id region/dermaga bertipe uuid di database. */
@@ -443,6 +443,8 @@ export async function getOfflineMasterPack(req: Request): Promise<Response> {
           db.from("officers").select("region_id").eq("id", meId).limit(1),
           db.from("officer_dermagas").select("dermaga_id").eq("officer_id", meId),
         ]);
+        const relError = regionRel.error ?? rowRes.error ?? dockRel.error;
+        if (relError) throw relError;
         const regionIds = new Set<string>();
         for (const r of ((regionRel.data ?? []) as any[])) {
           if (r.region_id) regionIds.add(String(r.region_id));
@@ -461,7 +463,8 @@ export async function getOfflineMasterPack(req: Request): Promise<Response> {
           ids: string[],
         ): Promise<string[]> => {
           if (ids.length === 0) return [];
-          const { data } = await db.from(table).select("unit").in(column, ids);
+          const { data, error } = await db.from(table).select("unit").in(column, ids);
+          if (error) throw error;
           return [...new Set(((data ?? []) as any[])
             .map((r: any) => String(r.unit ?? "").trim().toUpperCase())
             .filter(Boolean))];
@@ -475,8 +478,15 @@ export async function getOfflineMasterPack(req: Request): Promise<Response> {
         // Kosong = admin belum mengatur unit, atau menghapus semua centang.
         // Hanya plat default yang boleh lewat (lihat plateAllowedForOfficer).
         allowedUnits = new Set(units);
-      } catch {
-        allowedUnits = null; // gagal baca mapping = jangan filter (fail-open)
+      } catch (error) {
+        // Gagal baca mapping BUKAN izin untuk mengirim semua plat (fail-open
+        // lama): petugas yang aksesnya dicabut akan kembali melihat seluruh
+        // master. Batasi ke plat default dan catat penyebabnya.
+        console.error(
+          "Get offline master pack: gagal membaca pemetaan unit petugas, hanya plat default yang dikirim:",
+          errorText(error),
+        );
+        allowedUnits = new Set();
       }
     }
 
@@ -491,11 +501,11 @@ export async function getOfflineMasterPack(req: Request): Promise<Response> {
         // `application` = jenis kendaraan (data organisasi, bukan data pribadi)
         // ikut dikirim agar form mobile bisa mengisi otomatis untuk plat internal.
         application: String(p.application ?? "").trim() || null,
-        // Penanda baris default yang sama dengan dashboard admin. `sid` dan
-        // `unit` tidak ikut ke HP, jadi penanda ini yang dipakai tombol
-        // isi-cepat di form mobile.
-        isDefault: DEFAULT_PLATE_KEYS.has(normalizePlateKey(p.plate))
-          || String(p.sid ?? "").trim().toUpperCase() === "DEFAULT",
+        // Penanda baris default yang sama dengan dashboard admin. Sumber
+        // utama: kolom `sid` baris itu sendiri ('DEFAULT'); daftar plat
+        // hardcode hanya cadangan untuk data lama yang belum punya sid.
+        isDefault: String(p.sid ?? "").trim().toUpperCase() === "DEFAULT"
+          || DEFAULT_PLATE_KEYS.has(normalizePlateKey(p.plate)),
         unit: String(p.unit ?? "").trim().toUpperCase(),
         sid: String(p.sid ?? "").trim(),
       }))
@@ -549,14 +559,18 @@ export async function getMasterTariffs(req: Request): Promise<Response> {
     let regionId = String(ctx.regionId ?? "").trim() || null;
     // Token lama / login tanpa klaim region: ambil region petugas dari DB.
     if (!regionId && ctx.officerId && UUID_RE.test(String(ctx.officerId))) {
-      const { data } = await db
+      const { data, error } = await db
         .from("officers")
         .select("region_id")
         .eq("id", String(ctx.officerId))
         .limit(1);
+      // Gagal baca region bukan "tidak ada tarif": lempar ke catch -> 500.
+      if (error) throw error;
       regionId = String((data as any[] | null)?.[0]?.region_id ?? "").trim() || null;
     }
 
+    // Helper melempar bila region tidak diketahui atau tabel tarif gagal
+    // dibaca; catch di bawah mengubahnya menjadi 500 (bukan daftar kosong).
     return json(await getRegionMasterTariffs(regionId));
   } catch (error) {
     console.error("Get master tariffs error:", error);

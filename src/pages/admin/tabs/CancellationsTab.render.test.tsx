@@ -108,6 +108,9 @@ const CANCEL_SUMMARY = {
 
 let fetchMock: ReturnType<typeof vi.fn>
 
+/** Saklar kegagalan per endpoint, dipakai tes "gagal != kosong". */
+const failState = { list: false, summary: false }
+
 // React 19 butuh penanda ini agar `act()` boleh dipakai di luar test renderer.
 ;(globalThis as unknown as Record<string, unknown>)['IS_REACT_ACT_ENVIRONMENT'] = true
 
@@ -116,13 +119,22 @@ describe('CancellationsTab (render harness)', () => {
   let root: Root
 
   beforeEach(() => {
+    failState.list = false
+    failState.summary = false
     container = document.createElement('div')
     document.body.appendChild(container)
     root = createRoot(container)
 
     fetchMock = vi.fn(async (input: RequestInfo | URL) => {
       const url = String(input)
-      const body = url.includes('mode=summary') ? CANCEL_SUMMARY : CANCEL_ROWS
+      const isSummary = url.includes('mode=summary')
+      if (isSummary ? failState.summary : failState.list) {
+        return new Response(JSON.stringify({ error: 'boom' }), {
+          status: 500,
+          headers: { 'Content-Type': 'application/json' },
+        })
+      }
+      const body = isSummary ? CANCEL_SUMMARY : CANCEL_ROWS
       return new Response(JSON.stringify(body), {
         status: 200,
         headers: { 'Content-Type': 'application/json' },
@@ -316,5 +328,49 @@ describe('CancellationsTab (render harness)', () => {
 
     // Dokumen lama hanya menyimpan jumlah foto tanpa URL → tampil "1 foto".
     expect(container.textContent).toContain('1 foto')
+  })
+
+  it('daftar gagal dimuat bukan berarti belum ada pembatalan', async () => {
+    failState.list = true
+    await renderTab()
+
+    const body = container.textContent ?? ''
+    // Klaim kosong TIDAK boleh muncul saat request daftar gagal.
+    expect(body).not.toContain('Belum ada trip yang dibatalkan')
+    expect(body).toContain('Daftar pembatalan tidak dapat dimuat dari server')
+    expect(body).toContain('Daftar dokumen pembatalan tidak dapat dimuat dari server.')
+    expect(body).not.toContain('CNL20261101AAAAAA')
+
+    // Ringkasan masih berhasil: kartu tetap menunjukkan angka nyata, bukan nol.
+    const tiles = Array.from(container.querySelectorAll('.text-xl')).map(el => el.textContent?.trim())
+    expect(tiles).toContain('2Trip')
+    expect(tiles).toContain('3Unit')
+  })
+
+  it('ringkasan gagal dimuat menampilkan "-", bukan alasan 0', async () => {
+    failState.summary = true
+    await renderTab()
+
+    const body = container.textContent ?? ''
+    // Daftar tetap tampil karena request-nya berhasil.
+    expect(body).toContain('CNL20261101AAAAAA')
+    expect(body).toContain('Ringkasan pembatalan tidak dapat dimuat dari server.')
+    expect(body).toContain('Ringkasan alasan tidak dapat dimuat dari server')
+
+    const tiles = Array.from(container.querySelectorAll('.text-xl')).map(el => el.textContent?.trim())
+    expect(tiles).not.toContain('0Pelanggan membatalkan')
+    expect(tiles).toContain('-')
+  })
+
+  it('kedua request gagal: kartu angka tidak mengaku nol', async () => {
+    failState.list = true
+    failState.summary = true
+    await renderTab()
+
+    const tiles = Array.from(container.querySelectorAll('.text-xl')).map(el => el.textContent?.trim())
+    expect(tiles).not.toContain('0Trip')
+    expect(tiles).not.toContain('0Orang')
+    expect(tiles.every(t => t === '-')).toBe(true)
+    expect(container.textContent).toContain('Jumlah tidak diketahui - server tidak merespons')
   })
 })

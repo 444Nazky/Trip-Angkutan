@@ -1,0 +1,151 @@
+- generic [ref=f3e3]:
+  - complementary [ref=f3e4]:
+    - generic [ref=f3e6]:
+      - img "Logo" [ref=f3e8]
+      - generic [ref=f3e9]:
+        - paragraph [ref=f3e10]: Dashboard Trip
+        - paragraph [ref=f3e11]: Karyamas Plantation
+    - navigation [ref=f3e12]:
+      - button "Dashboard" [ref=f3e13] [cursor=pointer]
+      - button "Master Tarif" [ref=f3e15] [cursor=pointer]
+      - button "Nomor Polisi" [ref=f3e18] [cursor=pointer]
+      - button "Master Rute" [ref=f3e22] [cursor=pointer]
+      - button "Master Dermaga" [ref=f3e26] [cursor=pointer]
+      - button "Petugas" [ref=f3e29] [cursor=pointer]
+      - button "Restore Data Mobile" [ref=f3e35] [cursor=pointer]
+      - button "Pengaturan" [ref=f3e41] [cursor=pointer]
+    - button "Logout" [ref=f3e46] [cursor=pointer]
+  - main [ref=f3e50]:
+    - generic [ref=f3e52]:
+      - generic [ref=f3e53]:
+        - heading "Laporan Trip" [level=3] [ref=f3e55]
+        - generic [ref=f3e56]:
+          - generic [ref=f3e57]: Memuat...
+          - button "Refresh" [disabled] [ref=f3e59]
+          - button "Detail Kendaraan" [disabled] [ref=f3e60]
+          - button "Buka detail kendaraan di tab baru" [disabled] [ref=f3e63]
+      - generic [ref=f3e68]:
+        - generic [ref=f3e69]:
+          - generic [ref=f3e70]: Dermaga
+          - combobox "Filter dermaga" [ref=f3e71]:
+            - option "Semua" [selected]
+        - generic [ref=f3e72]:
+          - generic [ref=f3e73]: Rute
+          - combobox "Filter rute" [ref=f3e74]:
+            - option "Semua" [selected]
+        - generic [ref=f3e75]:
+          - generic [ref=f3e76]: Jenis
+          - combobox "Filter jenis kendaraan" [ref=f3e77]:
+            - option "Semua" [selected]
+        - generic [ref=f3e78]:
+          - generic [ref=f3e79]: Golongan
+          - combobox "Filter golongan" [ref=f3e80]:
+            - option "Semua" [selected]
+            - option "Internal"
+            - option "Eksternal"
+            - option "Lokal"
+        - generic [ref=f3e81]:
+          - generic [ref=f3e82]: Tanggal
+          - generic [ref=f3e83]:
+            - textbox "Tanggal mulai" [ref=f3e84]: 2026-11-27
+            - generic [ref=f3e85]: s/d
+            - textbox "Tanggal akhir" [ref=f3e86]: 2026-12-11
+        - button "Reset" [ref=f3e87] [cursor=pointer]
+        - button "Terapkan" [disabled] [ref=f3e88]
+      - table [ref=f3e108]:
+        - rowgroup [ref=f3e109]:
+          - row [ref=f3e110]:
+            - columnheader "Collapse All Expand Header Expand All Show Nominal Foto (0)" [ref=f3e111]:
+              - generic [ref=f3e112]:
+                - generic [ref=f3e113]:
+                  - button "Collapse All" [pressed] [ref=f3e114] [cursor=pointer]
+                  - button "Expand Header" [ref=f3e115] [cursor=pointer]
+                  - button "Expand All" [ref=f3e116] [cursor=pointer]
+                - generic [ref=f3e117]:
+                  - button "Show Nominal" [ref=f3e118] [cursor=pointer]
+                  - button "Foto (0)" [disabled] [ref=f3e122]
+          - row [ref=f3e126]:
+            - columnheader "No Trip" [ref=f3e127]
+            - columnheader "Jam" [ref=f3e128]
+            - columnheader "Durasi" [ref=f3e129]
+            - columnheader "Wilayah" [ref=f3e130]
+            - columnheader "Rute" [ref=f3e131]
+            - columnheader "Petugas" [ref=f3e132]
+            - columnheader "No. Polisi" [ref=f3e133]
+            - columnheader "Jenis Kendaraan" [ref=f3e134]
+            - columnheader "Muatan" [ref=f3e135]
+            - columnheader "Tarif" [ref=f3e136]
+            - columnheader "Foto" [ref=f3e137]
+        - rowgroup [ref=f3e138]:
+          - row [ref=f3e139]:
+            - cell [ref=f3e140]
+            - cell [ref=f3e142]
+            - cell [ref=f3e144]
+            - cell [ref=f3e146]
+            - cell [ref=f3e148]
+            - cell [ref=f3e150]
+            - cell [ref=f3e152]
+            - cell [ref=f3e154]
+            - cell [ref=f3e156]
+            - cell [ref=f3e158]
+            - cell [ref=f3e160]
+          - row [ref=f3e162]:
+            - cell [ref=f3e163]
+            - cell [ref=f3e165]
+            - cell [ref=f3e167]
+            - cell [ref=f3e169]
+            - cell [ref=f3e171]
+            - cell [ref=f3e173]
+            - cell [ref=f3e175]
+            - cell [ref=f3e177]
+            - cell [ref=f3e179]
+            - cell [ref=f3e181]
+            - cell [ref=f3e183]
+          - row [ref=f3e185]:
+            - cell [ref=f3e186]
+            - cell [ref=f3e188]
+            - cell [ref=f3e190]
+            - cell [ref=f3e192]
+            - cell [ref=f3e194]
+            - cell [ref=f3e196]
+            - cell [ref=f3e198]
+            - cell [ref=f3e200]
+            - cell [ref=f3e202]
+            - cell [ref=f3e204]
+            - cell [ref=f3e206]
+          - row [ref=f3e208]:
+            - cell [ref=f3e209]
+            - cell [ref=f3e211]
+            - cell [ref=f3e213]
+            - cell [ref=f3e215]
+            - cell [ref=f3e217]
+            - cell [ref=f3e219]
+            - cell [ref=f3e221]
+            - cell [ref=f3e223]
+            - cell [ref=f3e225]
+            - cell [ref=f3e227]
+            - cell [ref=f3e229]
+          - row [ref=f3e231]:
+            - cell [ref=f3e232]
+            - cell [ref=f3e234]
+            - cell [ref=f3e236]
+            - cell [ref=f3e238]
+            - cell [ref=f3e240]
+            - cell [ref=f3e242]
+            - cell [ref=f3e244]
+            - cell [ref=f3e246]
+            - cell [ref=f3e248]
+            - cell [ref=f3e250]
+            - cell [ref=f3e252]
+          - row [ref=f3e254]:
+            - cell [ref=f3e255]
+            - cell [ref=f3e257]
+            - cell [ref=f3e259]
+            - cell [ref=f3e261]
+            - cell [ref=f3e263]
+            - cell [ref=f3e265]
+            - cell [ref=f3e267]
+            - cell [ref=f3e269]
+            - cell [ref=f3e271]
+            - cell [ref=f3e273]
+            - cell [ref=f3e275]

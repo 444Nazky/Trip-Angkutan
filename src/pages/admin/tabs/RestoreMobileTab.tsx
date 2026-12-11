@@ -50,6 +50,11 @@ function formatBytes(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
 }
 
+/** Hitungan dari server: "-" kalau field-nya tidak dikirim, bukan 0 karangan. */
+function countLabel(value: number | undefined): string {
+  return typeof value === 'number' && Number.isFinite(value) ? String(value) : '-'
+}
+
 function formatRupiah(amount: number): string {
   return `Rp ${Math.round(amount).toLocaleString('id-ID')}`
 }
@@ -138,7 +143,14 @@ export function RestoreMobileTab({ showToast }: RestoreMobileTabProps) {
           setPreviewError(res.error?.message ?? 'Gagal membaca arsip')
           return
         }
-        setPreview(res.data ?? { trips: [] })
+        // Body kosong / tanpa array trips berarti server tidak benar-benar
+        // membaca arsip. Jangan diubah menjadi { trips: [] } karena daftar
+        // kosong lalu terbaca sebagai "arsipnya memang tidak berisi trip".
+        if (!res.data || !Array.isArray(res.data.trips)) {
+          setPreviewError('Server tidak mengembalikan daftar trip dari arsip ini.')
+          return
+        }
+        setPreview(res.data)
       })
       .catch((err: unknown) => {
         if (alive) setPreviewError(err instanceof Error ? err.message : 'Gagal membaca arsip')
@@ -182,7 +194,15 @@ export function RestoreMobileTab({ showToast }: RestoreMobileTabProps) {
         showToast(message, 'error')
         return
       }
-      const data = res.data ?? {}
+      const data = res.data
+      // 200 dengan body kosong bukan bukti apa pun. Hanya tampilkan sukses
+      // kalau server menyatakan success dan mengirim jumlah trip yang valid.
+      if (!data || data.success !== true || typeof data.trips !== 'number' || !Number.isFinite(data.trips)) {
+        const message = 'Server tidak mengonfirmasi hasil restore. Periksa daftar trip sebelum mencoba lagi.'
+        setError(message)
+        showToast(message, 'error')
+        return
+      }
       setResult(data)
       // Trip yang sudah dipulihkan langsung keluar dari daftar agar operator
       // tidak mengulanginya tanpa sengaja.
@@ -194,7 +214,7 @@ export function RestoreMobileTab({ showToast }: RestoreMobileTabProps) {
       showToast(
         clientTripId
           ? '1 trip berhasil dipulihkan'
-          : `Restore selesai: ${data.trips ?? 0} trip dipulihkan`,
+          : `Restore selesai: ${data.trips} trip dipulihkan`,
         'success',
       )
     } finally {
@@ -394,7 +414,9 @@ export function RestoreMobileTab({ showToast }: RestoreMobileTabProps) {
 
             {trips.length === 0 ? (
               <div className="px-4 py-8 text-center text-[12px] text-[var(--admin-text-muted)]">
-                Semua trip di arsip sudah direstore dan keluar dari daftar.
+                {restoredIds.size > 0
+                  ? 'Semua trip di arsip sudah direstore dan keluar dari daftar.'
+                  : 'Arsip ini tidak berisi trip yang bisa direstore.'}
               </div>
             ) : visibleTrips.length === 0 ? (
               <div className="px-4 py-8 text-center text-[12px] text-[var(--admin-text-muted)]">
@@ -476,11 +498,11 @@ export function RestoreMobileTab({ showToast }: RestoreMobileTabProps) {
               <CheckCircle2 size={15} /> Restore berhasil
             </p>
             <ul className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 text-[11px] sm:grid-cols-4">
-              <li>Trip: <span className="font-bold">{result.trips ?? 0}</span></li>
-              <li>Baru: <span className="font-bold">{result.created ?? 0}</span></li>
-              <li>Diperbarui: <span className="font-bold">{result.updated ?? 0}</span></li>
-              <li>Kendaraan: <span className="font-bold">{result.vehicles ?? 0}</span></li>
-              <li>Foto: <span className="font-bold">{result.photos ?? 0}</span></li>
+              <li>Trip: <span className="font-bold">{countLabel(result.trips)}</span></li>
+              <li>Baru: <span className="font-bold">{countLabel(result.created)}</span></li>
+              <li>Diperbarui: <span className="font-bold">{countLabel(result.updated)}</span></li>
+              <li>Kendaraan: <span className="font-bold">{countLabel(result.vehicles)}</span></li>
+              <li>Foto: <span className="font-bold">{countLabel(result.photos)}</span></li>
             </ul>
           </div>
         )}

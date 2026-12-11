@@ -101,7 +101,11 @@ export default function ActiveLocationScreen({ go }: ActiveLocationScreenProps) 
   const point = snapshot?.activePoint
   const active = snapshot?.valid === true && !!point
   const pending = loading && !snapshot
-  const unavailable = !active && !!snapshot?.reason?.toLowerCase().includes('gps')
+  // Tanpa fix GPS atau tanpa snapshot, lokasi petugas belum diketahui. Jangan
+  // mengklaim "di luar titik geofence" — itu status yang berbeda dan belum terbukti.
+  const unavailable = !active && (
+    !gps || !snapshot || !!snapshot.reason?.toLowerCase().includes('gps')
+  )
   const configMissing = !active && snapshot?.configMissing === true
   const neutral = pending || unavailable
   const title = pending
@@ -163,9 +167,11 @@ export default function ActiveLocationScreen({ go }: ActiveLocationScreenProps) 
                 ? `${point.name} · radius ${point.radiusMeters} m`
                 : pending
                   ? 'Mencari sinyal GPS…'
-                  : configMissing
-                    ? 'Hubungi admin untuk mengatur titik.'
-                    : snapshot?.reason ?? 'Titik aktif belum tersedia.'}
+                  : unavailable
+                    ? 'Lokasi belum terdeteksi. Aktifkan izin lokasi lalu tekan Perbarui.'
+                    : configMissing
+                      ? 'Hubungi admin untuk mengatur titik.'
+                      : snapshot?.reason ?? 'Titik aktif belum tersedia.'}
             </p>
           </div>
         </div>
@@ -212,7 +218,7 @@ export default function ActiveLocationScreen({ go }: ActiveLocationScreenProps) 
                   ? 'bg-emerald-100 text-emerald-700'
                   : 'bg-amber-100 text-amber-700'
             }`}>
-              {neutral ? 'Menunggu GPS' : active ? 'Di dalam area' : 'Di luar area'}
+              {neutral ? (pending ? 'Menunggu GPS' : 'Lokasi belum terdeteksi') : active ? 'Di dalam area' : 'Di luar area'}
             </span>
           </div>
           <OfflineMapPreview

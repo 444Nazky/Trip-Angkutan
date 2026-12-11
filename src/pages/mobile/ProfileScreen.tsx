@@ -18,6 +18,22 @@ interface ProfileScreenProps {
   go: (s: MobileScreen) => void
 }
 
+/**
+ * Inisial nama untuk avatar. Server mengirim `initials`, tetapi roster lokal
+ * atau data lama bisa belum punya nilainya, jadi dihitung ulang dari nama.
+ */
+function initialsOf(name: string, stored?: string): string {
+  const fromName = name
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)
+    .map(part => part[0])
+    .join('')
+    .toUpperCase()
+    .slice(0, 2)
+  return (stored || fromName || '?').toUpperCase()
+}
+
 
 
 
@@ -150,7 +166,10 @@ export default function ProfileScreen({ go }: ProfileScreenProps) {
 
 
   const regionLabel = regionDisplayName(officer.region, officer.regionName) || '—'
-  const myTrips = trips.filter(t => t.officerId ? String(t.officerId) === String(officer.id) : t.officer === officer.name)
+  // Trip batal tidak dihitung, sama seperti layar Riwayat dan Rekap.
+  const myTrips = trips
+    .filter(t => t.officerId ? String(t.officerId) === String(officer.id) : t.officer === officer.name)
+    .filter(t => !t.canceled)
 
   const units = new Set(
     myTrips
@@ -169,10 +188,17 @@ export default function ProfileScreen({ go }: ProfileScreenProps) {
 
       <section className="bg-[#0F172A] rounded-2xl p-5 mb-4">
         <div className="flex items-center gap-4 mb-4">
-          <img src="/assets/guest-profile.jpeg" alt={officer.name} className="w-16 h-16 rounded-2xl object-cover" />
+          <div
+            aria-hidden="true"
+            className="flex w-16 h-16 shrink-0 items-center justify-center rounded-2xl bg-blue-500/20 text-blue-300 text-[22px] font-black tracking-wide"
+          >
+            {initialsOf(officer.name, officer.initials)}
+          </div>
           <div className="min-w-0">
             <p className="text-white font-bold text-[16px] leading-tight">{officer.name}</p>
-            <p className="text-blue-400 text-[12px] mt-0.5">@{officer.username || officer.name.toLowerCase().replace(/\s+/g, '')}</p>
+            {officer.username ? (
+              <p className="text-blue-400 text-[12px] mt-0.5">@{officer.username}</p>
+            ) : null}
             <div className="flex items-center gap-1.5 mt-2">
               <div className="w-2 h-2 rounded-full bg-emerald-400" />
               <span className="text-emerald-400 text-[11px] font-bold">REGION : {regionLabel}</span>
@@ -238,7 +264,7 @@ export default function ProfileScreen({ go }: ProfileScreenProps) {
       <section className="tcard overflow-hidden">
         <div className="px-4 pb-2 pt-3">
           <h3 className="text-xs font-semibold text-slate-800">Koneksi</h3>
-          <p className="mt-0.5 text-[10px] text-slate-400">Status jaringan</p>
+          <p className="mt-0.5 text-[10px] text-slate-400">Status jaringan perangkat</p>
         </div>
         <div className="divide-y divide-slate-100">
           <div className="flex items-center gap-3 px-4 py-3">
@@ -246,8 +272,8 @@ export default function ProfileScreen({ go }: ProfileScreenProps) {
               {isOnline ? <Wifi size={16} /> : <WifiOff size={16} />}
             </span>
             <div className="min-w-0 flex-1">
-              <p className="text-xs font-medium text-slate-800">Jaringan intranet</p>
-              <p className="text-[10px] text-slate-400">{isOnline ? 'Terhubung ke internet' : 'Sedang offline'}</p>
+              <p className="text-xs font-medium text-slate-800">Koneksi internet</p>
+              <p className="text-[10px] text-slate-400">{isOnline ? 'Perangkat terhubung ke internet' : 'Perangkat tanpa koneksi internet'}</p>
             </div>
             <span className={`rounded-full px-2 py-1 text-[10px] font-semibold ${isOnline ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500'}`}>
               {isOnline ? 'Online' : 'Offline'}

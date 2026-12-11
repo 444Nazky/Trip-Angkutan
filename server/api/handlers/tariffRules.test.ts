@@ -8,7 +8,7 @@
  *   deno test --allow-env --allow-net server/api/handlers/tariffRules.test.ts
  */
 
-import { assertEquals } from "https://deno.land/std@0.224.0/assert/mod.ts";
+import { assertEquals, assertRejects } from "https://deno.land/std@0.224.0/assert/mod.ts";
 
 const BADAU = "11111111-1111-4111-8111-111111111111";
 const BELITUNG = "22222222-2222-4222-8222-222222222222";
@@ -67,7 +67,14 @@ const server = Deno.serve({ port: 0, hostname: "127.0.0.1", onListen: () => {} }
 
 Deno.env.set("POSTGREST_URL", `http://127.0.0.1:${(server.addr as Deno.NetAddr).port}`);
 
-const { resolveTariff, getMasterTariffs, invalidateTariffCache } = await import("./tariffRules.ts");
+// Server kedua yang SELALU gagal: dipakai membuktikan galat baca DB tidak
+// berubah menjadi "tarif 0 / daftar kosong". `postgrestUrl()` membaca env di
+// setiap request, jadi cukup menukar POSTGREST_URL selama satu test.
+const broken = Deno.serve({ port: 0, hostname: "127.0.0.1", onListen: () => {} }, () =>
+  Response.json({ message: "database tidak dapat dihubungi", code: "08006" }, { status: 500 }));
+const brokenUrl = `http://127.0.0.1:${(broken.addr as Deno.NetAddr).port}`;
+
+const { resolveTariff, getMasterTariffs, getRegionTariffs, invalidateTariffCache } = await import("./tariffRules.ts");
 
 Deno.test("region dengan baris sendiri memakai harganya", async () => {
   invalidateTariffCache();
@@ -142,11 +149,52 @@ Deno.test("master tarif mobile mengikuti region petugas, bukan BADAU", async () 
   assertEquals(rows[0].loaded_tariff, 45000);
 });
 
-Deno.test("master tarif mobile tanpa region memakai BADAU", async () => {
+Deno.test("master tarif mobile tanpa region melempar, bukan memakai kode BADAU", async () => {
   invalidateTariffCache();
-  const rows = await getMasterTariffs(null);
-  assertEquals(rows.length, 1);
-  assertEquals(rows[0].loaded_tariff, 50000);
+  // Dulu kode literal "BADAU" dicari di kolom code; setelah DB pindah ke KMP1
+  // pencarian itu kosong. Sekarang region yang tidak diketahui = galat.
+  await assertRejects(
+    () => getMasterTariffs(null),
+    Error,
+    "region petugas tidak diketahui",
+  );
 });
 
-Deno.test("cleanup", () => server.shutdown());
+Deno.test("galat baca tarif region dilempar, bukan menjadi daftar kosong", async () => {
+  invalidateTariffCache();
+  const previous = Deno.env.get("POSTGREST_URL")!;
+  Deno.env.set("POSTGREST_URL", brokenUrl);
+  try {
+    await assertRejects(() => getRegionTariffs(true), Error, "Gagal membaca tarif region");
+  } finally {
+    Deno.env.set("POSTGREST_URL", previous);
+    invalidateTariffCache();
+  }
+});
+
+Deno.test("resolveTariff tidak menyimpulkan 'tanpa-tarif' saat DB gagal", async () => {
+  invalidateTariffCache();
+  const previous = Deno.env.get("POSTGREST_URL")!;
+  Deno.env.set("POSTGREST_URL", brokenUrl);
+  try {
+    await assertRejects(
+      () =>
+        resolveTariff({
+          regionId: BELITUNG,
+          vehicleType: "motor",
+          hasLoad: true,
+          golongan: "II",
+          kategori: "Eksternal",
+        }),
+      Error,
+    );
+  } finally {
+    Deno.env.set("POSTGREST_URL", previous);
+    invalidateTariffCache();
+  }
+});
+
+Deno.test("cleanup", () => {
+  server.shutdown();
+  broken.shutdown();
+});

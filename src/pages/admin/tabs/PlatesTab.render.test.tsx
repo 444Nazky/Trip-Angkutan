@@ -23,6 +23,7 @@ import { fetchPlates, movePlateStatus, createPlate, updatePlate } from '../../..
 
 const db = vi.hoisted(() => ({
   plates: [] as any[],
+  registrations: [] as any[] | null,
   moveCalls: [] as { id: string; status: string }[],
 }))
 
@@ -31,7 +32,7 @@ vi.mock('../../../services/plates', async (importOriginal) => {
   return {
     ...actual,
     fetchPlates: vi.fn(async () => db.plates.map((p) => ({ ...p }))),
-    fetchPlateRegistrations: vi.fn(async () => []),
+    fetchPlateRegistrations: vi.fn(async () => db.registrations),
     createPlate: vi.fn(async () => ({ ok: true as const, data: 'new-id' })),
     updatePlate: vi.fn(async () => ({ ok: true as const })),
     deletePlate: vi.fn(async () => ({ ok: true as const })),
@@ -68,6 +69,7 @@ function seedDb() {
     { id: 'p-tmb', plate: 'B 9999 ZZ', owner: null, sid: 'A000004', unit: 'SJRE', application: 'MOTOR GRADER', object_type: 'MTR GRADER', origin_region_id: null, origin_region_name: null, status: 'tambahan', pending_status: 'lokal', golongan: 'III', is_active: 1, created_at: '' },
   ]
   db.moveCalls = []
+  db.registrations = []
 }
 
 describe('PlatesTab (kartu golongan + Tambahan)', () => {
@@ -358,5 +360,34 @@ describe('PlatesTab (kartu golongan + Tambahan)', () => {
       Array.from(s.querySelectorAll('option')).map((o) => o.value),
     )
     expect(options).toContain('tambahan')
+  })
+
+  it('history kosong yang dikonfirmasi server menampilkan "Belum ada pendaftaran"', async () => {
+    db.registrations = []
+    await renderTab()
+    expect(container.textContent).toContain('Belum ada pendaftaran dari mobile')
+  })
+
+  it('history gagal dimuat TIDAK mengklaim belum ada pendaftaran', async () => {
+    db.registrations = null
+    await renderTab()
+
+    const body = container.textContent ?? ''
+    expect(body).not.toContain('Belum ada pendaftaran dari mobile')
+    expect(body).toContain('Riwayat pendaftaran tidak dapat dimuat dari server')
+    expect(body).toContain('(gagal dimuat)')
+  })
+
+  it('history yang berhasil tampil sebagai baris tabel', async () => {
+    db.registrations = [
+      { id: 'r-1', plate: 'B 7777 RR', created_at: '2026-11-01T01:00:00.000Z', officer_name: 'Petugas Tiga', dermaga_name: 'SJRE' },
+    ]
+    await renderTab()
+
+    const body = container.textContent ?? ''
+    expect(body).toContain('B 7777 RR')
+    expect(body).toContain('Petugas Tiga')
+    expect(body).not.toContain('Belum ada pendaftaran dari mobile')
+    expect(body).toContain('(1 terbaru)')
   })
 })

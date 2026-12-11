@@ -390,6 +390,48 @@ describe('RegionTab (render harness)', () => {
     // Pesan yang sama juga tampil di dalam form (bukan cuma toast).
     expect(container.textContent ?? '').toContain('Nama dermaga wajib diisi')
   })
+
+  it('mengurutkan wilayah secara alfabetis, tanpa wilayah yang dipaksa di atas', async () => {
+    ;(db.regions as RowRegion[]).push({ id: 'r-aaa', name: 'Wilayah Aaa', code: 'AAA' })
+    ;(db.dermagas as RowDermaga[]).push(
+      { id: 'd-aaa', region_id: 'r-aaa', name: 'Dermaga Aaa', code: 'AAA1' },
+      { id: 'd-master', region_id: 'r-master', name: 'Dermaga Badau Satu', code: 'BD1' },
+    )
+    await renderTab()
+
+    const body = container.textContent ?? ''
+    const posAaa = body.indexOf('Wilayah Aaa')
+    const posBadau = body.indexOf('Wilayah Badau')
+    const posSindang = body.indexOf('Wilayah Sindang')
+    expect(posAaa).toBeGreaterThanOrEqual(0)
+    expect(posBadau).toBeGreaterThanOrEqual(0)
+    expect(posSindang).toBeGreaterThanOrEqual(0)
+    expect(posAaa).toBeLessThan(posBadau)
+    expect(posBadau).toBeLessThan(posSindang)
+  })
+
+  it('menampilkan usulan kode dermaga di form dan memakai kode yang dikonfirmasi admin', async () => {
+    await renderTab()
+
+    await setValue(container.querySelector('select') as HTMLSelectElement, 'r-sbdz')
+    await setValue(container.querySelector('input[placeholder="cth: Dermaga Badau"]') as HTMLInputElement, 'Dermaga Baru')
+
+    const codeInput = container.querySelector('input[placeholder="otomatis dari nama"]') as HTMLInputElement
+    expect(codeInput).toBeTruthy()
+    expect(codeInput.value).toBe('DERMAGABARU')
+    expect(container.textContent ?? '').toContain('Kode Dermaga')
+
+    // Kode usulan bisa diubah sebelum disimpan.
+    await setValue(codeInput, 'kode-pilihan')
+    await click(buttonByText('Tambah Dermaga'))
+
+    expect(createDermaga).toHaveBeenCalledWith({
+      region_id: 'r-sbdz',
+      name: 'Dermaga Baru',
+      code: 'KODE-PILIHAN',
+    })
+    expect(toasts.at(-1)?.msg).toBe('Dermaga ditambahkan ke database')
+  })
 })
 
 // Dipakai hanya agar import tetap terpakai di mata TS (mock-nya yang dipanggil).

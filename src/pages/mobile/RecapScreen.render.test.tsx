@@ -336,6 +336,24 @@ describe('Rekap Trip mobile', () => {
     expect(container.textContent).toContain('Kode trip disalin')
   })
 
+  it('menandai satuan tiap kartu ringkasan: Ponton Kosong dalam trip, muatan dalam unit', async () => {
+    seedTrips()
+    await render()
+
+    const kosong = container.querySelector('.stat-kosong')?.textContent ?? ''
+    const muatan = container.querySelector('.stat-muatan')?.textContent ?? ''
+    const tanpa = container.querySelector('.stat-tanpa')?.textContent ?? ''
+
+    // Angka tidak berubah: 1 trip kosong, 1 kendaraan bermuatan, 1 tanpa muatan.
+    expect(kosong).toContain('1')
+    expect(kosong).toContain('trip')
+    expect(kosong).not.toContain('unit')
+    expect(muatan).toContain('unit')
+    expect(muatan).not.toContain('trip')
+    expect(tanpa).toContain('unit')
+    expect(tanpa).not.toContain('trip')
+  })
+
   it('toggle Lihat Detail menyembunyikan dan mengembalikan tampilan normal', async () => {
     await render()
     expect(container.textContent).toContain('Lihat Detail')

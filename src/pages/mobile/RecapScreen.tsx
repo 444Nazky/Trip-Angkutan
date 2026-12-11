@@ -264,16 +264,19 @@ export default function RecapScreen({ go, onBack, embedded = false }: RecapScree
                 <Ship size={22} className="mx-auto text-[#2E86C1]" />
                 <p className="mt-1 text-[10px] font-bold leading-tight text-[#1F618D]">Ponton<br />Kosong</p>
                 <p className="stat-num-kosong mt-0.5 text-[24px] font-black leading-none">{recap.pontonKosong}</p>
+                <p className="mt-1 text-[9px] font-semibold uppercase tracking-wide text-[#1F618D]">trip</p>
               </div>
               <div className="stat-muatan rounded-2xl px-2 py-3 text-center">
                 <Container size={22} className="mx-auto text-[#239B56]" />
                 <p className="mt-1 text-[10px] font-bold leading-tight text-[#1E8449]">Ada<br />Muatan</p>
                 <p className="stat-num-muatan mt-0.5 text-[24px] font-black leading-none">{recap.totalLoaded}</p>
+                <p className="mt-1 text-[9px] font-semibold uppercase tracking-wide text-[#1E8449]">unit</p>
               </div>
               <div className="stat-tanpa rounded-2xl px-2 py-3 text-center">
                 <Package size={22} className="mx-auto text-[#D35400]" />
                 <p className="mt-1 text-[10px] font-bold leading-tight text-[#A04000]">Tanpa<br />Muatan</p>
                 <p className="stat-num-tanpa mt-0.5 text-[24px] font-black leading-none">{recap.totalEmpty}</p>
+                <p className="mt-1 text-[9px] font-semibold uppercase tracking-wide text-[#A04000]">unit</p>
               </div>
             </div>
 

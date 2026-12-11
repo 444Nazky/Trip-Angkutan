@@ -11,6 +11,19 @@ interface OfficerSwitchScreenProps {
   go: (s: MobileScreen) => void
 }
 
+/** Inisial nama untuk avatar (server bisa mengirim `initials`, data lama belum). */
+function initialsOf(name: string, stored?: string): string {
+  const fromName = name
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)
+    .map(part => part[0])
+    .join('')
+    .toUpperCase()
+    .slice(0, 2)
+  return (stored || fromName || '?').toUpperCase()
+}
+
 
 
 
@@ -90,11 +103,12 @@ Mode offline. Memakai data terakhir tersimpan.
               o.status === 'Nonaktif' ? 'opacity-50 cursor-not-allowed' : 'hover:shadow-md active:scale-[0.98]'
             }`}
           >
-            <img
-              src="/assets/guest-profile.jpeg"
-              alt={`Foto profil ${o.name}`}
-              className="w-12 h-12 rounded-2xl object-cover shrink-0"
-            />
+            <div
+              aria-hidden="true"
+              className="flex w-12 h-12 shrink-0 items-center justify-center rounded-2xl bg-[#DCE8F2] text-[#0B4F7A] text-[16px] font-black tracking-wide"
+            >
+              {initialsOf(o.name, o.initials)}
+            </div>
             <div className="flex-1 min-w-0">
               <p className="font-bold text-slate-900 text-[13px]">{o.name}</p>
               <p className="text-[11px] text-slate-400">{o.username ? `@${o.username}` : (o.regionName || o.region)}</p>
