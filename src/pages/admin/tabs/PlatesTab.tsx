@@ -363,13 +363,13 @@ export function PlatesTab({ plates, onPlatesChange, showToast }: PlatesTabProps)
             type="button"
             onClick={() => setFilterGolongan(prev => (prev === g ? 'all' : g))}
             aria-pressed={filterGolongan === g}
-            title={g === 'tambahan' ? 'Plat baru dari mobile yang belum digolongkan' : `Tampilkan kartu ${GROUP_LABEL[g]}`}
+            title={g === 'tambahan' ? 'Plat baru yang belum digolongkan' : `Tampilkan kartu ${GROUP_LABEL[g]}`}
             className={`rounded-2xl border bg-white p-4 text-left shadow-sm transition hover:shadow ${
               g === 'tambahan' ? 'border-purple-200' : 'border-slate-200'
             } ${filterGolongan === g ? 'ring-2 ring-blue-500' : ''}`}
           >
             <div className="text-[11px] font-bold uppercase tracking-wide text-slate-500">
-              {g === 'tambahan' ? 'Tambahan (dari mobile)' : GROUP_LABEL[g]}
+              {GROUP_LABEL[g]}
             </div>
             <div className="mt-1 flex items-center justify-center gap-2">
               <span className="text-4xl font-black text-slate-900">{countBy[g]}</span>
@@ -436,7 +436,7 @@ export function PlatesTab({ plates, onPlatesChange, showToast }: PlatesTabProps)
           >
             <header className="flex flex-wrap items-center justify-between gap-2 bg-[#1e293b] px-3.5 py-2">
               <h4 className="text-[13px] font-semibold text-white">
-                {group === 'tambahan' ? 'Tambahan (plat baru dari mobile)' : `Golongan ${GROUP_LABEL[group]}`}
+                {group === 'tambahan' ? 'Tambahan' : `Golongan ${GROUP_LABEL[group]}`}
               </h4>
               {group === 'tambahan' && (
                 <p className="text-[11px] font-normal text-slate-300">

@@ -174,7 +174,7 @@ describe('PlatesTab (kartu golongan + Tambahan)', () => {
     await renderTab()
     const sections = Array.from(container.querySelectorAll('section'))
     expect(sections.length).toBe(4)
-    const tambahan = sections.find((s) => (s.textContent ?? '').includes('plat baru dari mobile'))
+    const tambahan = sections.find((s) => (s.getAttribute('aria-label') ?? '') === 'Kartu Tambahan')
     expect(tambahan).toBeTruthy()
     expect(tambahan!.textContent).toContain('B 9999 ZZ')
     expect(tambahan!.textContent).not.toContain('B 1111 AA')
@@ -186,7 +186,7 @@ describe('PlatesTab (kartu golongan + Tambahan)', () => {
   it('opsi Pindah memanggil movePlateStatus lalu daftar dimuat ulang', async () => {
     await renderTab()
     const tambahan = Array.from(container.querySelectorAll('section')).find((s) =>
-      (s.textContent ?? '').includes('plat baru dari mobile'),
+      (s.getAttribute('aria-label') ?? '') === 'Kartu Tambahan',
     )!
     const select = tambahan.querySelector('select[aria-label="Pindah B 9999 ZZ ke golongan"]') as HTMLSelectElement
     expect(select).toBeTruthy()
@@ -218,7 +218,7 @@ describe('PlatesTab (kartu golongan + Tambahan)', () => {
   it('kartu Tambahan menampilkan golongan pilihan mobile dan memakainya sebagai nilai awal Pindah', async () => {
     await renderTab()
     const tambahan = Array.from(container.querySelectorAll('section')).find((s) =>
-      (s.textContent ?? '').includes('plat baru dari mobile'),
+      (s.getAttribute('aria-label') ?? '') === 'Kartu Tambahan',
     )!
     // Golongan sementara dari form mobile tampil di kolom Golongan.
     expect(tambahan.textContent).toContain('Lokal')
