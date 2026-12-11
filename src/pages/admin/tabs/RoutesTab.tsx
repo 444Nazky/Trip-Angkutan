@@ -223,12 +223,16 @@ export function RoutesTab({ showToast }: RoutesTabProps) {
       return
     }
     const routeCode = routeCodeOf(r)
-    const origin = r.route_from.trim().toUpperCase()
+    const routeName = r.name.trim().toUpperCase()
     const scoped = all.filter(p => !p.dermagaId || p.dermagaId === r.dermaga_id)
-    const exact = scoped.filter(p =>
-      p.allowedRouteCodes.some(c => normalizeRouteCode(c) === routeCode))
-    const points = (exact.length ? exact : scoped.filter(p =>
-      p.locationName.toUpperCase().includes(origin))).slice(0, 1)
+    // Utamakan titik yang NAMANYA sama dengan nama rute. Dua rute uji boleh
+    // punya kode FROM-TO yang sama; tanpa pencocokan nama, keduanya berbagi
+    // satu titik dan titik rute kedua tidak pernah bisa dikelola terpisah.
+    const byName = scoped.filter(p => p.locationName.trim().toUpperCase() === routeName)
+    const exact = byName.length
+      ? byName
+      : scoped.filter(p => p.allowedRouteCodes.some(c => normalizeRouteCode(c) === routeCode))
+    const points = exact.slice(0, 1)
     const mapped: GeofencePoint[] = points
       .map(p => ({
         id: p.id,
@@ -414,13 +418,9 @@ export function RoutesTab({ showToast }: RoutesTabProps) {
     // Titik disimpan untuk ASAL rute ini dan dipakai semua rute yang berangkat
     // dari asal yang sama. Rute SJRE–SBDZ dan SBDZ–SJRE tetap punya titik
     // masing-masing (SJRE dan SBDZ), jadi admin tidak mengatur berkali-kali.
-    const origin = currentRouteForGeofence.route_from.trim().toUpperCase()
-    const originCodes = [...new Set(
-      routeRows
-        .filter(r => r.route_from.trim().toUpperCase() === origin)
-        .map(r => routeCodeOf(r)),
-    )]
-    if (!originCodes.length) originCodes.push(routeCodeOf(currentRouteForGeofence))
+    // Satu titik per RUTE (bukan per asal): rute duplikat untuk pengujian
+    // tetap punya titik masing-masing dan tidak saling menimpa.
+    const originCodes = [routeCodeOf(currentRouteForGeofence)]
     const data = {
       locationName,
       pointType: 'start' as const,
