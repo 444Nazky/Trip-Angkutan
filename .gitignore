@@ -106,3 +106,7 @@ server/api/.env.secrets
 # Backup data trip dari cleardata.sh (jangan pernah di-commit)
 /backup/
 /data/storage/backup/
+
+# Artefak audit/koordinasi dan graph builder: bukan sumber aplikasi
+/.playwright-mcp/
+/graphify-out/
