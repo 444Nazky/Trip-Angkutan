@@ -106,6 +106,12 @@ export default function VehicleFormScreen({ go, onBack }: VehicleFormScreenProps
   const [plateResolved, setPlateResolved] = useState<{ category: string; application: string | null } | null>(null)
   /** Jenis kendaraan yang terakhir diisi otomatis (untuk dibersihkan saat plat berubah). */
   const autoTypeRef = useRef<string | null>(null)
+  /** false setelah layar ditinggalkan: jawaban async tidak boleh menulis draft. */
+  const mountedRef = useRef(true)
+  useEffect(() => {
+    mountedRef.current = true
+    return () => { mountedRef.current = false }
+  }, [])
 
   const lastValueRef = useRef(plate)
 
@@ -161,7 +167,8 @@ export default function VehicleFormScreen({ go, onBack }: VehicleFormScreenProps
     if (!status) return ''
     const registered = offlinePlates.find(
       row => row.status === status
-        && String(row.application ?? '').trim().toUpperCase() === 'DEFAULT',
+        && (row.isDefault === true
+          || String(row.application ?? '').trim().toUpperCase() === 'DEFAULT'),
     )
     return registered?.plate || DEFAULT_PLATE_BY_CATEGORY[cat] || ''
   }
@@ -176,7 +183,7 @@ export default function VehicleFormScreen({ go, onBack }: VehicleFormScreenProps
    */
   const serverConfirmsInternal = (plateValue: string): boolean =>
     check?.found === true
-    && check.status === 'internal'
+    && (check.registeredStatus ?? check.status) === 'internal'
     && normalizePlateKey(check.plate) === normalizePlateKey(plateValue)
 
   const plateFormatOk = PLATE_REGEX_STRICT.test(plate.trim())
@@ -247,15 +254,24 @@ export default function VehicleFormScreen({ go, onBack }: VehicleFormScreenProps
     plateValue: string,
     status: string | null | undefined,
     application: string | null | undefined,
+    opts?: { guardPlate?: boolean },
   ) => {
     const autoCategory = (status && PLATE_STATUS_CATEGORY[status]) || ''
     if (!autoCategory) return
-    // Jawaban async bisa tiba setelah petugas mengganti nomor polisi.
-    if (normalizePlateKey(vehicleFormRef.current.plate) !== normalizePlateKey(plateValue)) return
+    // Jawaban async bisa tiba setelah petugas mengganti nomor polisi. Untuk
+    // jalur offline yang sinkron, `plateValue` memang plat yang baru diisi.
+    if (opts?.guardPlate !== false
+      && normalizePlateKey(vehicleFormRef.current.plate) !== normalizePlateKey(plateValue)) return
+    if (!mountedRef.current) return
     const autoType = status === 'internal' ? meaningfulApplication(application) : ''
     autoTypeRef.current = autoType || null
     setPlateResolved({ category: autoCategory, application: autoType || null })
     const next = { ...vehicleFormRef.current, category: autoCategory }
+    // Jalur sinkron (offline/isi-cepat) bisa berjalan sebelum render: ref
+    // masih berisi nomor plat lama, jadi nomor yang baru ikut ditulis ulang.
+    if (opts?.guardPlate === false) {
+      next.plate = formatPlateNumber(sanitizePlateInput(plateValue)) || vehicleFormRef.current.plate
+    }
     if (autoType) next.type = autoType
     if (!loadChoiceApplies(next.category, next.type)) next.load = 'loaded'
     patchDraft({ vehicleForm: next })
@@ -263,30 +279,40 @@ export default function VehicleFormScreen({ go, onBack }: VehicleFormScreenProps
 
   const runCheck = async (p: string) => {
     if (!p.trim()) return
-    // Kategori Internal wajib cocok dengan master admin. Jangan tampilkan
-    // status server yang bisa menyesatkan bila plat tidak terdaftar.
-    if (
-      isInternalCategory
-      && internalPlates.length > 0
-      && !isRegisteredInternalPlate(p, offlinePlates)
-      && !serverConfirmsInternal(p)
-    ) {
-      setPlateError('Nomor plat ini bukan kendaraan internal. Plat internal wajib didaftarkan admin di dashboard.')
-      setCheck(null)
-      return
-    }
     setPlateError('')
     // Jalur cepat offline: master di perangkat langsung menentukan kategori
     // tanpa menunggu server (penting saat sinyal hilang di lapangan).
     const offlineHit = findOfflinePlate(p)
-    if (offlineHit?.status) applyPlateMaster(p, offlineHit.status, offlineHit.application)
+    if (offlineHit?.status) {
+      applyPlateMaster(p, offlineHit.status, offlineHit.application, { guardPlate: false })
+    }
     const res = await checkPlate(p, null)
+    // Layar sudah ditinggalkan / plat sudah diganti: jangan tulis apa pun.
+    if (!mountedRef.current) return
+    if (normalizePlateKey(vehicleFormRef.current.plate) !== normalizePlateKey(p)) return
+
     setCheck(res || null)
+    // Status MENTAH (registeredStatus) menentukan kunci kategori. Plat
+    // 'tambahan' tetap boleh digolongkan petugas walau status turunannya
+    // lokal/eksternal untuk keperluan tarif.
+    const rawStatus = res?.registeredStatus ?? res?.status
     // Plat DIKENALI master (server maupun cache offline, found=true) ->
     // kategori mengikuti status master, petugas tidak perlu memilih manual.
     // Plat TAK DIKENAL (found=false / null) -> kategori tetap pilihan manual
     // petugas, dan penyimpanan memakai status 'tambahan' (lihat pushVehicle).
-    if (res?.found && res.status) applyPlateMaster(p, res.status, res.application)
+    if (res?.found && rawStatus) applyPlateMaster(p, rawStatus, res.application)
+
+    // Kategori Internal hanya sah untuk plat internal. Cek ke server dulu
+    // karena paket offline bisa terfilter per unit petugas.
+    if (
+      isInternalCategory
+      && !isRegisteredInternalPlate(p, offlinePlates)
+      && res != null
+      && !(res.found && rawStatus === 'internal')
+    ) {
+      setPlateError('Nomor plat ini bukan kendaraan internal. Plat internal wajib didaftarkan admin di dashboard.')
+      setCheck(null)
+    }
   }
 
   const setField = (p: Partial<{ plate: string; type: string; category: string; load: 'loaded' | 'empty' }>) => {
@@ -376,6 +402,9 @@ export default function VehicleFormScreen({ go, onBack }: VehicleFormScreenProps
     if (!defaultPlate) return
     const formatted = formatPlateNumber(sanitizePlateInput(defaultPlate))
     lastValueRef.current = formatted
+    autoTypeRef.current = null
+    setPlateResolved(null)
+    setCheck(null)
     setField({ plate: formatted })
     setPlateError('')
     void runCheck(formatted)
@@ -446,7 +475,9 @@ export default function VehicleFormScreen({ go, onBack }: VehicleFormScreenProps
     const matchedCheck = check && normalizePlateKey(check.plate) === normalizePlateKey(plate) ? check : null
     const isNew = matchedCheck ? (matchedCheck.isNew ?? !matchedCheck.found) : !offlineHit
     const resolvedStatus =
-      (matchedCheck?.found ? matchedCheck.status : null) ?? offlineHit?.status ?? null
+      (matchedCheck?.found
+        ? (matchedCheck.registeredStatus ?? matchedCheck.status)
+        : null) ?? offlineHit?.status ?? null
     const resolvedApplication = matchedCheck?.application ?? offlineHit?.application ?? null
     const plateStatus = !isNew && resolvedStatus ? resolvedStatus : 'tambahan'
     // Master menang atas pilihan manual: plat yang dikenali tetap disimpan

@@ -398,6 +398,9 @@ Deno.test("POST /plates/check 'tambahan' ditagih seperti plat baru (lokal/ekster
   // Region asal (SBDZ) != region cek (BADAU) -> eksternal, bukan 'tambahan'.
   assertEquals(body.status, "eksternal", `tambahan harus diturunkan jadi eksternal: ${JSON.stringify(body)}`);
   assertStringIncludes(JSON.stringify(body), "eksternal");
+  // Status mentah tetap 'tambahan' -> form mobile TIDAK mengunci kategori,
+  // petugas masih bisa menggolongkannya.
+  assertEquals(body.registeredStatus, "tambahan");
 });
 
 Deno.test("POST /plates/check mengembalikan application untuk autofill jenis kendaraan", async () => {
@@ -424,4 +427,7 @@ Deno.test("POST /plates/check mengembalikan application untuk autofill jenis ken
   // Kolom Application ikut ke HP supaya form bisa mengisi jenis kendaraan
   // otomatis untuk plat internal yang dikenali.
   assertEquals(body.application, "LIGHT VEHICLE INVENTARIS STAFF");
+  // Status mentah ikut dikirim: form hanya mengunci kategori untuk status
+  // internal/lokal/eksternal, bukan status turunan tarif.
+  assertEquals(body.registeredStatus, "internal");
 });

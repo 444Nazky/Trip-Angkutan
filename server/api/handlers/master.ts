@@ -491,6 +491,11 @@ export async function getOfflineMasterPack(req: Request): Promise<Response> {
         // `application` = jenis kendaraan (data organisasi, bukan data pribadi)
         // ikut dikirim agar form mobile bisa mengisi otomatis untuk plat internal.
         application: String(p.application ?? "").trim() || null,
+        // Penanda baris default yang sama dengan dashboard admin. `sid` dan
+        // `unit` tidak ikut ke HP, jadi penanda ini yang dipakai tombol
+        // isi-cepat di form mobile.
+        isDefault: DEFAULT_PLATE_KEYS.has(normalizePlateKey(p.plate))
+          || String(p.sid ?? "").trim().toUpperCase() === "DEFAULT",
         unit: String(p.unit ?? "").trim().toUpperCase(),
         sid: String(p.sid ?? "").trim(),
       }))

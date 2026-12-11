@@ -26,6 +26,14 @@ export interface PlateCheck {
   tariffAmount: number
   /** Kolom Application dari master plat (dipakai autofill jenis kendaraan). */
   application?: string | null
+  /**
+   * Status MENTAH dari master plat (termasuk 'tambahan').
+   *
+   * `status` di atas adalah hasil turunan untuk tarif — plat 'tambahan' bisa
+   * tampil 'eksternal'. Form mobile hanya mengunci kategori bila status
+   * mentah ini internal/lokal/eksternal.
+   */
+  registeredStatus?: PlateStatus | null
   /** true bila hasil dihitung dari cache lokal (server tidak terjangkau). */
   offline?: boolean
   /**
@@ -111,6 +119,7 @@ export function checkPlateOffline(
     checkpointRegionCode: getOfflineRegionCode(checkpointRegionId),
     tariffAmount,
     application: registered?.application ?? null,
+    registeredStatus: registered?.status ?? null,
     offline: true,
     isNew: !registered,
   }

@@ -229,6 +229,8 @@ describe('checkPlateOffline', () => {
     expect(res?.checkpointRegionId).toBe('reg-bekasi')
     // application dari master ikut ke hasil cek offline untuk autofill form.
     expect(res?.application).toBe('Operasional')
+    // Status mentah tetap 'internal' (dipakai untuk mengunci kategori).
+    expect(res?.registeredStatus).toBe('internal')
   })
 
   it('plat lokal dari region lain menjadi eksternal', () => {

@@ -468,6 +468,10 @@ export async function checkPlate(req: Request): Promise<Response> {
       plate: registered?.plate || norm,
       owner: registered?.owner || null,
       application: registered?.application || null,
+      // Status mentah dari master (termasuk 'tambahan'). `status` di bawah
+      // adalah hasil turunan untuk tarif; form mobile hanya boleh mengunci
+      // kategori bila status mentahnya internal/lokal/eksternal.
+      registeredStatus: registered?.status ?? null,
       status,
       jenisTarif,
       originRegionId: origin,

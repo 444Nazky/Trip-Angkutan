@@ -24,6 +24,7 @@ interface OfflinePlateMock {
   plate: string
   status: 'internal' | 'lokal' | 'eksternal'
   application?: string | null
+  isDefault?: boolean
   originRegionId: string | null
   originRegionCode: string | null
 }
@@ -408,6 +409,7 @@ describe('VehicleFormScreen: auto-kategori + status tambahan', () => {
         plate: 'KB 9998 LKL',
         status: 'lokal',
         application: 'DEFAULT',
+        isDefault: true,
         originRegionId: null,
         originRegionCode: null,
       },
@@ -432,6 +434,40 @@ describe('VehicleFormScreen: auto-kategori + status tambahan', () => {
     expect(categoryValue()).toBe('Lokal')
     // Daftar "Cari Nomor Polisi" sudah tidak ada lagi.
     expect(document.body.textContent).not.toContain('Cari Nomor Polisi')
+  })
+
+  it('plat tambahan dari server tidak mengunci kategori', async () => {
+    // 'tambahan' = plat baru dari mobile yang belum digolongkan admin. Server
+    // menurunkan statusnya jadi eksternal untuk tarif, tapi form tidak boleh
+    // mengunci kategori — petugas masih perlu memilih Lokal/Eksternal.
+    mocks.checkImpl = async (plate: string) => ({
+      found: true,
+      plate,
+      owner: null,
+      application: 'MOTOR GRADER',
+      registeredStatus: 'tambahan',
+      status: 'eksternal',
+      jenisTarif: 'eksternal',
+      originRegionId: null,
+      originRegionCode: null,
+      checkpointRegionId: null,
+      checkpointRegionCode: null,
+      tariffAmount: 40000,
+      isNew: false,
+    })
+    mocks.draft = {
+      ...baseDraft(),
+      vehicleForm: { plate: 'B 9999 ZZ', type: '', category: '', load: 'loaded' },
+    }
+
+    await renderScreen()
+    await flushChecks()
+    await renderScreen()
+
+    expect(categoryValue()).toBe('')
+    expect(typeValue()).toBe('')
+    expect((container.querySelector('#v-category') as HTMLSelectElement).disabled).toBe(false)
+    expect((container.querySelector('#v-type') as HTMLSelectElement).disabled).toBe(false)
   })
 
   it('simpan mendahului jawaban auto-check tetap memakai data master', async () => {

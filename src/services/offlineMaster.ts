@@ -32,6 +32,8 @@ export interface OfflinePlate {
   originRegionCode: string | null
   /** Nilai kolom Application di dashboard admin; dipakai autofill jenis kendaraan plat internal. */
   application: string | null
+  /** true bila baris ini plat DEFAULT (dipakai tombol isi-cepat di form). */
+  isDefault?: boolean
 }
 
 export interface OfflineRegion {
@@ -117,6 +119,7 @@ function parsePack(raw: string | null): OfflineMasterPack | null {
             originRegionId: x.originRegionId ? String(x.originRegionId) : null,
             originRegionCode: x.originRegionCode ? String(x.originRegionCode) : null,
             application: x.application ? String(x.application) : null,
+            isDefault: x.isDefault === true,
           }))
           .filter(x => x.key)
       : []
@@ -253,6 +256,7 @@ export async function pullOfflineMaster(opts?: { force?: boolean }): Promise<{
           originRegionId: p.originRegionId ? String(p.originRegionId) : null,
           originRegionCode: p.originRegionCode ? String(p.originRegionCode) : null,
           application: p.application ? String(p.application) : null,
+          isDefault: p.isDefault === true,
         }))
         .filter(p => p.key)
     : []
