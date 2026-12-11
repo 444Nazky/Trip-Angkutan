@@ -34,7 +34,7 @@ const PENDING_LABEL: Record<'lokal' | 'eksternal', string> = {
 
 export function PlatesTab({ plates, onPlatesChange, showToast }: PlatesTabProps) {
   const [regions, setRegions] = useState<Region[]>([])
-  const [plateForm, setPlateForm] = useState({ plate: '', owner: '', originRegionId: '', status: 'internal' as PlateStatus })
+  const [plateForm, setPlateForm] = useState({ plate: '', originRegionId: '', status: 'internal' as PlateStatus })
   const [editPlateId, setEditPlateId] = useState<string | null>(null)
   const [plateState, setPlateState] = useState<'idle' | 'loading' | 'ready' | 'offline'>('idle')
   const [search, setSearch] = useState('')
@@ -62,7 +62,7 @@ export function PlatesTab({ plates, onPlatesChange, showToast }: PlatesTabProps)
   }, [plateState, onPlatesChange])
 
   const resetForm = () => {
-    setPlateForm({ plate: '', owner: '', originRegionId: '', status: 'internal' })
+    setPlateForm({ plate: '', originRegionId: '', status: 'internal' })
     setEditPlateId(null)
   }
 
@@ -72,7 +72,6 @@ export function PlatesTab({ plates, onPlatesChange, showToast }: PlatesTabProps)
     if (!check.valid) return showToast(check.error ?? 'Format no. polisi tidak valid', 'error')
     const input = {
       plate,
-      owner: plateForm.owner.trim() || undefined,
       originRegionId: plateForm.originRegionId || null,
       status: plateForm.status,
     }
@@ -141,12 +140,18 @@ export function PlatesTab({ plates, onPlatesChange, showToast }: PlatesTabProps)
     return `${day.slice(8, 10)}/${day.slice(5, 7)} ${time}`
   }
 
+  /** Sel tabel master: garis 1px di semua sisi supaya terbaca seperti spreadsheet. */
+  const cell = 'py-1.5 px-3.5 text-[13px] leading-snug text-slate-700 border border-slate-200 whitespace-nowrap'
+  const head = 'py-2 px-3.5 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-500 bg-slate-50/90 border border-slate-200 whitespace-nowrap'
+
   const q = search.trim().toLowerCase()
   /** Basis kartu: saring pencarian + region, BELUM saring golongan. */
   const basePlates = plates.filter(p => {
     if (filterRegion && String(p.origin_region_id ?? '') !== filterRegion) return false
     if (!q) return true
-    return `${p.plate} ${p.owner ?? ''} ${p.origin_region_name ?? ''} ${p.status}`.toLowerCase().includes(q)
+    return `${p.plate} ${p.sid ?? ''} ${p.unit ?? ''} ${p.application ?? ''} ${p.object_type ?? ''} ${p.origin_region_name ?? ''} ${p.status}`
+      .toLowerCase()
+      .includes(q)
   })
   const countBy: Record<PlateStatus, number> = { internal: 0, lokal: 0, eksternal: 0, tambahan: 0 }
   for (const p of basePlates) {
@@ -162,10 +167,13 @@ export function PlatesTab({ plates, onPlatesChange, showToast }: PlatesTabProps)
       showToast('Tidak ada nomor polisi untuk diekspor', 'error')
       return
     }
-    const header = ['No. Polisi', 'Pemilik', 'Region Asal', 'Status']
+    const header = ['SID', 'No. Polisi', 'Unit', 'Application', 'Object Type', 'Region Asal', 'Status']
     const body = visiblePlates.map(p => [
+      p.sid ?? '',
       p.plate,
-      p.owner ?? '',
+      p.unit ?? '',
+      p.application ?? '',
+      p.object_type ?? '',
       p.origin_region_name || 'Semua Region',
       p.status,
     ])
@@ -189,7 +197,7 @@ export function PlatesTab({ plates, onPlatesChange, showToast }: PlatesTabProps)
     if (rows.length === 0) {
       return (
         <tr>
-          <td colSpan={5} className="py-6 px-3.5 text-center text-[13px] text-slate-400">
+          <td colSpan={8} className="py-6 px-3.5 text-center text-[13px] text-slate-400 border border-slate-200">
             {plates.length === 0 ? 'Belum ada nomor polisi terdaftar' : 'Tidak ada nomor polisi di golongan ini'}
           </td>
         </tr>
@@ -197,10 +205,13 @@ export function PlatesTab({ plates, onPlatesChange, showToast }: PlatesTabProps)
     }
     return rows.map((p, i) => (
       <tr key={p.id} className={`${i % 2 === 1 ? 'bg-slate-50/40' : ''} hover:bg-slate-50 transition-colors duration-150`}>
-        <td className="py-1.5 px-3.5 text-[13px] leading-snug text-slate-700 border-b border-slate-100 font-mono font-bold tracking-wide">{p.plate}</td>
-        <td className="py-1.5 px-3.5 text-[13px] leading-snug text-slate-700 border-b border-slate-100">{p.owner || ''}</td>
-        <td className="py-1.5 px-3.5 text-[13px] leading-snug text-slate-700 border-b border-slate-100">{p.origin_region_name || <span className="text-slate-400">Semua Region</span>}</td>
-        <td className="py-1.5 px-3.5 text-[13px] leading-snug text-slate-700 border-b border-slate-100">
+        <td className={`${cell} font-mono text-[12px] text-slate-500`}>{p.sid || '-'}</td>
+        <td className={`${cell} font-mono font-bold tracking-wide`}>{p.plate}</td>
+        <td className={`${cell} text-[12px]`}>{p.unit || '-'}</td>
+        <td className={`${cell} text-[12px]`}>{p.application || '-'}</td>
+        <td className={`${cell} text-[12px]`}>{p.object_type || '-'}</td>
+        <td className={cell}>{p.origin_region_name || <span className="text-slate-400">Semua Region</span>}</td>
+        <td className={cell}>
           {group === 'tambahan' ? (
             p.pending_status ? (
               <span
@@ -218,7 +229,7 @@ export function PlatesTab({ plates, onPlatesChange, showToast }: PlatesTabProps)
             <span className={`px-2.5 py-0.5 text-[11px] font-medium rounded-full ${statusColor(p.status)}`}>{p.status}</span>
           )}
         </td>
-        <td className="py-1.5 px-3.5 text-[13px] leading-snug text-slate-700 border-b border-slate-100 text-right">
+        <td className={`${cell} text-right`}>
           {group === 'tambahan' ? (
             <span className="inline-flex items-center justify-end gap-2">
               <select
@@ -239,7 +250,7 @@ export function PlatesTab({ plates, onPlatesChange, showToast }: PlatesTabProps)
               >
                 {movingId === p.id ? 'Menyimpan…' : 'Simpan'}
               </button>
-              <button onClick={() => { setEditPlateId(p.id); setPlateForm({ plate: formatPlateNumber(p.plate), owner: p.owner || '', originRegionId: p.origin_region_id || '', status: p.status }) }}
+              <button onClick={() => { setEditPlateId(p.id); setPlateForm({ plate: formatPlateNumber(p.plate), originRegionId: p.origin_region_id || '', status: p.status }) }}
                 title={`Edit ${p.plate}`}
                 aria-label={`Edit ${p.plate}`}
                 className="text-blue-600 text-xs py-0.5 px-1.5 inline-flex items-center"><Pencil size={14} /></button>
@@ -247,7 +258,7 @@ export function PlatesTab({ plates, onPlatesChange, showToast }: PlatesTabProps)
             </span>
           ) : (
             <span className="inline-flex items-center justify-end gap-2">
-              <button onClick={() => { setEditPlateId(p.id); setPlateForm({ plate: formatPlateNumber(p.plate), owner: p.owner || '', originRegionId: p.origin_region_id || '', status: p.status }) }}
+              <button onClick={() => { setEditPlateId(p.id); setPlateForm({ plate: formatPlateNumber(p.plate), originRegionId: p.origin_region_id || '', status: p.status }) }}
                 title={`Edit ${p.plate}`}
                 aria-label={`Edit ${p.plate}`}
                 className="text-blue-600 text-xs py-0.5 px-1.5 inline-flex items-center"><Pencil size={14} /></button>
@@ -284,9 +295,6 @@ export function PlatesTab({ plates, onPlatesChange, showToast }: PlatesTabProps)
                 onChange={e => setPlateForm({ ...plateForm, plate: formatPlateNumber(sanitizePlateInput(e.target.value)) })}
                 placeholder="B 1234 XY" inputMode="text" maxLength={11}
                 className="w-full border rounded-xl px-3 py-2 text-sm font-mono tracking-wide uppercase" /></div>
-            <div><label className="text-[11px] text-slate-500 block mb-1">Pemilik (opsional)</label>
-              <input value={plateForm.owner} onChange={e => setPlateForm({...plateForm, owner: e.target.value})}
-                placeholder="Nama pemilik" className="w-full border rounded-xl px-3 py-2 text-sm" /></div>
             <div><label className="text-[11px] text-slate-500 block mb-1">Region Asal</label>
               <select value={plateForm.originRegionId} onChange={e => setPlateForm({...plateForm, originRegionId: e.target.value})}
                 className="w-full border rounded-xl px-3 py-2 text-sm">
@@ -313,32 +321,32 @@ export function PlatesTab({ plates, onPlatesChange, showToast }: PlatesTabProps)
 
         <div className="xl:col-span-7 flex flex-col bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
           <div className="flex items-center justify-between gap-2 py-2 px-3.5 text-[13px] font-semibold text-white bg-[#1e293b]">
-            <h3>History Pendaftaran dari Mobile</h3>
+            <h3 className="text-white">History Pendaftaran dari Mobile</h3>
             <span className="text-[11px] font-medium text-slate-300">({registrations.length} terbaru)</span>
           </div>
           <div className="max-h-[184px] flex-1 overflow-y-auto">
             <table className="w-full border-collapse">
               <thead className="sticky top-0 z-10 bg-slate-50">
                 <tr>
-                  <th className="py-2 px-3.5 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-500 border-b border-slate-200">Waktu</th>
-                  <th className="py-2 px-3.5 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-500 border-b border-slate-200">No. Polisi</th>
-                  <th className="py-2 px-3.5 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-500 border-b border-slate-200">Dermaga</th>
-                  <th className="py-2 px-3.5 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-500 border-b border-slate-200">Petugas</th>
+                  <th className="py-2 px-3.5 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-500 border border-slate-200">Waktu</th>
+                  <th className="py-2 px-3.5 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-500 border border-slate-200">No. Polisi</th>
+                  <th className="py-2 px-3.5 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-500 border border-slate-200">Dermaga</th>
+                  <th className="py-2 px-3.5 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-500 border border-slate-200">Petugas</th>
                 </tr>
               </thead>
               <tbody>
                 {registrations.length === 0 ? (
                   <tr>
-                    <td colSpan={4} className="py-6 px-3.5 text-center text-[12px] text-slate-400">
+                    <td colSpan={4} className="py-6 px-3.5 text-center text-[12px] text-slate-400 border border-slate-200">
                       Belum ada pendaftaran dari mobile
                     </td>
                   </tr>
                 ) : registrations.map(r => (
                   <tr key={r.id} className="hover:bg-slate-50 transition-colors duration-150">
-                    <td className="py-1.5 px-3.5 text-[12px] font-mono text-slate-500 border-b border-slate-100 whitespace-nowrap">{registrationTime(r.created_at)}</td>
-                    <td className="py-1.5 px-3.5 text-[12px] font-mono font-bold text-slate-800 border-b border-slate-100 whitespace-nowrap">{r.plate}</td>
-                    <td className="py-1.5 px-3.5 text-[13px] leading-snug text-slate-700 border-b border-slate-100">{r.dermaga_name || '-'}</td>
-                    <td className="py-1.5 px-3.5 text-[13px] leading-snug text-slate-700 border-b border-slate-100">{r.officer_name || '-'}</td>
+                    <td className="py-1.5 px-3.5 text-[12px] font-mono text-slate-500 border border-slate-200 whitespace-nowrap">{registrationTime(r.created_at)}</td>
+                    <td className="py-1.5 px-3.5 text-[12px] font-mono font-bold text-slate-800 border border-slate-200 whitespace-nowrap">{r.plate}</td>
+                    <td className="py-1.5 px-3.5 text-[13px] leading-snug text-slate-700 border border-slate-200">{r.dermaga_name || '-'}</td>
+                    <td className="py-1.5 px-3.5 text-[13px] leading-snug text-slate-700 border border-slate-200">{r.officer_name || '-'}</td>
                   </tr>
                 ))}
               </tbody>
@@ -379,7 +387,7 @@ export function PlatesTab({ plates, onPlatesChange, showToast }: PlatesTabProps)
           <input
             value={search}
             onChange={e => setSearch(e.target.value)}
-            placeholder="Cari nomor polisi, pemilik, region…"
+            placeholder="Cari nomor polisi, SID, unit, aplikasi, region…"
             className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-9 pr-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
           />
         </div>
@@ -437,14 +445,17 @@ export function PlatesTab({ plates, onPlatesChange, showToast }: PlatesTabProps)
               )}
             </header>
             <div className="overflow-x-auto">
-            <table className="w-full min-w-[640px] border-collapse">
+            <table className="w-full min-w-[1100px] border-collapse">
               <thead>
                 <tr>
-                  <th className="py-2 px-3.5 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-500 bg-slate-50/90 border-b border-slate-200">No. Polisi</th>
-                  <th className="py-2 px-3.5 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-500 bg-slate-50/90 border-b border-slate-200">Pemilik</th>
-                  <th className="py-2 px-3.5 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-500 bg-slate-50/90 border-b border-slate-200">Region Asal</th>
-                  <th className="py-2 px-3.5 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-500 bg-slate-50/90 border-b border-slate-200">{group === 'tambahan' ? 'Golongan' : 'Status'}</th>
-                  <th className="py-2 px-3.5 text-right text-[11px] font-semibold uppercase tracking-wider text-slate-500 bg-slate-50/90 border-b border-slate-200">Aksi</th>
+                  <th className={`${head} w-[110px]`}>SID</th>
+                  <th className={head}>No. Polisi</th>
+                  <th className={head}>Unit</th>
+                  <th className={head}>Application</th>
+                  <th className={head}>Object Type</th>
+                  <th className={head}>Region Asal</th>
+                  <th className={head}>{group === 'tambahan' ? 'Golongan' : 'Status'}</th>
+                  <th className={`${head} !text-right`}>Aksi</th>
                 </tr>
               </thead>
               <tbody>

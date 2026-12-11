@@ -62,10 +62,10 @@ vi.mock('../../../services/xlsx', () => ({
 
 function seedDb() {
   db.plates = [
-    { id: 'p-int', plate: 'B 1111 AA', owner: 'Dinas', origin_region_id: null, origin_region_name: null, status: 'internal', is_active: 1, created_at: '' },
-    { id: 'p-lok', plate: 'B 2222 BB', owner: null, origin_region_id: null, origin_region_name: null, status: 'lokal', is_active: 1, created_at: '' },
-    { id: 'p-eks', plate: 'B 3333 CC', owner: null, origin_region_id: null, origin_region_name: null, status: 'eksternal', is_active: 1, created_at: '' },
-    { id: 'p-tmb', plate: 'B 9999 ZZ', owner: null, origin_region_id: null, origin_region_name: null, status: 'tambahan', pending_status: 'lokal', is_active: 1, created_at: '' },
+    { id: 'p-int', plate: 'B 1111 AA', owner: 'Dinas', sid: 'A000001', unit: 'SMWE', application: 'SELF LOADER', object_type: 'TRADO', origin_region_id: null, origin_region_name: null, status: 'internal', is_active: 1, created_at: '' },
+    { id: 'p-lok', plate: 'B 2222 BB', owner: null, sid: 'A000002', unit: 'SRIE', application: 'MINI BUS', object_type: 'MINI BUS', origin_region_id: null, origin_region_name: null, status: 'lokal', is_active: 1, created_at: '' },
+    { id: 'p-eks', plate: 'B 3333 CC', owner: null, sid: 'A000003', unit: 'STWE', application: 'DUMP TRUCK', object_type: 'DUMP TRUCK', origin_region_id: null, origin_region_name: null, status: 'eksternal', is_active: 1, created_at: '' },
+    { id: 'p-tmb', plate: 'B 9999 ZZ', owner: null, sid: 'A000004', unit: 'SJRE', application: 'MOTOR GRADER', object_type: 'MTR GRADER', origin_region_id: null, origin_region_name: null, status: 'tambahan', pending_status: 'lokal', is_active: 1, created_at: '' },
   ]
   db.moveCalls = []
 }
@@ -151,6 +151,23 @@ describe('PlatesTab (kartu golongan + Tambahan)', () => {
     expect(body).toContain('Eksternal')
     expect(body).toContain('Tambahan')
     expect(fetchPlates).toHaveBeenCalled()
+  })
+
+  it('kolom master: SID paling kiri, tanpa Pemilik, dengan Unit/Application/Object Type', async () => {
+    await renderTab()
+    const internal = Array.from(container.querySelectorAll('section')).find((s) =>
+      (s.getAttribute('aria-label') ?? '').includes('Internal'),
+    )!
+    const headers = Array.from(internal.querySelectorAll('thead th')).map((th) =>
+      (th.textContent ?? '').trim(),
+    )
+    expect(headers).toEqual(['SID', 'No. Polisi', 'Unit', 'Application', 'Object Type', 'Region Asal', 'Status', 'Aksi'])
+    expect(headers).not.toContain('Pemilik')
+    const firstRow = internal.querySelector('tbody tr') as HTMLTableRowElement
+    expect(firstRow.cells.length).toBe(8)
+    expect(firstRow.cells[0].textContent).toBe('A000001')
+    expect(firstRow.textContent).toContain('SELF LOADER')
+    expect(firstRow.textContent).toContain('TRADO')
   })
 
   it('plat tambahan punya seksi sendiri, tidak tercampur di kartu utama', async () => {
