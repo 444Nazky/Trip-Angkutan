@@ -31,6 +31,7 @@ vi.mock('../../../services/plates', async (importOriginal) => {
   return {
     ...actual,
     fetchPlates: vi.fn(async () => db.plates.map((p) => ({ ...p }))),
+    fetchPlateRegistrations: vi.fn(async () => []),
     createPlate: vi.fn(async () => ({ ok: true as const, data: 'new-id' })),
     updatePlate: vi.fn(async () => ({ ok: true as const })),
     deletePlate: vi.fn(async () => ({ ok: true as const })),

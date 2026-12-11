@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { Download, Pencil, Search } from 'lucide-react'
-import { fetchPlates, createPlate, updatePlate, deletePlate, movePlateStatus, type PlateRecord, type PlateStatus } from '../../../services/plates'
+import { fetchPlates, fetchPlateRegistrations, createPlate, updatePlate, deletePlate, movePlateStatus, type PlateRecord, type PlateStatus, type PlateRegistration } from '../../../services/plates'
 import { fetchRegions, type Region } from '../../../services/regions'
 import { downloadXlsx, metaRows, tanggalLabel } from '../../../services/xlsx'
 import { formatPlateNumber, sanitizePlateInput, validatePlate } from '../../../utils/plateFormatter'
@@ -44,14 +44,16 @@ export function PlatesTab({ plates, onPlatesChange, showToast }: PlatesTabProps)
   /** Tujuan "Pindah" per baris kartu Tambahan. */
   const [moveTarget, setMoveTarget] = useState<Record<string, MainGolongan>>({})
   const [movingId, setMovingId] = useState<string | null>(null)
+  const [registrations, setRegistrations] = useState<PlateRegistration[]>([])
 
   useEffect(() => {
     if (plateState !== 'idle') return
     setPlateState('loading')
-    Promise.all([fetchPlates(), fetchRegions()]).then(([pls, regs]) => {
+    Promise.all([fetchPlates(), fetchRegions(), fetchPlateRegistrations()]).then(([pls, regs, history]) => {
       if (pls === null) { setPlateState('offline'); return }
       onPlatesChange(pls)
       if (regs) setRegions(regs)
+      if (history) setRegistrations(history)
       setPlateState('ready')
     })
     // `onPlatesChange` identik dengan setter state parent (stabil), jadi
@@ -128,6 +130,15 @@ export function PlatesTab({ plates, onPlatesChange, showToast }: PlatesTabProps)
       : s === 'lokal' ? 'bg-blue-100 text-blue-700'
       : s === 'eksternal' ? 'bg-amber-100 text-amber-700'
       : 'bg-purple-100 text-purple-700'
+
+  /** Format ringkas "11/12 08:41" untuk kolom waktu history. */
+  const registrationTime = (iso: string | null) => {
+    if (!iso) return '-'
+    const d = new Date(iso)
+    if (Number.isNaN(d.getTime())) return '-'
+    const pad = (n: number) => String(n).padStart(2, '0')
+    return `${pad(d.getDate())}/${pad(d.getMonth() + 1)} ${pad(d.getHours())}:${pad(d.getMinutes())}`
+  }
 
   const q = search.trim().toLowerCase()
   /** Basis kartu: saring pencarian + region, BELUM saring golongan. */
@@ -263,38 +274,75 @@ export function PlatesTab({ plates, onPlatesChange, showToast }: PlatesTabProps)
         </span>
       </div>
 
-      <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm max-w-3xl">
-        <h3 className="font-bold mb-4">{editPlateId ? 'Edit Nomor Polisi' : 'Daftar Nomor Polisi Baru'}</h3>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-4">
-          <div><label className="text-[11px] text-slate-500 block mb-1">No. Polisi *</label>
-            <input value={plateForm.plate}
-              onChange={e => setPlateForm({ ...plateForm, plate: formatPlateNumber(sanitizePlateInput(e.target.value)) })}
-              placeholder="B 1234 XY" inputMode="text" maxLength={11}
-              className="w-full border rounded-xl px-3 py-2 text-sm font-mono tracking-wide uppercase" /></div>
-          <div><label className="text-[11px] text-slate-500 block mb-1">Pemilik (opsional)</label>
-            <input value={plateForm.owner} onChange={e => setPlateForm({...plateForm, owner: e.target.value})}
-              placeholder="Nama pemilik" className="w-full border rounded-xl px-3 py-2 text-sm" /></div>
-          <div><label className="text-[11px] text-slate-500 block mb-1">Region Asal</label>
-            <select value={plateForm.originRegionId} onChange={e => setPlateForm({...plateForm, originRegionId: e.target.value})}
-              className="w-full border rounded-xl px-3 py-2 text-sm">
-              <option value="">Semua Region</option>
-              {regions.map(r => <option key={r.id} value={r.id}>{r.name}</option>)}
-            </select></div>
-          <div><label className="text-[11px] text-slate-500 block mb-1">Status</label>
-            <select value={plateForm.status} onChange={e => setPlateForm({...plateForm, status: e.target.value as PlateStatus})}
-              className="w-full border rounded-xl px-3 py-2 text-sm">
-              <option value="internal">internal</option>
-              <option value="lokal">lokal</option>
-              <option value="eksternal">eksternal</option>
-              <option value="tambahan">tambahan</option>
-            </select></div>
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 items-stretch">
+        <div className="xl:col-span-5 flex flex-col bg-white rounded-xl p-6 border border-slate-200 shadow-sm">
+          <h3 className="font-bold mb-4">{editPlateId ? 'Edit Nomor Polisi' : 'Daftar Nomor Polisi Baru'}</h3>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
+            <div><label className="text-[11px] text-slate-500 block mb-1">No. Polisi *</label>
+              <input value={plateForm.plate}
+                onChange={e => setPlateForm({ ...plateForm, plate: formatPlateNumber(sanitizePlateInput(e.target.value)) })}
+                placeholder="B 1234 XY" inputMode="text" maxLength={11}
+                className="w-full border rounded-xl px-3 py-2 text-sm font-mono tracking-wide uppercase" /></div>
+            <div><label className="text-[11px] text-slate-500 block mb-1">Pemilik (opsional)</label>
+              <input value={plateForm.owner} onChange={e => setPlateForm({...plateForm, owner: e.target.value})}
+                placeholder="Nama pemilik" className="w-full border rounded-xl px-3 py-2 text-sm" /></div>
+            <div><label className="text-[11px] text-slate-500 block mb-1">Region Asal</label>
+              <select value={plateForm.originRegionId} onChange={e => setPlateForm({...plateForm, originRegionId: e.target.value})}
+                className="w-full border rounded-xl px-3 py-2 text-sm">
+                <option value="">Semua Region</option>
+                {regions.map(r => <option key={r.id} value={r.id}>{r.name}</option>)}
+              </select></div>
+            <div><label className="text-[11px] text-slate-500 block mb-1">Status</label>
+              <select value={plateForm.status} onChange={e => setPlateForm({...plateForm, status: e.target.value as PlateStatus})}
+                className="w-full border rounded-xl px-3 py-2 text-sm">
+                <option value="internal">internal</option>
+                <option value="lokal">lokal</option>
+                <option value="eksternal">eksternal</option>
+                <option value="tambahan">tambahan</option>
+              </select></div>
+          </div>
+          <div className="flex gap-3 mt-auto">
+            {editPlateId && <button onClick={resetForm} className="flex-1 py-3 rounded-xl border text-slate-700 font-semibold">Batal</button>}
+            <button onClick={() => void handleSave()}
+              className={`${editPlateId ? 'flex-1' : 'w-48'} py-3 bg-blue-600 text-white rounded-xl font-semibold hover:bg-blue-700`}>
+              {editPlateId ? 'Update' : 'Daftarkan'}
+            </button>
+          </div>
         </div>
-        <div className="flex gap-3">
-          {editPlateId && <button onClick={resetForm} className="flex-1 py-3 rounded-xl border text-slate-700 font-semibold">Batal</button>}
-          <button onClick={() => void handleSave()}
-            className={`${editPlateId ? 'flex-1' : 'w-48'} py-3 bg-blue-600 text-white rounded-xl font-semibold hover:bg-blue-700`}>
-            {editPlateId ? 'Update' : 'Daftarkan'}
-          </button>
+
+        <div className="xl:col-span-7 flex flex-col bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+          <div className="flex items-center justify-between gap-2 py-2 px-3.5 text-[13px] font-semibold text-white bg-[#1e293b]">
+            <h3>History Pendaftaran dari Mobile</h3>
+            <span className="text-[11px] font-medium text-slate-300">({registrations.length} terbaru)</span>
+          </div>
+          <div className="max-h-[184px] flex-1 overflow-y-auto">
+            <table className="w-full border-collapse">
+              <thead className="sticky top-0 z-10 bg-slate-50">
+                <tr>
+                  <th className="py-2 px-3.5 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-500 border-b border-slate-200">Waktu</th>
+                  <th className="py-2 px-3.5 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-500 border-b border-slate-200">No. Polisi</th>
+                  <th className="py-2 px-3.5 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-500 border-b border-slate-200">Dermaga</th>
+                  <th className="py-2 px-3.5 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-500 border-b border-slate-200">Petugas</th>
+                </tr>
+              </thead>
+              <tbody>
+                {registrations.length === 0 ? (
+                  <tr>
+                    <td colSpan={4} className="py-6 px-3.5 text-center text-[12px] text-slate-400">
+                      Belum ada pendaftaran dari mobile
+                    </td>
+                  </tr>
+                ) : registrations.map(r => (
+                  <tr key={r.id} className="hover:bg-slate-50 transition-colors duration-150">
+                    <td className="py-1.5 px-3.5 text-[12px] font-mono text-slate-500 border-b border-slate-100 whitespace-nowrap">{registrationTime(r.created_at)}</td>
+                    <td className="py-1.5 px-3.5 text-[12px] font-mono font-bold text-slate-800 border-b border-slate-100 whitespace-nowrap">{r.plate}</td>
+                    <td className="py-1.5 px-3.5 text-[13px] leading-snug text-slate-700 border-b border-slate-100">{r.dermaga_name || '-'}</td>
+                    <td className="py-1.5 px-3.5 text-[13px] leading-snug text-slate-700 border-b border-slate-100">{r.officer_name || '-'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
       </div>
 

@@ -136,6 +136,11 @@ export async function createPlate(req: Request): Promise<Response> {
     if (st === "tambahan" && await hasColumn("vehicle_plates", "pending_status")) {
       row.pending_status = isPlatePendingStatus(pendingStatus) ? pendingStatus : null;
     }
+    // Jejak pendaftaran dari mobile dipakai kartu history di dashboard admin.
+    if (!isAdmin && await hasColumn("vehicle_plates", "created_source")) {
+      row.created_source = "mobile";
+      if (ctx.officerId) row.created_by_officer_id = ctx.officerId;
+    }
     const { data, error } = await db
       .from("vehicle_plates")
       .insert(row)
@@ -286,6 +291,65 @@ export async function deletePlate(req: Request, id: string): Promise<Response> {
   } catch (error) {
     console.error("Delete plate error:", error);
     return json({ error: `Plat gagal dihapus karena galat server: ${dbDetail(error)}` }, 500);
+  }
+}
+
+// GET /plates/registrations
+//
+// Riwayat pendaftaran no. polisi baru dari aplikasi mobile, terbaru dulu.
+// Hanya membaca baris yang ditandai created_source = 'mobile', lalu
+// melengkapi nama petugas dan dermaga lewat dua query terpisah supaya tidak
+// bergantung pada embed relasi PostgREST.
+export async function getPlateRegistrations(req: Request, url: URL): Promise<Response> {
+  try {
+    const ctx = await requireAdmin(req);
+    if (!ctx) return json({ error: "Admin access required" }, 403);
+
+    const rawLimit = Number(url.searchParams.get("limit") ?? 20);
+    const limit = Number.isFinite(rawLimit)
+      ? Math.min(Math.max(Math.trunc(rawLimit), 1), 100)
+      : 20;
+
+    const { data, error } = await db
+      .from("vehicle_plates")
+      .select("id, plate, created_at, created_by_officer_id, created_dermaga_id")
+      .eq("created_source", "mobile")
+      .order("created_at", { ascending: false })
+      .limit(limit);
+    if (error) throw error;
+
+    const rows = (data ?? []) as any[];
+    const officerIds = [...new Set(rows.map((r) => r.created_by_officer_id).filter(Boolean))];
+    const dermagaIds = [...new Set(rows.map((r) => r.created_dermaga_id).filter(Boolean))];
+
+    const [officerRes, dermagaRes] = await Promise.all([
+      officerIds.length
+        ? db.from("officers").select("id, name").in("id", officerIds)
+        : Promise.resolve({ data: [] as any[] }),
+      dermagaIds.length
+        ? db.from("dermagas").select("id, name").in("id", dermagaIds)
+        : Promise.resolve({ data: [] as any[] }),
+    ]);
+
+    const officerName = new Map(
+      ((officerRes.data ?? []) as any[]).map((o) => [String(o.id), o.name]),
+    );
+    const dermagaName = new Map(
+      ((dermagaRes.data ?? []) as any[]).map((d) => [String(d.id), d.name]),
+    );
+
+    return json({
+      registrations: rows.map((r) => ({
+        id: r.id,
+        plate: r.plate,
+        created_at: r.created_at,
+        officer_name: officerName.get(String(r.created_by_officer_id)) ?? null,
+        dermaga_name: dermagaName.get(String(r.created_dermaga_id)) ?? null,
+      })),
+    });
+  } catch (error) {
+    console.error("Fetch plate registrations error:", error);
+    return json({ error: "Failed to fetch plate registrations" }, 500);
   }
 }
 

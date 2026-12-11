@@ -170,6 +170,28 @@ export async function fetchPlates(): Promise<PlateRecord[] | null> {
   return api.getOk<PlateRecord[]>('/plates')
 }
 
+/** Satu baris kartu "History Pendaftaran dari Mobile" di dashboard admin. */
+export interface PlateRegistration {
+  id: string
+  plate: string
+  created_at: string | null
+  officer_name: string | null
+  dermaga_name: string | null
+}
+
+/**
+ * Riwayat pendaftaran no. polisi baru dari aplikasi petugas, terbaru dulu.
+ *
+ * Endpoint terpisah dari GET /plates supaya kartu history tidak ikut
+ * memuat seluruh master kendaraan.
+ */
+export async function fetchPlateRegistrations(limit = 20): Promise<PlateRegistration[] | null> {
+  const data = await api.getOk<{ registrations: PlateRegistration[] }>(
+    `/plates/registrations?limit=${limit}`,
+  )
+  return data?.registrations ?? null
+}
+
 export async function createPlate(input: {
   plate: string
   owner?: string

@@ -331,7 +331,9 @@ async function route(req: Request, url: URL, parts: string[]): Promise<Response>
   }
 
   // ---------------- /plates ----------------
-  if (a === "plates") {    if (req.method === "GET" && !b) return await plt.getPlates(req, url);
+  if (a === "plates") {
+    if (req.method === "GET" && b === "registrations") return await plt.getPlateRegistrations(req, url);
+    if (req.method === "GET" && !b) return await plt.getPlates(req, url);
     if (req.method === "POST" && b === "check") return await plt.checkPlate(req);
     if (req.method === "POST" && !b) return await plt.createPlate(req);
     // "Pindah" kartu Tambahan -> golongan utama. Harus SEBELUM PUT /plates/:id

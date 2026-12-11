@@ -378,7 +378,12 @@ export function pendingStatusFromKategori(kategori: unknown): "lokal" | "ekstern
  * Tidak menimpa record yang sudah ada; galat (mis. tabel belum ada / balapan
  * duplikat) diabaikan supaya trip tetap tersimpan.
  */
-export async function ensureTambahanPlate(noPolisi: unknown, kategori?: unknown): Promise<void> {
+export async function ensureTambahanPlate(
+  noPolisi: unknown,
+  kategori?: unknown,
+  officerId?: string | null,
+  dermagaId?: string | null,
+): Promise<void> {
   const key = normalizePlateKey(noPolisi);
   if (!key) return;
   // Internal bukan urusan lapangan. Tanpa ini, plat yang diketik petugas
@@ -405,6 +410,12 @@ export async function ensureTambahanPlate(noPolisi: unknown, kategori?: unknown)
     if (pending && await supportsColumn("vehicle_plates", "pending_status")) {
       row.pending_status = pending;
     }
+    // Jejak pendaftaran mobile untuk kartu history dashboard admin.
+    if (await supportsColumn("vehicle_plates", "created_source")) {
+      row.created_source = "mobile";
+      if (officerId) row.created_by_officer_id = officerId;
+      if (dermagaId) row.created_dermaga_id = dermagaId;
+    }
     const { error } = await db.from("vehicle_plates").insert(row);
     // Balapan insert ganda (409/23505) = sudah ada -> bukan galat.
     if (error) {
@@ -424,6 +435,8 @@ async function insertVehicleRow(
   vehicle: any,
   photoPath: string,
   regionId: string | null,
+  officerId: string | null,
+  dermagaId: string | null,
 ): Promise<string> {
   const vehicleId = crypto.randomUUID();
 
@@ -479,7 +492,7 @@ async function insertVehicleRow(
   // supaya muncul di kartu "Tambahan" dashboard admin. Best-effort: tidak
   // boleh menggagalkan trip bila gagal.
   if (vehiclePlateStatus(vehicle) === "tambahan") {
-    await ensureTambahanPlate(vehicle.noPolisi, kategori);
+    await ensureTambahanPlate(vehicle.noPolisi, kategori, officerId, dermagaId);
   }
 
   return vehicleId;
@@ -585,6 +598,8 @@ async function insertAndLinkVehicles(
   photoPaths: string[],
   vehiclePhotoIndexes: number[],
   regionId: string | null,
+  officerId: string | null,
+  dermagaId: string | null,
 ): Promise<string[]> {
   const inserted: string[] = [];
   try {
@@ -594,6 +609,8 @@ async function insertAndLinkVehicles(
         vehicles[i],
         photoPaths[vehiclePhotoIndexes[i]!],
         regionId,
+        officerId,
+        dermagaId,
       );
       inserted.push(vehicleId);
     }
@@ -802,6 +819,8 @@ export async function completeTrip(req: Request): Promise<Response> {
           photoPaths,
           vehiclePhotoIndexes,
           regionId,
+          officerId,
+          dermagaId,
         );
       } catch (err) {
         // Mobil lama masih terpasang -> trip tetap utuh seperti sebelumnya.
@@ -881,6 +900,8 @@ export async function completeTrip(req: Request): Promise<Response> {
         photoPaths,
         vehiclePhotoIndexes,
         regionId,
+        officerId,
+        dermagaId,
       );
     } catch (err) {
       await rollbackTrip(tripId, photoPaths);
