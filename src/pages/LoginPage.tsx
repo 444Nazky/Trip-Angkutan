@@ -24,7 +24,7 @@ interface LoginPageProps {
 // Pesan sync-first: kredensial HANYA dari roster offline. Singkat saja,
 // detail alur ada di layar Server (HOME) bagian Sinkronisasi.
 export const CREDENTIAL_SYNC_HINT =
-  'HOME → Server → Sinkronisasi, lalu login lagi.'
+  'HOME → Server → Tarik Kredensial Petugas, lalu login lagi.'
 
 export async function tryOfflineLogin(u: string, p: string): Promise<boolean> {
   if (!u || !p) return false

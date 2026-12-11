@@ -14,7 +14,7 @@ import { getStoredGeofencePoints } from '../../services/geofence'
 import { getStoredOfficers } from '../../services/officers'
 import { getStoredVehicleTypes } from '../../services/vehicleTypes'
 import { getOfflineMaster } from '../../services/offlineMaster'
-import { syncNow, getSyncQueue, refreshSyncQueue, onTripSynced, onSyncQueueChange } from '../../services/sync'
+import { syncNow, syncOfficerCredentials, getSyncQueue, refreshSyncQueue, onTripSynced, onSyncQueueChange } from '../../services/sync'
 import { useApp } from '../store'
 import type { MobileScreen } from '../types'
 
@@ -679,6 +679,28 @@ export default function EndpointScreen(_props: EndpointScreenProps = {}) {
   }
 
   /**
+   * Mode tamu: tarik roster petugas + hash PIN dari server supaya petugas
+   * bisa login di perangkat baru. Ini BUKAN tombol Sinkronisasi (khusus
+   * petugas yang sudah login), melainkan jalur onboarding kredensial.
+   */
+  async function handleGuestCredentials() {
+    if (syncingRef.current) return
+    syncingRef.current = true
+    if (mountedRef.current) setSyncing(true)
+    try {
+      const res = await syncOfficerCredentials()
+      if (res.ok) {
+        showToast(`Kredensial ${res.count} petugas ditarik. Silakan login.`, 'success')
+      } else {
+        showToast(res.error ?? 'Gagal menarik kredensial petugas.', 'error')
+      }
+    } finally {
+      syncingRef.current = false
+      if (mountedRef.current) setSyncing(false)
+    }
+  }
+
+  /**
    * "Coba Lagi & Lanjutkan Sink": probe dulu, lalu lanjutkan alur yang tadi
    * berhenti. Upload melanjutkan sisa antrean otomatis lewat syncNow.
    */
@@ -750,6 +772,25 @@ export default function EndpointScreen(_props: EndpointScreenProps = {}) {
               <CloudDownload size={16} />
             )}
             {syncing ? 'Menyinkron...' : 'Sinkronisasi'}
+          </button>
+        )}
+
+        {/* Tamu belum punya sesi: tombol ini hanya menarik roster + PIN hash
+            supaya bisa login. Bukan Sinkronisasi data operasional. */}
+        {conn === 'online' && isGuest && (
+          <button
+            type="button"
+            data-testid="guest-credentials-button"
+            onClick={() => void handleGuestCredentials()}
+            disabled={syncing}
+            className="tbtn-secondary flex w-full items-center justify-center gap-2 rounded-2xl px-4 py-3 text-sm font-bold transition-colors disabled:cursor-not-allowed"
+          >
+            {syncing ? (
+              <Loader2 size={16} className="animate-spin" />
+            ) : (
+              <CloudDownload size={16} />
+            )}
+            {syncing ? 'Menarik...' : 'Tarik Kredensial Petugas'}
           </button>
         )}
 

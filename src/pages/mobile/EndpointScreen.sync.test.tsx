@@ -23,6 +23,7 @@ const { prefetchMock } = vi.hoisted(() => ({ prefetchMock: vi.fn() }))
 const h = vi.hoisted(() => ({ isGuest: false }))
 const s = vi.hoisted(() => ({
   now: vi.fn(),
+  creds: vi.fn(),
   queue: [] as unknown[],
 }))
 
@@ -37,6 +38,7 @@ vi.mock('../store', () => ({
 
 vi.mock('../../services/sync', () => ({
   syncNow: s.now,
+  syncOfficerCredentials: s.creds,
   getSyncQueue: () => s.queue,
   refreshSyncQueue: () => {},
   onTripSynced: () => () => {},
@@ -63,6 +65,7 @@ beforeEach(() => {
     errors: [],
   })
   s.now.mockReset().mockResolvedValue({ synced: 0, failed: 0, reachable: true })
+  s.creds.mockReset().mockResolvedValue({ ok: true, count: 3 })
   s.queue = []
   container = document.createElement('div')
   document.body.appendChild(container)
@@ -408,11 +411,30 @@ describe('gerbang konektivitas intranet', () => {
   it('tamu: indikator "sesi tamu" dan tidak ada tombol sinkronisasi', async () => {
     h.isGuest = true
     await renderScreen()
+    await advance(50)
 
     const indicator = container.querySelector('[data-testid="session-indicator"]')
     expect(indicator?.textContent).toBe('sesi tamu')
     expect(container.querySelector('[data-testid="sync-button"]')).toBeNull()
     expect(prefetchMock).not.toHaveBeenCalled()
+    expect(s.now).not.toHaveBeenCalled()
+  })
+
+  it('tamu online: tombol tarik kredensial petugas memanggil syncOfficerCredentials', async () => {
+    h.isGuest = true
+    await renderScreen()
+    await advance(50)
+
+    const button = container.querySelector('[data-testid="guest-credentials-button"]') as HTMLButtonElement | null
+    expect(button).not.toBeNull()
+    expect(button?.textContent).toContain('Tarik Kredensial Petugas')
+
+    await act(async () => {
+      button!.click()
+    })
+    await advance(50)
+
+    expect(s.creds).toHaveBeenCalledTimes(1)
     expect(s.now).not.toHaveBeenCalled()
   })
 })
