@@ -44,7 +44,8 @@ export function RoutesTab({ showToast }: RoutesTabProps) {
   const [routeDermagas, setRouteDermagas] = useState<RouteDermaga[]>([])
   const [routeState, setRouteState] = useState<'idle' | 'loading' | 'ready' | 'offline'>('idle')
   const [routeForm, setRouteForm] = useState<RouteFormState>(emptyRouteForm)
-  const [editRouteId, setEditRouteId] = useState<string | null>(null)
+  const [editRoute, setEditRoute] = useState<RouteRow | null>(null)
+  const [editForm, setEditForm] = useState<RouteFormState>(emptyRouteForm)
   const [search, setSearch] = useState('')
   /** Baris yang sedang di-drag (drag handle di kolom kiri). */
   const [draggingRouteId, setDraggingRouteId] = useState<string | null>(null)
@@ -110,14 +111,11 @@ export function RoutesTab({ showToast }: RoutesTabProps) {
 
   if (routeState === 'idle') void loadRoutes()
 
-  const resetForm = () => {
-    setEditRouteId(null)
-    setRouteForm(emptyRouteForm)
-  }
+  const resetCreateForm = () => setRouteForm(emptyRouteForm)
 
-  const startEdit = (r: RouteRow) => {
-    setEditRouteId(r.id)
-    setRouteForm({
+  const openEditRoute = (r: RouteRow) => {
+    setEditRoute(r)
+    setEditForm({
       dermaga_id: r.dermaga_id,
       name: r.name,
       route_from: r.route_from,
@@ -126,32 +124,44 @@ export function RoutesTab({ showToast }: RoutesTabProps) {
       duration: '',
       geofencePoints: [],
     })
-    window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
-  const handleSave = async () => {
+  const closeEditRoute = () => {
+    setEditRoute(null)
+    setEditForm(emptyRouteForm)
+  }
+
+  const routePayload = (f: RouteFormState, existing?: RouteRow) => ({
+    dermaga_id: f.dermaga_id,
+    name: f.name.trim(),
+    route_from: f.route_from.trim().toUpperCase(),
+    route_to: f.route_to.trim().toUpperCase(),
+    // Jarak & durasi tidak dikelola dari dashboard, tapi server selalu menulis
+    // nilai ini. Kirim nilai lama supaya tidak terhapus saat edit.
+    distance: existing?.distance || undefined,
+    duration: existing?.duration || undefined,
+  })
+
+  const handleCreateRoute = async () => {
     const f = routeForm
     if (!f.name.trim() || !f.route_from.trim() || !f.route_to.trim()) return showToast('Nama, asal, tujuan wajib!', 'error')
-    if (!editRouteId && !f.dermaga_id) return showToast('Pilih dermaga!', 'error')
-    // Perkiraan jarak & durasi tidak lagi dikelola dari dashboard, tapi nilainya
-    // di server tidak boleh hilang saat rute diedit: handler server SELALU
-    // menulis `distance: distance || null`, jadi field yang tidak dikirim akan
-    // dihapus. Karena itu nilai lama ikut dikirimkan apa adanya.
-    const existing = editRouteId ? routeRows.find(r => r.id === editRouteId) : undefined
-    const payload = {
-      dermaga_id: f.dermaga_id,
-      name: f.name.trim(),
-      route_from: f.route_from.trim().toUpperCase(),
-      route_to: f.route_to.trim().toUpperCase(),
-      distance: existing?.distance || undefined,
-      duration: existing?.duration || undefined,
-    }
-    const saved = editRouteId
-      ? await updateRoute(editRouteId, payload)
-      : await createRoute(payload)
+    if (!f.dermaga_id) return showToast('Pilih dermaga!', 'error')
+    const saved = await createRoute(routePayload(f))
     if (!saved.ok) return showToast(saved.reason ?? 'Rute gagal disimpan karena server menolak permintaan', 'error')
-    showToast(editRouteId ? 'Rute diperbarui' : 'Rute ditambahkan')
-    resetForm()
+    showToast('Rute ditambahkan')
+    resetCreateForm()
+    const fresh = await fetchRoutes()
+    if (fresh) setRouteRows(fresh as RouteRow[])
+  }
+
+  const handleUpdateRoute = async () => {
+    if (!editRoute) return
+    const f = editForm
+    if (!f.name.trim() || !f.route_from.trim() || !f.route_to.trim()) return showToast('Nama, asal, tujuan wajib!', 'error')
+    const saved = await updateRoute(editRoute.id, routePayload(f, editRoute))
+    if (!saved.ok) return showToast(saved.reason ?? 'Rute gagal disimpan karena server menolak permintaan', 'error')
+    showToast('Rute diperbarui')
+    closeEditRoute()
     const fresh = await fetchRoutes()
     if (fresh) setRouteRows(fresh as RouteRow[])
   }
@@ -160,7 +170,7 @@ export function RoutesTab({ showToast }: RoutesTabProps) {
     if (!confirm('Hapus rute ini?')) return
     const res = await deleteRoute(id)
     if (!res.ok) return showToast(res.reason ?? 'Rute gagal dihapus karena server menolak permintaan', 'error')
-    if (editRouteId === id) resetForm()
+    if (editRoute?.id === id) closeEditRoute()
     showToast('Rute dihapus')
     const fresh = await fetchRoutes()
     if (fresh) setRouteRows(fresh as RouteRow[])
@@ -218,7 +228,8 @@ export function RoutesTab({ showToast }: RoutesTabProps) {
     const mapped: GeofencePoint[] = points
       .map(p => ({
         id: p.id,
-        locationName: p.locationName,
+        // Nama lokasi mengikuti nama rute, bukan input terpisah.
+        locationName: r.name,
         pointType: 'start',
         latitude: String(p.latitude),
         longitude: String(p.longitude),
@@ -250,11 +261,11 @@ export function RoutesTab({ showToast }: RoutesTabProps) {
 
   // Satu rute hanya punya satu titik koordinat, di asal rute.
   const startAddGeofence = () => {
-    const origin = currentRouteForGeofence?.route_from?.trim().toUpperCase() ?? ''
     const currentCode = currentRouteForGeofence ? routeCodeOf(currentRouteForGeofence) : ''
     setActiveGeofence({
       id: undefined,
-      locationName: origin ? `TITIK ${origin}` : '',
+      // Nama titik otomatis dari nama rute, tanpa input ganda.
+      locationName: currentRouteForGeofence?.name?.trim() ?? '',
       pointType: 'start',
       latitude: '',
       longitude: '',
@@ -269,8 +280,13 @@ export function RoutesTab({ showToast }: RoutesTabProps) {
 
   const startEditGeofence = (point: GeofencePoint) => {
     clearResolveTimer()
-    // Titik selalu titik asal rute.
-    setActiveGeofence({ ...point, pointType: 'start', allowedRouteCodes: [...point.allowedRouteCodes] })
+    // Titik selalu titik asal rute dan namanya mengikuti nama rute.
+    setActiveGeofence({
+      ...point,
+      locationName: currentRouteForGeofence?.name?.trim() || point.locationName,
+      pointType: 'start',
+      allowedRouteCodes: [...point.allowedRouteCodes],
+    })
     setMapsLink('')
   }
 
@@ -353,10 +369,11 @@ export function RoutesTab({ showToast }: RoutesTabProps) {
 
   const saveGeofencePoint = async () => {
     if (!activeGeofence || !currentRouteForGeofence) return
-    const { id, locationName, latitude, longitude, radiusMeters, description } = activeGeofence
+    const { id, latitude, longitude, radiusMeters, description } = activeGeofence
+    const locationName = currentRouteForGeofence.name.trim()
 
-    if (!locationName.trim()) {
-      showToast('Nama lokasi wajib diisi', 'error')
+    if (!locationName) {
+      showToast('Nama rute wajib diisi', 'error')
       return
     }
 
@@ -397,7 +414,7 @@ export function RoutesTab({ showToast }: RoutesTabProps) {
     )]
     if (!originCodes.length) originCodes.push(routeCodeOf(currentRouteForGeofence))
     const data = {
-      locationName: locationName.trim(),
+      locationName,
       pointType: 'start' as const,
       latitude: Number(lat),
       longitude: Number(lon),
@@ -513,12 +530,12 @@ export function RoutesTab({ showToast }: RoutesTabProps) {
       </div>
 
       <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm max-w-4xl">
-        <h3 className="font-bold mb-4">{editRouteId ? 'Edit Rute' : 'Tambah Rute Baru'}</h3>
+        <h3 className="font-bold mb-4">Tambah Rute Baru</h3>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4 mb-4">
           <div className="col-span-2">
             <label className="text-[11px] text-slate-500 block mb-1">Dermaga *</label>
             <select value={routeForm.dermaga_id} onChange={e => setRouteForm({ ...routeForm, dermaga_id: e.target.value })}
-              disabled={!!editRouteId} className="w-full border rounded-xl px-3 py-2 text-sm disabled:bg-slate-100">
+              className="w-full border rounded-xl px-3 py-2 text-sm">
               <option value="">— Pilih Dermaga —</option>
               {routeDermagas.map(d => (
                 <option key={d.id} value={d.id}>{d.region_name || d.region_id} · {d.name}</option>
@@ -528,7 +545,7 @@ export function RoutesTab({ showToast }: RoutesTabProps) {
           <div className="col-span-2">
             <label className="text-[11px] text-slate-500 block mb-1">Nama Rute *</label>
             <input value={routeForm.name} onChange={e => setRouteForm({ ...routeForm, name: e.target.value })}
-              placeholder="Sijangkung → Sabadi" className="w-full border rounded-xl px-3 py-2 text-sm" />
+              placeholder="isi nama rute" className="w-full border rounded-xl px-3 py-2 text-sm" />
           </div>
           <div>
             <label className="text-[11px] text-slate-500 block mb-1">Asal *</label>
@@ -542,10 +559,9 @@ export function RoutesTab({ showToast }: RoutesTabProps) {
           </div>
         </div>
         <div className="flex gap-3">
-          {editRouteId && <button onClick={resetForm} className="flex-1 py-3 rounded-xl border text-slate-700 font-semibold">Batal</button>}
-          <button onClick={() => void handleSave()}
-            className={`${editRouteId ? 'flex-1' : 'w-48'} py-3 bg-blue-600 text-white rounded-xl font-semibold hover:bg-blue-700`}>
-            {editRouteId ? 'Update' : 'Tambah Rute'}
+          <button onClick={() => void handleCreateRoute()}
+            className="w-48 py-3 bg-blue-600 text-white rounded-xl font-semibold hover:bg-blue-700">
+            Tambah Rute
           </button>
         </div>
       </div>
@@ -611,7 +627,7 @@ export function RoutesTab({ showToast }: RoutesTabProps) {
                         onDragLeave={() => setDragOverRouteId(prev => prev === r.id ? null : prev)}
                         onDrop={(e) => { e.preventDefault(); void handleReorderDrop(r) }}
                         className={`admin-table-row ${
-                          editRouteId === r.id ? 'bg-blue-50' : `${rIdx % 2 === 1 ? 'bg-slate-50/40' : ''} hover:bg-slate-50/60`
+                          editRoute?.id === r.id ? 'bg-blue-50' : `${rIdx % 2 === 1 ? 'bg-slate-50/40' : ''} hover:bg-slate-50/60`
                         } ${
                           dragOverRouteId === r.id ? 'ring-2 ring-inset ring-blue-400' : ''
                         } ${draggingRouteId === r.id ? 'opacity-40' : ''}`}
@@ -636,7 +652,7 @@ export function RoutesTab({ showToast }: RoutesTabProps) {
                         <td className="py-1.5 px-3.5 text-[13px] leading-snug font-semibold text-slate-800 border-b border-slate-100">{r.route_to}</td>
                         <td className="py-1.5 px-3.5 text-right whitespace-nowrap border-b border-slate-100">
                           <span className="inline-flex items-center gap-2">
-                            <button onClick={() => startEdit(r)} title={`Edit ${r.name}`} aria-label={`Edit ${r.name}`} className="text-blue-600 hover:underline inline-flex items-center">
+                            <button onClick={() => openEditRoute(r)} title={`Edit ${r.name}`} aria-label={`Edit ${r.name}`} className="text-blue-600 hover:underline inline-flex items-center">
                               <Pencil size={13} />
                             </button>
                             <button onClick={() => void openGeofencePanel(r)} className="text-emerald-600 font-semibold text-xs hover:underline inline-flex items-center gap-1">
@@ -655,6 +671,78 @@ export function RoutesTab({ showToast }: RoutesTabProps) {
         </table>
         </div>
       </div>
+
+      {editRoute && createPortal((
+        <div
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/40 p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Edit Rute"
+        >
+          <div className="flex max-h-[90vh] w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl">
+            <div className="flex items-center justify-between border-b border-slate-200 px-5 py-3">
+              <div>
+                <h3 className="font-bold text-slate-900">Edit Rute</h3>
+                <p className="text-[11px] text-slate-500">Ubah rute langsung di sini tanpa scroll ke atas.</p>
+              </div>
+              <button onClick={closeEditRoute} aria-label="Tutup" className="text-slate-400 hover:text-slate-600">
+                <X size={18} />
+              </button>
+            </div>
+            <div className="space-y-4 overflow-y-auto p-5">
+              <div>
+                <label className="text-[11px] text-slate-500 block mb-1">Dermaga</label>
+                <select
+                  value={editForm.dermaga_id}
+                  disabled
+                  className="w-full border rounded-xl px-3 py-2 text-sm disabled:bg-slate-100"
+                >
+                  {routeDermagas.map(d => (
+                    <option key={d.id} value={d.id}>{d.region_name || d.region_id} · {d.name}</option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="text-[11px] text-slate-500 block mb-1">Nama Rute *</label>
+                <input
+                  value={editForm.name}
+                  onChange={e => setEditForm({ ...editForm, name: e.target.value })}
+                  placeholder="isi nama rute"
+                  className="w-full border rounded-xl px-3 py-2 text-sm"
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="text-[11px] text-slate-500 block mb-1">Asal *</label>
+                  <input
+                    value={editForm.route_from}
+                    onChange={e => setEditForm({ ...editForm, route_from: e.target.value.toUpperCase() })}
+                    placeholder="SJRE"
+                    className="w-full border rounded-xl px-3 py-2 text-sm font-mono tracking-wide"
+                  />
+                </div>
+                <div>
+                  <label className="text-[11px] text-slate-500 block mb-1">Tujuan *</label>
+                  <input
+                    value={editForm.route_to}
+                    onChange={e => setEditForm({ ...editForm, route_to: e.target.value.toUpperCase() })}
+                    placeholder="SBDZ"
+                    className="w-full border rounded-xl px-3 py-2 text-sm font-mono tracking-wide"
+                  />
+                </div>
+              </div>
+            </div>
+            <div className="flex gap-2 border-t border-slate-200 px-5 py-3">
+              <button onClick={closeEditRoute} className="flex-1 rounded-xl border border-slate-200 py-2.5 font-semibold text-slate-700">
+                Batal
+              </button>
+              <button onClick={() => void handleUpdateRoute()} className="flex-1 rounded-xl bg-blue-600 py-2.5 font-semibold text-white hover:bg-blue-700">
+                Simpan Perubahan
+              </button>
+            </div>
+          </div>
+        </div>
+      ), document.body)}
 
       {showGeofencePanel && createPortal((
         <div className="fixed inset-0 z-[100] bg-black/40 flex items-center justify-center p-4">
@@ -805,14 +893,10 @@ export function RoutesTab({ showToast }: RoutesTabProps) {
                     </div>
                   </div>
 
-                  <div>
-                    <label className="text-xs font-semibold text-slate-600 block mb-1">Nama Lokasi</label>
-                    <input
-                      value={activeGeofence.locationName}
-                      onChange={e => setActiveGeofence(prev => prev ? { ...prev, locationName: e.target.value } : null)}
-                      placeholder="cth: Dermaga Badau - Titik A"
-                      className="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    />
+                  <div className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
+                    <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">Nama Lokasi</p>
+                    <p className="text-xs font-semibold text-slate-700">{currentRouteForGeofence?.name || '-'}</p>
+                    <p className="text-[10px] text-slate-400">Mengikuti nama rute.</p>
                   </div>
 
                   <div>                      <label className="text-xs font-semibold text-slate-600 block mb-1">Radius (meter) <span className="font-normal text-slate-400">— bawaan 100</span></label>
