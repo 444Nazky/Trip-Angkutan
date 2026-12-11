@@ -1,13 +1,13 @@
 /**
- * Regresi tombol "Refresh" di halaman server (mobile).
+ * Regresi halaman server (mobile) setelah tombol "Refresh" dihapus.
  *
- * Bug lapangan: Refresh hanya memanggil `renewSessionIfNeeded()` yang langsung
- * `true` selama ADA string token — walau token itu sudah ditolak server
- * (401/403). Akibatnya tombol terlihat sukses, tetapi prefetch tetap gagal.
- *
- * Test ini membuktikan Refresh SELALU mencoba login ulang nyata
- * (`refreshBackendSession`) lebih dulu, punya fallback yang jujur saat gagal,
- * dan hanya menjalankan prefetch setelah sesi benar-benar diperbarui.
+ * Kontrak baru:
+ * - Tidak ada lagi tombol Refresh / handler login ulang manual.
+ * - Login/relogin selalu membuat sesi baru (ditangani services/auth.ts).
+ * - Indikator sesi aktif ringkas: "sesi ok: N rute, M titik" (hijau),
+ *   atau "sesi tamu" (netral) untuk tamu.
+ * - Tombol Sinkronisasi hanya tampil saat login DAN intranet online.
+ * - Offline: banner "Error Jaringan Intranet" + tombol "Coba Lagi".
  *
  * Semua sumber jaringan dimock; tidak ada panggilan jaringan sungguhan.
  */
@@ -17,33 +17,25 @@ import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import EndpointScreen from './EndpointScreen'
 
-const { refreshMock, renewMock, prefetchMock } = vi.hoisted(() => ({
-  refreshMock: vi.fn(),
-  renewMock: vi.fn(),
-  prefetchMock: vi.fn(),
-}))
-
-vi.mock('../../services/auth', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('../../services/auth')>()
-  return {
-    ...actual,
-    refreshBackendSession: refreshMock,
-    renewSessionIfNeeded: renewMock,
-  }
-})
+const h = vi.hoisted(() => ({ isGuest: false }))
 
 vi.mock('../../services/prefetch', () => ({
-  prefetchAllCriticalData: prefetchMock,
+  prefetchAllCriticalData: vi.fn().mockResolvedValue({
+    success: true,
+    routes: [],
+    geofencePoints: [],
+    tariffs: [],
+    errors: [],
+  }),
   getStoredTariffs: () => [],
 }))
 
 vi.mock('../store', () => ({
-  useApp: () => ({ isGuest: false }),
+  useApp: () => ({ isGuest: h.isGuest }),
 }))
 
 vi.mock('../../services/sync', () => ({
   syncNow: async () => ({ synced: 0, failed: 0, reachable: true }),
-  syncOfficerCredentials: async () => ({ ok: true, count: 0 }),
   getSyncQueue: () => [],
   refreshSyncQueue: () => {},
   onTripSynced: () => () => {},
@@ -57,21 +49,9 @@ let container: HTMLDivElement
 let root: Root
 
 beforeEach(() => {
+  vi.useFakeTimers()
   localStorage.clear()
-  // Token basi hadir: kondisi persis yang dulu membuat Refresh "sukses" palsu.
-  localStorage.setItem('trip.auth.token.v2', 'token-basi')
-  refreshMock.mockReset()
-  renewMock.mockReset()
-  prefetchMock.mockReset().mockResolvedValue({
-    success: true,
-    routes: [{ code: 'A-B', from: 'A', to: 'B', label: 'A-B' }],
-    geofencePoints: [{ id: 'g-1' }, { id: 'g-2' }],
-    tariffs: [],
-    errors: [],
-  })
-  refreshMock.mockResolvedValue(true)
-  renewMock.mockResolvedValue(false)
-
+  h.isGuest = false
   container = document.createElement('div')
   document.body.appendChild(container)
   root = createRoot(container)
@@ -83,16 +63,21 @@ afterEach(() => {
   container.remove()
   vi.unstubAllGlobals()
   vi.restoreAllMocks()
+  vi.useRealTimers()
   localStorage.clear()
 })
+
+async function advance(ms: number) {
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(ms)
+  })
+}
 
 async function renderScreen() {
   await act(async () => {
     root.render(<EndpointScreen />)
   })
-  await act(async () => {
-    await new Promise(r => setTimeout(r, 0))
-  })
+  await advance(20)
 }
 
 function button(testId: string): HTMLButtonElement {
@@ -101,78 +86,97 @@ function button(testId: string): HTMLButtonElement {
   return el
 }
 
-async function clickRefresh() {
-  await act(async () => {
-    button('refresh-button').click()
-  })
+function indicator(): Element | null {
+  return container.querySelector('[data-testid="session-indicator"]')
 }
 
-describe('Refresh sesi di halaman server (mobile)', () => {
-  it('memaksa login ulang lewat refreshBackendSession walau token sudah ada', async () => {
-    await renderScreen()
-    await clickRefresh()
+/** Cache rute & titik geofence seperti hasil sinkron sebelumnya. */
+function seedSession(routes: number, points: number) {
+  localStorage.setItem('trip.routes.v2', JSON.stringify({
+    default: Array.from({ length: routes }, (_, i) => ({
+      route_from: `A${i}`,
+      route_to: `B${i}`,
+    })),
+  }))
+  localStorage.setItem('trip.geofence.points', JSON.stringify(
+    Array.from({ length: points }, (_, i) => ({
+      id: `g-${i}`,
+      name: `Titik ${i}`,
+      latitude: -0.1 + i,
+      longitude: 100 + i,
+    })),
+  ))
+}
 
-    expect(refreshMock).toHaveBeenCalledTimes(1)
-    // Login ulang nyata berhasil → tidak perlu jalur renew lama.
-    expect(renewMock).not.toHaveBeenCalled()
-    expect(prefetchMock).toHaveBeenCalledWith({ force: true })
-    expect(container.textContent).toContain('sesi ok: 1 rute, 2 titik')
+describe('halaman server tanpa tombol Refresh', () => {
+  it('tombol Refresh sudah dihapus dari halaman', async () => {
+    await renderScreen()
+
+    expect(container.querySelector('[data-testid="refresh-button"]')).toBeNull()
+    expect(container.textContent).not.toContain('Refresh')
   })
 
-  it('fallback ke renewSessionIfNeeded saat tidak ada PIN/kredensial tersimpan', async () => {
-    refreshMock.mockResolvedValue(false)
-    renewMock.mockResolvedValue(true)
-
+  it('indikator sesi menampilkan rute & titik dari cache lokal', async () => {
+    seedSession(1, 2)
     await renderScreen()
-    await clickRefresh()
 
-    expect(refreshMock).toHaveBeenCalledTimes(1)
-    expect(renewMock).toHaveBeenCalledTimes(1)
-    expect(prefetchMock).toHaveBeenCalledWith({ force: true })
-    expect(container.textContent).toContain('sesi ok: 1 rute, 2 titik')
+    expect(indicator()?.textContent).toBe('sesi ok: 1 rute, 2 titik')
+    expect(indicator()?.className).toContain('text-emerald-600')
   })
 
-  it('tidak mengklaim sukses bila sesi tetap tidak valid — prefetch tidak dijalankan', async () => {
-    refreshMock.mockResolvedValue(false)
-    renewMock.mockResolvedValue(false)
-
+  it('tamu: indikator "sesi tamu" netral dan tanpa tombol sinkronisasi', async () => {
+    h.isGuest = true
     await renderScreen()
-    await clickRefresh()
 
-    expect(prefetchMock).not.toHaveBeenCalled()
-    expect(container.textContent).toContain('sesi habis, login PIN lagi')
-    expect(container.textContent).not.toContain('sesi ok:')
+    expect(indicator()?.textContent).toBe('sesi tamu')
+    expect(indicator()?.className).toContain('text-slate-500')
+    expect(container.querySelector('[data-testid="sync-button"]')).toBeNull()
   })
 
-  it('menonaktifkan Refresh dan Sinkronisasi selama refresh berjalan', async () => {
-    let resolveRefresh: (value: boolean) => void = () => {}
-    refreshMock.mockImplementation(() => new Promise<boolean>(resolve => {
-      resolveRefresh = resolve
+  it('login + intranet online: tombol Sinkronisasi tampil', async () => {
+    await renderScreen()
+
+    expect(container.querySelector('[data-testid="sync-button"]')).not.toBeNull()
+    expect(container.querySelector('[data-testid="intranet-banner"]')).toBeNull()
+  })
+
+  it('intranet offline: tombol disembunyikan, banner + Coba Lagi tampil', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => {
+      throw new TypeError('Failed to fetch')
     }))
 
     await renderScreen()
-    await clickRefresh()
 
-    expect(button('refresh-button').disabled).toBe(true)
-    expect(button('sync-button').disabled).toBe(true)
-    expect(button('refresh-button').textContent).toContain('Memproses…')
-
-    await act(async () => {
-      resolveRefresh(true)
-      await new Promise(r => setTimeout(r, 0))
-    })
-
-    expect(button('refresh-button').disabled).toBe(false)
-    expect(button('sync-button').disabled).toBe(false)
+    expect(container.querySelector('[data-testid="sync-button"]')).toBeNull()
+    expect(container.querySelector('[data-testid="intranet-banner"]')?.textContent)
+      .toContain('Error Jaringan Intranet')
+    expect(button('retry-connection').textContent).toContain('Coba Lagi')
   })
 
-  it('refresh sukses tidak memunculkan kartu progres fraksi/%', async () => {
-    await renderScreen()
-    await clickRefresh()
+  it('Coba Lagi mem-probe ulang dan memunculkan tombol sinkron saat pulih', async () => {
+    let online = false
+    vi.stubGlobal('fetch', vi.fn(async () => {
+      if (!online) throw new TypeError('Failed to fetch')
+      return new Response('{}', { status: 200 })
+    }))
 
-    expect(container.textContent).toContain('sesi ok: 1 rute, 2 titik')
-    expect(container.querySelector('[data-testid="sync-result-card"]')).toBeNull()
-    expect(container.querySelectorAll('[data-testid="fraction"]').length).toBe(0)
-    expect(container.textContent).not.toContain('%')
+    await renderScreen()
+    expect(container.querySelector('[data-testid="sync-button"]')).toBeNull()
+
+    online = true
+    await act(async () => {
+      button('retry-connection').click()
+    })
+    await advance(50)
+
+    expect(container.querySelector('[data-testid="intranet-banner"]')).toBeNull()
+    expect(container.querySelector('[data-testid="sync-button"]')).not.toBeNull()
+  })
+
+  it('tidak ada em dash pada teks halaman sebelum sinkronisasi', async () => {
+    seedSession(1, 2)
+    await renderScreen()
+
+    expect(container.textContent ?? '').not.toContain('—')
   })
 })

@@ -15,6 +15,18 @@ import {
 } from './localDb'
 import type { Trip, VehicleEntry } from '../pages/store'
 import { processCancelQueue, readCancelQueue } from './tripCancel'
+// Impor statis (bukan dynamic import di dalam fungsi): dynamic import di
+// tengah modul ini membuat esbuild memecah chunk lazy yang impornya menggantung
+// setelah fungsi pemanggilnya di-tree-shake. Modul ini sudah ada di bundle
+// utama lewat auth/prefetch, jadi tidak ada tambahan beban.
+import {
+  clearPinHash,
+  listOfficers,
+  pruneOfficers,
+  saveOfficers,
+  setPinHash,
+} from './offlineDb'
+import { OFFICERS_UPDATED_EVENT, syncOfficersToLocal, type BackendOfficer } from './officers'
 
 
 
@@ -1394,8 +1406,6 @@ export function getApiBaseUrl(): string { return readApiBaseUrl() }
 
 // ─── Tarik kredensial petugas (dipakai mode tamu) ────────────────────────────
 
-import type { BackendOfficer } from './officers'
-
 /**
  * Bentuk mobile roster dari satu baris backend.
  *
@@ -1427,11 +1437,9 @@ function toGuestMobileOfficer(bo: BackendOfficer) {
  * datanya dari fetch mentah tanpa gerbang sesi.
  */
 async function persistGuestRoster(backendOfficers: BackendOfficer[]): Promise<number> {
-  const db = await import('./offlineDb')
-  const { OFFICERS_UPDATED_EVENT } = await import('./officers')
   const mobileOfficers = backendOfficers.map(toGuestMobileOfficer)
 
-  await db.saveOfficers(mobileOfficers.map((o, i) => ({
+  await saveOfficers(mobileOfficers.map((o, i) => ({
     id: o.id,
     username: o.username,
     name: o.name,
@@ -1444,17 +1452,17 @@ async function persistGuestRoster(backendOfficers: BackendOfficer[]): Promise<nu
 
   for (const bo of backendOfficers) {
     if (!bo.pin_hash) {
-      try { await db.clearPinHash(String(bo.id)) } catch { /* lanjut */ }
+      try { await clearPinHash(String(bo.id)) } catch { /* lanjut */ }
       continue
     }
     try {
-      await db.setPinHash(String(bo.id), bo.pin_hash)
+      await setPinHash(String(bo.id), bo.pin_hash)
     } catch { /* satu hash gagal tidak boleh membatalkan roster */ }
   }
 
-  try { await db.pruneOfficers(mobileOfficers.map(o => String(o.id))) } catch { /* lanjut */ }
+  try { await pruneOfficers(mobileOfficers.map(o => String(o.id))) } catch { /* lanjut */ }
 
-  const stored = await db.listOfficers<{ id: string }>()
+  const stored = await listOfficers<{ id: string }>()
   if (mobileOfficers.some(o => !stored.some(row => String(row.id) === o.id))) {
     throw new Error('Gagal menyimpan daftar petugas di perangkat')
   }
@@ -1488,7 +1496,6 @@ export async function syncOfficerCredentials(): Promise<{ ok: boolean; count: nu
 
     if (api.isAuthenticated) {
       try {
-        const { syncOfficersToLocal } = await import('./officers')
         const roster = await syncOfficersToLocal(true)
         if (roster.length > 0) return { ok: true, count: roster.length }
       } catch { /* jatuh ke jalur tamu di bawah */ }
