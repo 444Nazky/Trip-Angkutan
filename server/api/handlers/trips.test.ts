@@ -195,6 +195,7 @@ const TABLES: Record<string, FakeTable> = {
   vehicle_plates: {
     columns: new Set([
       "id", "plate", "owner", "origin_region_id", "status", "is_active", "created_at",
+      "pending_status",
     ]),
     rows: [],
   },
@@ -974,6 +975,8 @@ Deno.test("sync plat baru 'tambahan' membuat record master + tarif ikut kategori
   const plates = TABLES.vehicle_plates.rows;
   assertEquals(plates.length, 1, `harus 1 record master: ${JSON.stringify(plates)}`);
   assertEquals(plates[0].status, "tambahan");
+  // Golongan sementara mengikuti kategori yang dipilih petugas di mobile.
+  assertEquals(plates[0].pending_status, "eksternal");
   assertEquals(String(plates[0].plate).replace(/\s+/g, "").toUpperCase(), "B9999TAM");
 
   // Tarif tidak rusak: kategori Eksternal bermuatan ikut tarif region.
@@ -1040,4 +1043,47 @@ Deno.test("plat normal tanpa status tambahan tidak membuat record master", async
   const res = await completeTrip(requestFor(payload, 3, DERMAGA_ID, token));
   assertEquals(res.status, 201, `harus 201: ${await res.clone().text()}`);
   assertEquals(TABLES.vehicle_plates.rows.length, 0, "plat normal tidak boleh masuk master");
+});
+
+Deno.test("plat tambahan kategori Lokal menyimpan golongan sementara 'lokal'", async () => {
+  resetTables();
+  const { completeTrip } = await loadHandler();
+  const { signToken } = await import("../_shared.ts");
+  const { invalidateTariffCache } = await import("./tariffRules.ts");
+  invalidateTariffCache();
+
+  const token = await signToken({ officerId: OFFICER_ID, regionId: REGION_ID, role: "officer" });
+  const payload = basePayload("TRP-2026-TAMBAHAN-3");
+  payload.vehicles[0].noPolisi = "B 8080 LOK";
+  payload.vehicles[0].kategori = "Lokal";
+  payload.vehicles[0].vehicleType = "Truk Besar";
+  (payload.vehicles[0] as any).plateStatus = "tambahan";
+  (payload.vehicles[0] as any).status = "tambahan";
+
+  const res = await completeTrip(requestFor(payload, 3, DERMAGA_ID, token));
+  assertEquals(res.status, 201, `harus 201: ${await res.clone().text()}`);
+  const plates = TABLES.vehicle_plates.rows;
+  assertEquals(plates.length, 1, `harus 1 record master: ${JSON.stringify(plates)}`);
+  assertEquals(plates[0].status, "tambahan");
+  assertEquals(plates[0].pending_status, "lokal");
+});
+
+Deno.test("plat tambahan kategori Internal TIDAK dibuatkan record master", async () => {
+  resetTables();
+  const { completeTrip } = await loadHandler();
+  const { signToken } = await import("../_shared.ts");
+  const { invalidateTariffCache } = await import("./tariffRules.ts");
+  invalidateTariffCache();
+
+  const token = await signToken({ officerId: OFFICER_ID, regionId: REGION_ID, role: "officer" });
+  const payload = basePayload("TRP-2026-TAMBAHAN-4");
+  payload.vehicles[0].noPolisi = "B 9090 INT";
+  payload.vehicles[0].kategori = "Internal";
+  (payload.vehicles[0] as any).plateStatus = "tambahan";
+  (payload.vehicles[0] as any).status = "tambahan";
+
+  const res = await completeTrip(requestFor(payload, 3, DERMAGA_ID, token));
+  assertEquals(res.status, 201, `harus 201: ${await res.clone().text()}`);
+  // Internal wajib didaftarkan admin, bukan lahir dari input lapangan.
+  assertEquals(TABLES.vehicle_plates.rows.length, 0, "Internal tidak boleh masuk kartu Tambahan");
 });

@@ -64,7 +64,7 @@ function seedDb() {
     { id: 'p-int', plate: 'B 1111 AA', owner: 'Dinas', origin_region_id: null, origin_region_name: null, status: 'internal', is_active: 1, created_at: '' },
     { id: 'p-lok', plate: 'B 2222 BB', owner: null, origin_region_id: null, origin_region_name: null, status: 'lokal', is_active: 1, created_at: '' },
     { id: 'p-eks', plate: 'B 3333 CC', owner: null, origin_region_id: null, origin_region_name: null, status: 'eksternal', is_active: 1, created_at: '' },
-    { id: 'p-tmb', plate: 'B 9999 ZZ', owner: null, origin_region_id: null, origin_region_name: null, status: 'tambahan', is_active: 1, created_at: '' },
+    { id: 'p-tmb', plate: 'B 9999 ZZ', owner: null, origin_region_id: null, origin_region_name: null, status: 'tambahan', pending_status: 'lokal', is_active: 1, created_at: '' },
   ]
   db.moveCalls = []
 }
@@ -195,6 +195,29 @@ describe('PlatesTab (kartu golongan + Tambahan)', () => {
       (s.getAttribute('aria-label') ?? '').includes('Eksternal'),
     )!
     expect(eksternal.textContent).toContain('B 9999 ZZ')
+  })
+
+  it('kartu Tambahan menampilkan golongan pilihan mobile dan memakainya sebagai nilai awal Pindah', async () => {
+    await renderTab()
+    const tambahan = Array.from(container.querySelectorAll('section')).find((s) =>
+      (s.textContent ?? '').includes('plat baru dari mobile'),
+    )!
+    // Golongan sementara dari form mobile tampil di kolom Golongan.
+    expect(tambahan.textContent).toContain('Lokal')
+    const select = tambahan.querySelector('select[aria-label="Pindah B 9999 ZZ ke golongan"]') as HTMLSelectElement
+    expect(select.value).toBe('lokal')
+
+    // Admin boleh langsung menyimpan tanpa memilih ulang.
+    const saveBtn = Array.from(tambahan.querySelectorAll('button')).find((b) =>
+      (b.textContent ?? '').includes('Simpan'),
+    ) as HTMLButtonElement
+    await act(async () => {
+      saveBtn.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    })
+    await act(async () => {})
+    await act(async () => {})
+
+    expect(movePlateStatus).toHaveBeenCalledWith('p-tmb', 'lokal')
   })
 
   it('form daftar baru menawarkan status tambahan', async () => {

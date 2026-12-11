@@ -354,13 +354,37 @@ function plateMatchPattern(norm: string): string {
 }
 
 /**
+ * Golongan sementara yang boleh dibawa plat "tambahan" dari mobile.
+ *
+ * Hanya Lokal dan Eksternal. Internal tidak boleh lahir dari input lapangan:
+ * plat internal wajib didaftarkan admin di dashboard, karena statusnya
+ * membebaskan kendaraan dari tarif.
+ */
+export function pendingStatusFromKategori(kategori: unknown): "lokal" | "eksternal" | null {
+  const norm = normalizeCategory(kategori);
+  if (norm === "Lokal") return "lokal";
+  if (norm === "Eksternal") return "eksternal";
+  return null;
+}
+
+/**
  * Buatkan record master `vehicle_plates` berstatus 'tambahan' bila belum ada.
+ *
+ * `kategori` adalah pilihan petugas di form mobile (Internal/Eksternal/Lokal).
+ * Pilihan Lokal/Eksternal disimpan di `pending_status` supaya dashboard admin
+ * menampilkan golongan yang dimaksud. Kategori Internal tidak membuat record:
+ * plat internal harus didaftarkan admin lebih dulu.
+ *
  * Tidak menimpa record yang sudah ada; galat (mis. tabel belum ada / balapan
  * duplikat) diabaikan supaya trip tetap tersimpan.
  */
-export async function ensureTambahanPlate(noPolisi: unknown): Promise<void> {
+export async function ensureTambahanPlate(noPolisi: unknown, kategori?: unknown): Promise<void> {
   const key = normalizePlateKey(noPolisi);
   if (!key) return;
+  // Internal bukan urusan lapangan. Tanpa ini, plat yang diketik petugas
+  // sebagai Internal akan muncul di kartu Tambahan dan siap dipindah ke
+  // Internal tanpa pernah diperiksa admin.
+  if (normalizeCategory(kategori) === "Internal") return;
   try {
     const { data: candidates } = await db
       .from("vehicle_plates")
@@ -371,12 +395,17 @@ export async function ensureTambahanPlate(noPolisi: unknown): Promise<void> {
       (p) => normalizePlateKey(p?.plate) === key,
     );
     if (exists) return;
-    const { error } = await db.from("vehicle_plates").insert({
+    const row: Record<string, unknown> = {
       plate: formatPlateForMaster(noPolisi),
       status: "tambahan",
       owner: null,
       origin_region_id: null,
-    });
+    };
+    const pending = pendingStatusFromKategori(kategori);
+    if (pending && await supportsColumn("vehicle_plates", "pending_status")) {
+      row.pending_status = pending;
+    }
+    const { error } = await db.from("vehicle_plates").insert(row);
     // Balapan insert ganda (409/23505) = sudah ada -> bukan galat.
     if (error) {
       const code = pgCode(error);
@@ -450,7 +479,7 @@ async function insertVehicleRow(
   // supaya muncul di kartu "Tambahan" dashboard admin. Best-effort: tidak
   // boleh menggagalkan trip bila gagal.
   if (vehiclePlateStatus(vehicle) === "tambahan") {
-    await ensureTambahanPlate(vehicle.noPolisi);
+    await ensureTambahanPlate(vehicle.noPolisi, kategori);
   }
 
   return vehicleId;

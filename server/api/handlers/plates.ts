@@ -1,5 +1,6 @@
 // Plates handlers (port of backend/src/routes/plates.js).
 import { db, json, auth, requireAdmin, dbDetail } from "../_shared.ts";
+import { hasColumn } from "./tariffRules.ts";
 
 function normalizePlate(raw: unknown): string {
   return String(raw ?? "").toUpperCase().replace(/[^A-Z0-9]/g, "");
@@ -11,6 +12,19 @@ export type PlateStatusRow = (typeof PLATE_STATUSES)[number];
 
 /** Golongan utama di kartu dashboard (tanpa 'tambahan'). */
 export const MAIN_PLATE_STATUSES = ["internal", "lokal", "eksternal"] as const;
+
+/**
+ * Golongan sementara plat 'tambahan' hasil input mobile.
+ *
+ * Hanya Lokal dan Eksternal. Internal tidak termasuk: plat internal wajib
+ * didaftarkan admin karena status itu membebaskan kendaraan dari tarif.
+ */
+export const PLATE_PENDING_STATUSES = ["lokal", "eksternal"] as const;
+export type PlatePendingStatus = (typeof PLATE_PENDING_STATUSES)[number];
+
+function isPlatePendingStatus(raw: unknown): raw is PlatePendingStatus {
+  return raw === "lokal" || raw === "eksternal";
+}
 
 function isPlateStatus(raw: unknown): raw is PlateStatusRow {
   return raw === "internal" || raw === "lokal" || raw === "eksternal" || raw === "tambahan";
@@ -74,13 +88,17 @@ export async function getPlates(req: Request, url: URL): Promise<Response> {
 //
 // Kontrak 'tambahan': mobile (peran officer) boleh mendaftarkan plat BARU
 // hanya dengan status 'tambahan'. Admin boleh memakai semua status.
+//
+// Plat 'tambahan' membawa `pendingStatus` (lokal/eksternal) = golongan yang
+// dipilih petugas di form mobile. Dashboard admin menampilkannya sebagai
+// saran, lalu admin memindahkan plat ke kartu utama.
 export async function createPlate(req: Request): Promise<Response> {
   try {
     const ctx = await auth(req);
     if (!ctx) return json({ error: "Invalid token" }, 401);
     const isAdmin = ctx.role === "admin";
 
-    const { plate, owner, sid, unit, application, objectType, originRegionId, status } = await req.json().catch(() => ({})) as any;
+    const { plate, owner, sid, unit, application, objectType, originRegionId, status, pendingStatus } = await req.json().catch(() => ({})) as any;
     if (!normalizePlate(plate)) return json({ error: "Nomor plat wajib diisi" }, 400);
     const parsed = parsePlate(plate);
     if (!parsed) {
@@ -99,19 +117,28 @@ export async function createPlate(req: Request): Promise<Response> {
     if (!isAdmin && status !== "tambahan") {
       return json({ error: "Petugas hanya boleh mendaftarkan plat berstatus 'tambahan'" }, 403);
     }
+    if (pendingStatus != null && pendingStatus !== "" && !isPlatePendingStatus(pendingStatus)) {
+      return json({ error: "Golongan plat tambahan hanya boleh lokal atau eksternal" }, 400);
+    }
     const st = isPlateStatus(status) ? status : "internal";
+    const row: Record<string, unknown> = {
+      plate: parsed.plate,
+      owner: owner || null,
+      sid: sid || null,
+      unit: unit || null,
+      application: application || null,
+      object_type: objectType || null,
+      origin_region_id: originRegionId || null,
+      status: st,
+    };
+    // pending_status hanya bermakna untuk plat 'tambahan' dan hanya ada
+    // setelah migrasi kolom dijalankan.
+    if (st === "tambahan" && await hasColumn("vehicle_plates", "pending_status")) {
+      row.pending_status = isPlatePendingStatus(pendingStatus) ? pendingStatus : null;
+    }
     const { data, error } = await db
       .from("vehicle_plates")
-      .insert({
-        plate: parsed.plate,
-        owner: owner || null,
-        sid: sid || null,
-        unit: unit || null,
-        application: application || null,
-        object_type: objectType || null,
-        origin_region_id: originRegionId || null,
-        status: st,
-      })
+      .insert(row)
       .select()
       .single();
     if (error) throw error;
@@ -129,10 +156,14 @@ export async function updatePlate(req: Request, id: string): Promise<Response> {
     const ctx = await requireAdmin(req);
     if (!ctx) return json({ error: "Admin access required" }, 403);
 
-    const { plate, owner, sid, unit, application, objectType, originRegionId, status, isActive } = await req.json().catch(() => ({})) as any;
+    const { plate, owner, sid, unit, application, objectType, originRegionId, status, isActive, pendingStatus } = await req.json().catch(() => ({})) as any;
 
     const { data: existing } = await db.from("vehicle_plates").select("*").eq("id", id).limit(1).single();
     if (!existing) return json({ error: "Plate not found" }, 404);
+
+    if (pendingStatus != null && pendingStatus !== "" && !isPlatePendingStatus(pendingStatus)) {
+      return json({ error: "Golongan plat tambahan hanya boleh lokal atau eksternal" }, 400);
+    }
 
     const parsed = plate != null ? parsePlate(plate) : null;
     if (plate != null && !normalizePlate(plate)) return json({ error: "Nomor plat wajib diisi" }, 400);
@@ -165,6 +196,20 @@ export async function updatePlate(req: Request, id: string): Promise<Response> {
     }
     if (isActive !== undefined) updateData.is_active = isActive ? 1 : 0;
 
+    // pending_status hanya berlaku untuk plat 'tambahan'. Begitu statusnya
+    // jadi golongan utama, saran golongan lama dibuang supaya tidak
+    // menempel di kartu utama.
+    if (await hasColumn("vehicle_plates", "pending_status")) {
+      const nextStatus = (updateData.status as string | undefined) ?? existing.status;
+      if (nextStatus === "tambahan") {
+        if (pendingStatus !== undefined) {
+          updateData.pending_status = isPlatePendingStatus(pendingStatus) ? pendingStatus : null;
+        }
+      } else {
+        updateData.pending_status = null;
+      }
+    }
+
     const { error } = await db.from("vehicle_plates").update(updateData).eq("id", id);
     if (error) throw error;
     return json({ success: true });
@@ -192,7 +237,11 @@ export async function updatePlateStatus(req: Request, id: string): Promise<Respo
     const { data: existing } = await db.from("vehicle_plates").select("id").eq("id", id).limit(1).single();
     if (!existing) return json({ error: "Plate not found" }, 404);
 
-    const { error } = await db.from("vehicle_plates").update({ status }).eq("id", id);
+    const updateData: Record<string, unknown> = { status };
+    // Pindah ke golongan utama = admin sudah menetapkan golongan, saran
+    // golongan dari mobile tidak dipakai lagi.
+    if (await hasColumn("vehicle_plates", "pending_status")) updateData.pending_status = null;
+    const { error } = await db.from("vehicle_plates").update(updateData).eq("id", id);
     if (error) throw error;
     return json({ success: true, id, status });
   } catch (error) {

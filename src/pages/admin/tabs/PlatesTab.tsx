@@ -20,6 +20,17 @@ const GROUP_LABEL: Record<PlateStatus, string> = {
   tambahan: 'Tambahan',
 }
 
+/**
+ * Label golongan sementara plat 'tambahan'.
+ *
+ * Nilainya berasal dari kategori yang dipilih petugas di form kendaraan
+ * mobile. Hanya Lokal/Eksternal; Internal wajib didaftarkan admin.
+ */
+const PENDING_LABEL: Record<'lokal' | 'eksternal', string> = {
+  lokal: 'Lokal',
+  eksternal: 'Eksternal',
+}
+
 export function PlatesTab({ plates, onPlatesChange, showToast }: PlatesTabProps) {
   const [regions, setRegions] = useState<Region[]>([])
   const [plateForm, setPlateForm] = useState({ plate: '', owner: '', originRegionId: '', status: 'internal' as PlateStatus })
@@ -91,7 +102,9 @@ export function PlatesTab({ plates, onPlatesChange, showToast }: PlatesTabProps)
 
   /** Pindah satu baris kartu Tambahan ke golongan utama (PUT /plates/:id/status). */
   const handleMove = async (id: string) => {
-    const target = moveTarget[id]
+    // Nilai awal dropdown = golongan yang dipilih petugas di mobile, jadi
+    // admin boleh langsung menekan Simpan tanpa memilih ulang.
+    const target = moveTarget[id] ?? plates.find(p => p.id === id)?.pending_status ?? undefined
     if (!target) return showToast('Pilih golongan tujuan dulu (Internal/Lokal/Eksternal)', 'error')
     setMovingId(id)
     try {
@@ -176,13 +189,28 @@ export function PlatesTab({ plates, onPlatesChange, showToast }: PlatesTabProps)
         <td className="p-4 border-2 border-slate-200">{p.owner || ''}</td>
         <td className="p-4 border-2 border-slate-200">{p.origin_region_name || <span className="text-slate-400">Semua Region</span>}</td>
         <td className="p-4 border-2 border-slate-200">
-          <span className={`px-2 py-1 rounded-full text-[10px] font-bold ${statusColor(p.status)}`}>{p.status}</span>
+          {group === 'tambahan' ? (
+            p.pending_status ? (
+              <span
+                className={`px-2 py-1 rounded-full text-[10px] font-bold ${statusColor(p.pending_status)}`}
+                title="Golongan yang dipilih petugas di form mobile"
+              >
+                {PENDING_LABEL[p.pending_status]}
+              </span>
+            ) : (
+              <span className="text-[11px] text-slate-400" title="Petugas belum memilih golongan Lokal/Eksternal">
+                Belum dipilih
+              </span>
+            )
+          ) : (
+            <span className={`px-2 py-1 rounded-full text-[10px] font-bold ${statusColor(p.status)}`}>{p.status}</span>
+          )}
         </td>
         <td className="p-4 border-2 border-slate-200 text-right">
           {group === 'tambahan' ? (
             <span className="inline-flex flex-wrap items-center justify-end gap-2">
               <select
-                value={moveTarget[p.id] ?? ''}
+                value={moveTarget[p.id] ?? p.pending_status ?? ''}
                 onChange={e => setMoveTarget(prev => ({ ...prev, [p.id]: e.target.value as MainGolongan }))}
                 aria-label={`Pindah ${p.plate} ke golongan`}
                 className="rounded-lg border border-purple-200 bg-purple-50 px-2 py-1.5 text-xs text-slate-700 focus:outline-none focus:ring-2 focus:ring-purple-500"
@@ -194,7 +222,7 @@ export function PlatesTab({ plates, onPlatesChange, showToast }: PlatesTabProps)
               </select>
               <button
                 onClick={() => void handleMove(p.id)}
-                disabled={!moveTarget[p.id] || movingId === p.id}
+                disabled={!(moveTarget[p.id] ?? p.pending_status) || movingId === p.id}
                 className="rounded-lg bg-purple-600 px-2.5 py-1.5 text-xs font-semibold text-white transition hover:bg-purple-700 disabled:opacity-50"
               >
                 {movingId === p.id ? 'Menyimpan…' : 'Simpan'}
@@ -355,14 +383,14 @@ export function PlatesTab({ plates, onPlatesChange, showToast }: PlatesTabProps)
               </h4>
               {group === 'tambahan' && (
                 <p className="text-[11px] text-purple-300">
-                  Pilih tujuan di tiap baris lalu Simpan untuk memindah ke kartu utama.
+                  Golongan mengikuti pilihan petugas di mobile. Pilih tujuan bila perlu diubah, lalu Simpan.
                 </p>
               )}
             </header>
             <div className="overflow-x-auto">
             <table className="w-full min-w-[640px] border-collapse text-sm">
               <thead className="bg-slate-100 text-slate-500 text-[10px] uppercase tracking-wide">
-                <tr><th className="text-left p-4 border-2 border-slate-200">No. Polisi</th><th className="text-left p-4 border-2 border-slate-200">Pemilik</th><th className="text-left p-4 border-2 border-slate-200">Region Asal</th><th className="text-left p-4 border-2 border-slate-200">Status</th><th className="text-right p-4 border-2 border-slate-200">Aksi</th></tr>
+                <tr><th className="text-left p-4 border-2 border-slate-200">No. Polisi</th><th className="text-left p-4 border-2 border-slate-200">Pemilik</th><th className="text-left p-4 border-2 border-slate-200">Region Asal</th><th className="text-left p-4 border-2 border-slate-200">{group === 'tambahan' ? 'Golongan' : 'Status'}</th><th className="text-right p-4 border-2 border-slate-200">Aksi</th></tr>
               </thead>
               <tbody>
                 {renderRows(group)}

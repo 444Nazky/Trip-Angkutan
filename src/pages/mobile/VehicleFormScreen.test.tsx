@@ -138,6 +138,20 @@ const blurPlate = async () => {
 const categoryValue = (): string =>
   (container.querySelector('#v-category') as HTMLSelectElement)?.value ?? ''
 
+const selectCategory = async (value: string) => {
+  const select = container.querySelector('#v-category') as HTMLSelectElement
+  expect(select, 'select #v-category tidak ditemukan').toBeTruthy()
+  await act(async () => {
+    const setter = Object.getOwnPropertyDescriptor(
+      window.HTMLSelectElement.prototype,
+      'value',
+    )?.set
+    setter?.call(select, value)
+    select.dispatchEvent(new Event('change', { bubbles: true }))
+    await Promise.resolve()
+  })
+}
+
 const clickButton = async (label: string, scope: ParentNode = document.body) => {
   const button = [...scope.querySelectorAll('button')].find(b =>
     b.textContent?.includes(label),
@@ -269,6 +283,35 @@ describe('VehicleFormScreen: auto-kategori + status tambahan', () => {
     expect(mocks.added[0].plateStatus).toBe('tambahan')
   })
 
+  it('plat baru menampilkan golongan sementara sesuai kategori yang dipilih', async () => {
+    mocks.checkImpl = async (plate: string) => ({
+      found: false,
+      plate,
+      owner: null,
+      status: 'lokal',
+      jenisTarif: 'lokal',
+      originRegionId: null,
+      originRegionCode: null,
+      checkpointRegionId: null,
+      checkpointRegionCode: null,
+      tariffAmount: 0,
+      isNew: true,
+    })
+    await renderScreen()
+    await typePlate('D 8888 NEW')
+    await renderScreen()
+    await blurPlate()
+    await flushChecks()
+    await renderScreen()
+
+    // Kategori dipilih SETELAH cek plat: status "plat baru" harus tetap
+    // dikenali supaya petugas melihat golongan yang akan dikirim.
+    await selectCategory('Eksternal')
+    await renderScreen()
+
+    expect(container.textContent).toContain('golongan Eksternal')
+  })
+
   it('kategori Internal manual untuk plat tak terdaftar tetap diblokir', async () => {
     // Master berisi SATU plat internal lain, sehingga alur guard "internal
     // terdaftar" aktif (bukan cabang "master kosong").
@@ -284,7 +327,7 @@ describe('VehicleFormScreen: auto-kategori + status tambahan', () => {
     await flushChecks()
     await renderScreen()
 
-    expect(container.textContent).toContain('tidak terdaftar sebagai kendaraan internal')
+    expect(container.textContent).toContain('bukan kendaraan internal')
     expect(mocks.added).toHaveLength(0)
     const simpan = [...container.querySelectorAll('button')].find(b =>
       b.textContent?.includes('Simpan') || b.textContent?.includes('Verifikasi'),

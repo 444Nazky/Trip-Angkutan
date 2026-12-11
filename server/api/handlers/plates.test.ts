@@ -33,7 +33,7 @@ interface FakeTable {
 
 const TABLES: Record<string, FakeTable> = {
   vehicle_plates: {
-    columns: new Set(["id", "plate", "owner", "origin_region_id", "status", "is_active", "created_at"]),
+    columns: new Set(["id", "plate", "owner", "origin_region_id", "status", "is_active", "created_at", "pending_status"]),
     rows: [],
   },
   plate_scans: {
@@ -244,6 +244,45 @@ Deno.test("PUT /plates/:id memindahkan 'tambahan' ke golongan utama", async () =
   const moved = await updatePlate(jsonRequest(`/plates/${id}`, "PUT", { status: "lokal" }, token), id);
   assertEquals(moved.status, 200);
   assertEquals(TABLES.vehicle_plates.rows.find((r) => String(r.id) === String(id))?.status, "lokal");
+});
+
+Deno.test("POST /plates menyimpan golongan sementara plat tambahan", async () => {
+  resetTables();
+  const { createPlate } = await loadHandler();
+  const { signToken } = await import("../_shared.ts");
+  const token = await signToken({ role: "admin", username: "admin" });
+
+  const res = await createPlate(
+    jsonRequest("/plates", "POST", { plate: "B 1111 LK", status: "tambahan", pendingStatus: "lokal" }, token),
+  );
+  assertEquals(res.status, 201, `harus 201: ${await res.clone().text()}`);
+  assertEquals(TABLES.vehicle_plates.rows[0].pending_status, "lokal");
+
+  // Internal bukan golongan sementara: petugas tidak boleh "menyiapkan"
+  // plat untuk lolos dari tarif lewat jalur tambahan.
+  const bad = await createPlate(
+    jsonRequest("/plates", "POST", { plate: "B 2222 IN", status: "tambahan", pendingStatus: "internal" }, token),
+  );
+  assertEquals(bad.status, 400);
+});
+
+Deno.test("PUT /plates/:id/status mengosongkan golongan sementara", async () => {
+  resetTables();
+  const { createPlate, updatePlateStatus } = await loadHandler();
+  const { signToken } = await import("../_shared.ts");
+  const token = await signToken({ role: "admin", username: "admin" });
+
+  const created = await createPlate(
+    jsonRequest("/plates", "POST", { plate: "B 3333 EX", status: "tambahan", pendingStatus: "eksternal" }, token),
+  );
+  const { id } = await created.json();
+  assertEquals(TABLES.vehicle_plates.rows[0].pending_status, "eksternal");
+
+  const moved = await updatePlateStatus(jsonRequest(`/plates/${id}/status`, "PUT", { status: "eksternal" }, token), id);
+  assertEquals(moved.status, 200);
+  const row = TABLES.vehicle_plates.rows.find((r) => String(r.id) === String(id));
+  assertEquals(row?.status, "eksternal");
+  assertEquals(row?.pending_status, null);
 });
 
 Deno.test("PUT /plates/:id/status menolak tujuan selain golongan utama", async () => {

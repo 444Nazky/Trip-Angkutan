@@ -155,6 +155,13 @@ export interface PlateRecord {
   origin_region_code?: string | null
   origin_region_name?: string | null
   status: PlateStatus
+  /**
+   * Golongan sementara plat 'tambahan' yang dipilih petugas di mobile.
+   *
+   * Hanya 'lokal' atau 'eksternal'; NULL bila belum ada saran. Dashboard
+   * admin menampilkannya dan memakainya sebagai nilai awal dropdown Pindah.
+   */
+  pending_status?: 'lokal' | 'eksternal' | null
   is_active: number
   created_at: string
 }
@@ -172,6 +179,8 @@ export async function createPlate(input: {
   objectType?: string
   originRegionId?: string | null
   status: PlateStatus
+  /** Golongan sementara (lokal/eksternal) untuk plat berstatus 'tambahan'. */
+  pendingStatus?: 'lokal' | 'eksternal' | null
 }): Promise<ActionResult<string>> {
   const res = await api.post<{ id: string }>('/plates', input)
   if (!res.ok) {
@@ -185,7 +194,7 @@ export async function createPlate(input: {
 
 export async function updatePlate(
   id: string,
-  input: { plate?: string; owner?: string; sid?: string; unit?: string; application?: string; objectType?: string; originRegionId?: string | null; status?: PlateStatus; isActive?: boolean },
+  input: { plate?: string; owner?: string; sid?: string; unit?: string; application?: string; objectType?: string; originRegionId?: string | null; status?: PlateStatus; isActive?: boolean; pendingStatus?: 'lokal' | 'eksternal' | null },
 ): Promise<ActionResult> {
   const res = await api.put(`/plates/${id}`, input)
   return toActionResult(res, 'No. polisi gagal diperbarui karena server menolak permintaan')

@@ -65,6 +65,7 @@ export default function VehicleFormScreen({ go, onBack }: VehicleFormScreenProps
   const photoTaken = draft.vPhoto
 
   const [check, setCheck] = useState<PlateCheck | null>(null)
+  const [plateNew, setPlateNew] = useState(false)
   const [plateError, setPlateError] = useState('')
   const [showModal, setShowModal] = useState(false)
   const [platePickerOpen, setPlatePickerOpen] = useState(false)
@@ -158,9 +159,14 @@ export default function VehicleFormScreen({ go, onBack }: VehicleFormScreenProps
         ? 'Data plat internal belum tersedia. Sambungkan server lalu sinkronkan.'
         : internalPlates.length === 0
           ? 'Belum ada nomor plat internal terdaftar di dashboard.'
-          : 'Nomor plat tidak terdaftar sebagai kendaraan internal di dashboard.'
+          : 'Nomor plat ini bukan kendaraan internal. Plat internal wajib didaftarkan admin di dashboard.'
     : ''
   const plateOk = plateFormatOk && internalPlateRegistered
+  // Plat yang tidak ada di master: petugas hanya boleh menggolongkannya
+  // Lokal atau Eksternal. Plat internal wajib lewat dashboard admin.
+  // `plateNew` disimpan terpisah karena `check` di-reset setiap kali
+  // kategori diganti, sedangkan status "plat baru" tidak berubah.
+  const showPendingGolonganHint = plateNew && (category === 'Lokal' || category === 'Eksternal')
 
   const typeOk = !!vehicleType && vehicleType !== TYPE_PLACEHOLDER
   const categoryOk = !!category && category !== CATEGORY_PLACEHOLDER
@@ -210,7 +216,7 @@ export default function VehicleFormScreen({ go, onBack }: VehicleFormScreenProps
     // Kategori Internal wajib cocok dengan master admin. Jangan tampilkan
     // status server yang bisa menyesatkan bila plat tidak terdaftar.
     if (isInternalCategory && internalPlates.length > 0 && !isRegisteredInternalPlate(p, offlinePlates)) {
-      setPlateError('Nomor plat tidak terdaftar sebagai kendaraan internal di dashboard.')
+      setPlateError('Nomor plat ini bukan kendaraan internal. Plat internal wajib didaftarkan admin di dashboard.')
       setCheck(null)
       return
     }
@@ -221,6 +227,7 @@ export default function VehicleFormScreen({ go, onBack }: VehicleFormScreenProps
     if (offlineHit?.status) applyAutoCategory(offlineHit.status)
     const res = await checkPlate(p, null)
     setCheck(res || null)
+    setPlateNew(res ? (res.isNew ?? !res.found) : false)
     // Plat DIKENALI master (server maupun cache offline, found=true) ->
     // kategori mengikuti status master, petugas tidak perlu memilih manual.
     // Plat TAK DIKENAL (found=false / null) -> kategori tetap pilihan manual
@@ -263,6 +270,7 @@ export default function VehicleFormScreen({ go, onBack }: VehicleFormScreenProps
       const formatted = formatPlateNumber(sanitized)
       const plateChanged = formatted !== lastValueRef.current
       lastValueRef.current = formatted
+      if (plateChanged) setPlateNew(false)
       setField(plateChanged ? { plate: formatted, category: '' } : { plate: formatted })
       return
     }
@@ -272,6 +280,7 @@ export default function VehicleFormScreen({ go, onBack }: VehicleFormScreenProps
 
     const plateChanged = formatted !== lastValueRef.current
     lastValueRef.current = formatted
+    if (plateChanged) setPlateNew(false)
     setField(plateChanged ? { plate: formatted, category: '' } : { plate: formatted })
   }
 
@@ -295,7 +304,7 @@ export default function VehicleFormScreen({ go, onBack }: VehicleFormScreenProps
         return false
       }
       if (!isRegisteredInternalPlate(plate, offlinePlates)) {
-        setPlateError('Nomor plat tidak terdaftar sebagai kendaraan internal di dashboard.')
+        setPlateError('Nomor plat ini bukan kendaraan internal. Plat internal wajib didaftarkan admin di dashboard.')
         return false
       }
     }
@@ -405,6 +414,7 @@ export default function VehicleFormScreen({ go, onBack }: VehicleFormScreenProps
       editVehicleIndex: null,
     })
     setCheck(null)
+    setPlateNew(false)
     lastValueRef.current = ''
     return true
   }
@@ -421,6 +431,7 @@ export default function VehicleFormScreen({ go, onBack }: VehicleFormScreenProps
       editVehicleIndex: null,
     })
     setCheck(null)
+    setPlateNew(false)
     lastValueRef.current = ''
   }
 
@@ -619,6 +630,16 @@ export default function VehicleFormScreen({ go, onBack }: VehicleFormScreenProps
             </select>
             <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs">▾</span>
           </div>
+          {showPendingGolonganHint && (
+            <p className="mt-1.5 text-[11px] text-purple-600">
+              Plat baru masuk kartu Tambahan di dashboard admin dengan golongan {category}. Admin yang menetapkan golongan akhir.
+            </p>
+          )}
+          {isInternalCategory && plateFormatOk && !internalPlateRegistered && (
+            <p className="mt-1.5 text-[11px] text-slate-500">
+              Plat internal hanya bisa dipakai bila sudah didaftarkan admin.
+            </p>
+          )}
         </div>
 
         {/* Jenis Kendaraan — urutan keempat / paling bawah */}
