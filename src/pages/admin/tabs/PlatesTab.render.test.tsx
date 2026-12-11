@@ -200,6 +200,25 @@ describe('PlatesTab (kartu golongan + Tambahan)', () => {
     expect(plates).toEqual(['KB 9997 INT', '-', 'B 2222 BB'])
   })
 
+  it('plat default lokal dan eksternal memakai gaya yang sama', async () => {
+    db.plates = [
+      { id: 'p-lok', plate: 'KB 9998 LKL', sid: 'DEFAULT', unit: '', application: 'DEFAULT', object_type: '', origin_region_id: null, origin_region_name: null, status: 'lokal', is_active: 1, created_at: '' },
+      { id: 'p-eks', plate: 'KB 9999 EXT', sid: '', unit: '', application: '', object_type: '', origin_region_id: null, origin_region_name: null, status: 'eksternal', is_active: 1, created_at: '' },
+    ]
+    latest = db.plates.map((p) => ({ ...p }))
+    await renderTab()
+    for (const [label, plate] of [['Lokal', 'KB 9998 LKL'], ['Eksternal', 'KB 9999 EXT']] as const) {
+      const section = Array.from(container.querySelectorAll('section')).find((s) =>
+        (s.getAttribute('aria-label') ?? '').includes(label),
+      )!
+      const row = section.querySelector('tbody tr') as HTMLTableRowElement
+      const plateCell = row.querySelector('[data-plate]')!
+      expect(plateCell.getAttribute('data-plate')).toBe(plate)
+      expect(row.className).toContain('bg-blue-50')
+      expect(plateCell.textContent).toContain('DEFAULT')
+    }
+  })
+
   it('tombol edit membuka modal dan menyimpan tanpa mengirim plate yang tidak berubah', async () => {
     await renderTab()
     const internal = Array.from(container.querySelectorAll('section')).find((s) =>

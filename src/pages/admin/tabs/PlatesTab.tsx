@@ -336,7 +336,7 @@ export function PlatesTab({ plates, onPlatesChange, showToast }: PlatesTabProps)
   const plateKeyOf = (p: PlateRecord) => String(p.plate ?? '').replace(/[^A-Za-z0-9]/g, '').toUpperCase()
   const plateRank = (p: PlateRecord) =>
     DEFAULT_PLATE_KEYS.has(plateKeyOf(p)) ? 0 : String(p.plate ?? '').trim() === '-' ? 1 : 2
-  const isDefaultRow = (p: PlateRecord) => plateKeyOf(p) === 'KB9997INT'
+  const isDefaultRow = (p: PlateRecord) => DEFAULT_PLATE_KEYS.has(plateKeyOf(p))
   const orderedPlates = [...basePlates].sort((a, b) => {
     const rankDiff = plateRank(a) - plateRank(b)
     if (rankDiff !== 0) return rankDiff
