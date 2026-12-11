@@ -467,6 +467,7 @@ export async function checkPlate(req: Request): Promise<Response> {
       found: !!registered,
       plate: registered?.plate || norm,
       owner: registered?.owner || null,
+      application: registered?.application || null,
       status,
       jenisTarif,
       originRegionId: origin,

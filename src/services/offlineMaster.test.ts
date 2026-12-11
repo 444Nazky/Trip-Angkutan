@@ -67,9 +67,21 @@ const PACK = {
     { id: 'reg-jakarta', name: 'Jakarta', code: 'JKT' },
   ],
   plates: [
-    { plate: 'B 1234 XY', status: 'internal', originRegionId: 'reg-bekasi', originRegionCode: 'BKS' },
-    { plate: 'B9999ZZ', status: 'lokal', originRegionId: 'reg-jakarta', originRegionCode: 'JKT' },
-    { plate: 'B 5555 UV', status: 'internal', originRegionId: 'reg-bekasi', originRegionCode: 'BKS' },
+    {
+      plate: 'B 1234 XY',
+      status: 'internal',
+      originRegionId: 'reg-bekasi',
+      originRegionCode: 'BKS',
+      application: 'Operasional',
+    },
+    { plate: 'B9999ZZ', status: 'lokal', originRegionId: 'reg-jakarta', originRegionCode: 'JKT', application: null },
+    {
+      plate: 'B 5555 UV',
+      status: 'internal',
+      originRegionId: 'reg-bekasi',
+      originRegionCode: 'BKS',
+      application: null,
+    },
   ],
   regionTariffs: [
     { regionId: 'reg-bekasi', regionCode: 'BKS', tariffType: 'lokal', nominalTariff: 25000, isActive: true },
@@ -99,6 +111,8 @@ describe('pullOfflineMaster', () => {
     const stored = getOfflineMaster()
     expect(stored?.plates[0].key).toBe('B1234XY') // spasi dinormalkan
     expect(stored?.plates[0].plate).toBe('B 1234 XY')
+    // application ikut tersimpan & terbaca ulang (autofill jenis kendaraan).
+    expect(stored?.plates[0].application).toBe('Operasional')
     expect(getOfflineMasterStatus().hasPack).toBe(true)
   })
 
@@ -164,6 +178,9 @@ describe('pullOfflineMaster', () => {
     expect(getOfflineMasterStatus().plates).toBe(2)
     const stored = getOfflineMaster()
     expect(stored?.plates.map(p => p.key)).toEqual(['B1234XY', 'B9999ZZ'])
+    // Paket yang ditulis memakai versi skema terbaru supaya perangkat lain
+    // tahu isinya sudah membawa `application`.
+    expect(stored?.version).toBe(2)
   })
 
   it('paket tidak tersimpan bila server gagal sejak awal', async () => {
@@ -210,6 +227,8 @@ describe('checkPlateOffline', () => {
     expect(res?.tariffAmount).toBe(0)
     expect(res?.offline).toBe(true)
     expect(res?.checkpointRegionId).toBe('reg-bekasi')
+    // application dari master ikut ke hasil cek offline untuk autofill form.
+    expect(res?.application).toBe('Operasional')
   })
 
   it('plat lokal dari region lain menjadi eksternal', () => {

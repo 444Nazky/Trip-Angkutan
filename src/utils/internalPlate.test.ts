@@ -9,6 +9,7 @@ const plates: OfflinePlate[] = [
     status: 'internal',
     originRegionId: 'r1',
     originRegionCode: 'KB',
+    application: null,
   },
   {
     key: 'KB9999EXT',
@@ -16,6 +17,7 @@ const plates: OfflinePlate[] = [
     status: 'eksternal',
     originRegionId: null,
     originRegionCode: null,
+    application: null,
   },
 ]
 

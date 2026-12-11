@@ -24,6 +24,8 @@ export interface PlateCheck {
   checkpointRegionId: string | null
   checkpointRegionCode: string | null
   tariffAmount: number
+  /** Kolom Application dari master plat (dipakai autofill jenis kendaraan). */
+  application?: string | null
   /** true bila hasil dihitung dari cache lokal (server tidak terjangkau). */
   offline?: boolean
   /**
@@ -108,6 +110,7 @@ export function checkPlateOffline(
     checkpointRegionId,
     checkpointRegionCode: getOfflineRegionCode(checkpointRegionId),
     tariffAmount,
+    application: registered?.application ?? null,
     offline: true,
     isNew: !registered,
   }

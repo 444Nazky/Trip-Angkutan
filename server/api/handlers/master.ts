@@ -393,8 +393,10 @@ export function plateAllowedForOfficer(
  * Isi paket (satu request, jangan dipecah jadi beberapa supaya kuota
  * Edge Function tidak naik):
  * - regions        : id/code/nama (dipakai label region & pencocokan)
- * - plates         : plat + status + region asal — TANPA nama pemilik,
- *                    supaya data pribadi tidak ikut ter-cache di HP.
+ * - plates         : plat + status + region asal + application — TANPA nama
+ *                    pemilik, supaya data pribadi tidak ikut ter-cache di HP.
+ *                    `application` (data organisasi) dipakai form mobile untuk
+ *                    mengisi jenis kendaraan plat internal secara otomatis.
  * - regionTariffs  : tarif per region (lokal/eksternal) untuk hitung nominal
  *
  * Hanya status & region yang dibutuhkan untuk menentukan apakah kendaraan
@@ -408,7 +410,7 @@ export async function getOfflineMasterPack(req: Request): Promise<Response> {
 
     const [regionsRes, platesRes, tariffsRes, typesRes] = await Promise.all([
       db.from("regions").select("id, name, code"),
-      db.from("vehicle_plates").select("plate, status, origin_region_id, unit, sid").eq("is_active", 1),
+      db.from("vehicle_plates").select("plate, status, origin_region_id, application, unit, sid").eq("is_active", 1),
       db.from("region_tariffs").select("region_id, tariff_type, nominal_tariff, is_active"),
       // Master jenis kendaraan: satu-satunya daftar yang sah. HP memakainya
       // untuk dropdown jenis kendaraan supaya sama persis dengan dashboard
@@ -486,6 +488,9 @@ export async function getOfflineMasterPack(req: Request): Promise<Response> {
         originRegionCode: p.origin_region_id
           ? codeById.get(String(p.origin_region_id)) ?? null
           : null,
+        // `application` = jenis kendaraan (data organisasi, bukan data pribadi)
+        // ikut dikirim agar form mobile bisa mengisi otomatis untuk plat internal.
+        application: String(p.application ?? "").trim() || null,
         unit: String(p.unit ?? "").trim().toUpperCase(),
         sid: String(p.sid ?? "").trim(),
       }))

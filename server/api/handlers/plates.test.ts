@@ -33,7 +33,7 @@ interface FakeTable {
 
 const TABLES: Record<string, FakeTable> = {
   vehicle_plates: {
-    columns: new Set(["id", "plate", "owner", "origin_region_id", "status", "is_active", "created_at", "pending_status"]),
+    columns: new Set(["id", "plate", "owner", "origin_region_id", "status", "is_active", "created_at", "pending_status", "application"]),
     rows: [],
   },
   plate_scans: {
@@ -398,4 +398,30 @@ Deno.test("POST /plates/check 'tambahan' ditagih seperti plat baru (lokal/ekster
   // Region asal (SBDZ) != region cek (BADAU) -> eksternal, bukan 'tambahan'.
   assertEquals(body.status, "eksternal", `tambahan harus diturunkan jadi eksternal: ${JSON.stringify(body)}`);
   assertStringIncludes(JSON.stringify(body), "eksternal");
+});
+
+Deno.test("POST /plates/check mengembalikan application untuk autofill jenis kendaraan", async () => {
+  resetTables();
+  const { createPlate, checkPlate } = await loadHandler();
+  const { signToken } = await import("../_shared.ts");
+  const admin = await signToken({ role: "admin", username: "admin" });
+  await createPlate(
+    jsonRequest(
+      "/plates",
+      "POST",
+      { plate: "B 8080 FF", status: "internal", application: "LIGHT VEHICLE INVENTARIS STAFF" },
+      admin,
+    ),
+  );
+
+  const officer = await signToken({ officerId: OFFICER_ID, regionId: REGION_ID, role: "officer" });
+  const res = await checkPlate(
+    jsonRequest("/plates/check", "POST", { plate: "B8080FF" }, officer),
+  );
+  assertEquals(res.status, 200);
+  const body = await res.json();
+  assertEquals(body.found, true);
+  // Kolom Application ikut ke HP supaya form bisa mengisi jenis kendaraan
+  // otomatis untuk plat internal yang dikenali.
+  assertEquals(body.application, "LIGHT VEHICLE INVENTARIS STAFF");
 });

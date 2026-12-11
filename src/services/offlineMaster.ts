@@ -30,6 +30,8 @@ export interface OfflinePlate {
   status: PlateStatus
   originRegionId: string | null
   originRegionCode: string | null
+  /** Nilai kolom Application di dashboard admin; dipakai autofill jenis kendaraan plat internal. */
+  application: string | null
 }
 
 export interface OfflineRegion {
@@ -47,11 +49,20 @@ export interface OfflineRegionTariff {
 }
 
 export interface OfflineMasterPack {
+  /**
+   * Versi skema paket. Naik saat isi paket berubah (mis. plat kini membawa
+   * `application`), supaya perangkat lama menarik ulang tanpa menghapus cache
+   * yang masih dipakai.
+   */
+  version?: number
   pulledAt: number
   regions: OfflineRegion[]
   plates: OfflinePlate[]
   regionTariffs: OfflineRegionTariff[]
 }
+
+/** Versi skema paket yang ditulis aplikasi ini. */
+export const OFFLINE_MASTER_SCHEMA_VERSION = 2
 
 export const OFFLINE_MASTER_KEY = 'trip.master.offline.v1'
 
@@ -105,6 +116,7 @@ function parsePack(raw: string | null): OfflineMasterPack | null {
             status: x.status,
             originRegionId: x.originRegionId ? String(x.originRegionId) : null,
             originRegionCode: x.originRegionCode ? String(x.originRegionCode) : null,
+            application: x.application ? String(x.application) : null,
           }))
           .filter(x => x.key)
       : []
@@ -124,6 +136,7 @@ function parsePack(raw: string | null): OfflineMasterPack | null {
           .filter(t => t.regionId)
       : []
     return {
+      version: Number(p.version ?? 1) || 1,
       pulledAt: Number(p.pulledAt ?? 0) || 0,
       regions,
       plates,
@@ -154,6 +167,7 @@ export function getOfflineMaster(): OfflineMasterPack | null {
 export function saveOfflineMaster(pack: OfflineMasterPack): boolean {
   try {
     const payload: OfflineMasterPack = {
+      version: OFFLINE_MASTER_SCHEMA_VERSION,
       pulledAt: pack.pulledAt || Date.now(),
       regions: pack.regions ?? [],
       plates: pack.plates ?? [],
@@ -238,6 +252,7 @@ export async function pullOfflineMaster(opts?: { force?: boolean }): Promise<{
           status: p.status,
           originRegionId: p.originRegionId ? String(p.originRegionId) : null,
           originRegionCode: p.originRegionCode ? String(p.originRegionCode) : null,
+          application: p.application ? String(p.application) : null,
         }))
         .filter(p => p.key)
     : []

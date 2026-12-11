@@ -256,6 +256,16 @@ export async function refreshBackendSession(officerId?: string): Promise<boolean
 | Eksternal (Berganji) | Ekst. Berganji | Amber 500 | Dengan tarif/garansi |
 | Eksternal (Tanpa Garansi) | Ekst. Tanpa Garansi | Rose 500 | Tanpa tarif/garansi |
 
+Aturan input nomor polisi (form mobile):
+
+- Nomor polisi yang dikenali master (dashboard admin / cache offline) mengisi
+  **Kategori** otomatis dan **mengunci** dropdown-nya.
+- Plat `internal` juga mengisi **Jenis Kendaraan** dari kolom `Application`
+  (mis. `KB 8041 WB` → `LIGHT VEHICLE INVENTARIS STAFF`) dan ikut mengunci.
+- Tombol di samping input mengisi nomor polisi default sesuai kategori
+  (`KB 9997 INT` / `KB 9998 LKL` / `KB 9999 EXT`); tidak lagi membuka daftar plat.
+- Menghapus nomor polisi mereset kategori + jenis dan membuka kunci.
+
 ### 4.4 Status Plat Nomor (`plates.ts` + `data.ts`)
 | Status | Warna | Arti Tarif |
 |--------|-------|------------|

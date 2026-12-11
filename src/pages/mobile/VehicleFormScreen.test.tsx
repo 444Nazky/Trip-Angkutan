@@ -23,6 +23,7 @@ interface OfflinePlateMock {
   key: string
   plate: string
   status: 'internal' | 'lokal' | 'eksternal'
+  application?: string | null
   originRegionId: string | null
   originRegionCode: string | null
 }
@@ -76,6 +77,7 @@ vi.mock('../../services/plates', () => ({
 }))
 
 vi.mock('../../services/offlineMaster', () => ({
+  OFFLINE_MASTER_SCHEMA_VERSION: 2,
   getOfflineMaster: () =>
     mocks.offlinePlates.length > 0
       ? { pulledAt: Date.now(), regions: [], plates: mocks.offlinePlates, regionTariffs: [] }
@@ -137,6 +139,51 @@ const blurPlate = async () => {
 
 const categoryValue = (): string =>
   (container.querySelector('#v-category') as HTMLSelectElement)?.value ?? ''
+
+const typeValue = (): string =>
+  (container.querySelector('#v-type') as HTMLSelectElement)?.value ?? ''
+
+const plateInputValue = (): string =>
+  (container.querySelector('#v-plate') as HTMLInputElement)?.value ?? ''
+
+const selectCategory = async (value: string) => {
+  const select = container.querySelector('#v-category') as HTMLSelectElement
+  expect(select, 'select #v-category tidak ditemukan').toBeTruthy()
+  const setter = Object.getOwnPropertyDescriptor(
+    window.HTMLSelectElement.prototype,
+    'value',
+  )?.set
+  await act(async () => {
+    setter?.call(select, value)
+    select.dispatchEvent(new Event('change', { bubbles: true }))
+    await Promise.resolve()
+  })
+}
+
+const selectType = async (value: string) => {
+  const select = container.querySelector('#v-type') as HTMLSelectElement
+  expect(select, 'select #v-type tidak ditemukan').toBeTruthy()
+  const setter = Object.getOwnPropertyDescriptor(
+    window.HTMLSelectElement.prototype,
+    'value',
+  )?.set
+  await act(async () => {
+    setter?.call(select, value)
+    select.dispatchEvent(new Event('change', { bubbles: true }))
+    await Promise.resolve()
+  })
+}
+
+const clickDefaultPlate = async () => {
+  const button = container.querySelector(
+    'button[aria-label="Isi nomor polisi default sesuai kategori"]',
+  ) as HTMLButtonElement | null
+  expect(button, 'tombol isi nomor polisi default tidak ditemukan').toBeTruthy()
+  await act(async () => {
+    button!.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    await Promise.resolve()
+  })
+}
 
 const clickButton = async (label: string, scope: ParentNode = document.body) => {
   const button = [...scope.querySelectorAll('button')].find(b =>
@@ -290,5 +337,132 @@ describe('VehicleFormScreen: auto-kategori + status tambahan', () => {
       b.textContent?.includes('Simpan') || b.textContent?.includes('Verifikasi'),
     )
     expect(simpan?.disabled).toBe(true)
+  })
+
+  it('plat internal dikenali: kategori + jenis terkunci dari master (Application)', async () => {
+    mocks.offlinePlates = [
+      {
+        key: 'KB8041WB',
+        plate: 'KB 8041 WB',
+        status: 'internal',
+        application: 'LIGHT VEHICLE INVENTARIS STAFF',
+        originRegionId: null,
+        originRegionCode: null,
+      },
+    ]
+    mocks.draft = {
+      ...baseDraft(),
+      vehicleForm: { plate: 'KB 8041 WB', type: '', category: '', load: 'loaded' },
+    }
+
+    // Nomor polisi sudah terisi saat form dibuka (mode ubah) -> dikenali
+    // master, bukan menunggu blur.
+    await renderScreen()
+    await flushChecks()
+    await renderScreen()
+
+    const category = container.querySelector('#v-category') as HTMLSelectElement
+    const type = container.querySelector('#v-type') as HTMLSelectElement
+    expect(category.value).toBe('Internal')
+    expect(category.disabled).toBe(true)
+    expect(type.value).toBe('LIGHT VEHICLE INVENTARIS STAFF')
+    expect(type.disabled).toBe(true)
+    expect(container.textContent).toContain('Kategori terkunci')
+    expect(container.textContent).toContain('Jenis kendaraan terkunci')
+  })
+
+  it('menghapus nomor polisi mereset kategori/jenis dan membuka kunci', async () => {
+    mocks.offlinePlates = [
+      {
+        key: 'KB8041WB',
+        plate: 'KB 8041 WB',
+        status: 'internal',
+        application: 'LIGHT VEHICLE INVENTARIS STAFF',
+        originRegionId: null,
+        originRegionCode: null,
+      },
+    ]
+    mocks.draft = {
+      ...baseDraft(),
+      vehicleForm: { plate: 'KB 8041 WB', type: '', category: '', load: 'loaded' },
+    }
+    await renderScreen()
+    await flushChecks()
+    await renderScreen()
+    expect(categoryValue()).toBe('Internal')
+
+    await typePlate('')
+    await renderScreen()
+
+    expect(plateInputValue()).toBe('')
+    expect(categoryValue()).toBe('')
+    expect(typeValue()).toBe('')
+    expect((container.querySelector('#v-category') as HTMLSelectElement).disabled).toBe(false)
+    expect((container.querySelector('#v-type') as HTMLSelectElement).disabled).toBe(false)
+  })
+
+  it('tombol isi-cepat mengisi plat default kategori, bukan membuka daftar', async () => {
+    mocks.offlinePlates = [
+      {
+        key: 'KB9998LKL',
+        plate: 'KB 9998 LKL',
+        status: 'lokal',
+        application: 'DEFAULT',
+        originRegionId: null,
+        originRegionCode: null,
+      },
+    ]
+    await renderScreen()
+
+    const button = container.querySelector(
+      'button[aria-label="Isi nomor polisi default sesuai kategori"]',
+    ) as HTMLButtonElement
+    // Belum ada kategori -> tombol belum bisa dipakai.
+    expect(button.disabled).toBe(true)
+
+    await selectCategory('Lokal')
+    await renderScreen()
+    expect(button.disabled).toBe(false)
+
+    await clickDefaultPlate()
+    await flushChecks()
+    await renderScreen()
+
+    expect(plateInputValue()).toBe('KB 9998 LKL')
+    expect(categoryValue()).toBe('Lokal')
+    // Daftar "Cari Nomor Polisi" sudah tidak ada lagi.
+    expect(document.body.textContent).not.toContain('Cari Nomor Polisi')
+  })
+
+  it('simpan mendahului jawaban auto-check tetap memakai data master', async () => {
+    // Petugas mengetik plat lalu langsung memilih kategori manual dan menekan
+    // simpan sebelum pengecekan (blur) selesai. Data master harus menang.
+    mocks.offlinePlates = [
+      {
+        key: 'KB8041WB',
+        plate: 'KB 8041 WB',
+        status: 'internal',
+        application: 'LIGHT VEHICLE INVENTARIS STAFF',
+        originRegionId: null,
+        originRegionCode: null,
+      },
+    ]
+    await renderScreen()
+
+    await typePlate('KB 8041 WB')
+    await renderScreen()
+    await selectCategory('Eksternal')
+    await renderScreen()
+    await selectType('Mobil')
+    await renderScreen()
+
+    await clickButton('Simpan & Lanjutkan', container)
+    await clickButton('Tambah Lagi', document.body)
+
+    expect(mocks.added).toHaveLength(1)
+    expect(mocks.added[0].plate).toBe('KB 8041 WB')
+    expect(mocks.added[0].category).toBe('Internal')
+    expect(mocks.added[0].type).toBe('LIGHT VEHICLE INVENTARIS STAFF')
+    expect(mocks.added[0].plateStatus).toBe('internal')
   })
 })
