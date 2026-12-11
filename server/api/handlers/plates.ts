@@ -304,6 +304,9 @@ export async function getPlateRegistrations(req: Request, url: URL): Promise<Res
   try {
     const ctx = await requireAdmin(req);
     if (!ctx) return json({ error: "Admin access required" }, 403);
+    if (!(await hasColumn("vehicle_plates", "created_source"))) {
+      return json({ error: "Kolom riwayat pendaftaran belum ada, jalankan migrasi server" }, 500);
+    }
 
     const rawLimit = Number(url.searchParams.get("limit") ?? 20);
     const limit = Number.isFinite(rawLimit)
