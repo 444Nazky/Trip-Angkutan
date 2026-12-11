@@ -185,6 +185,21 @@ describe('PlatesTab (kartu golongan + Tambahan)', () => {
     expect(firstRow.cells[0].textContent).toBe('A000001')
   })
 
+  it('aset tanpa nomor tampil "-" setelah plat default', async () => {
+    db.plates = [
+      { id: 'p-normal', plate: 'B 2222 BB', sid: 'A000003', unit: 'SRIE', application: 'MINI BUS', object_type: 'MINI BUS', origin_region_id: null, origin_region_name: null, status: 'internal', is_active: 1, created_at: '' },
+      { id: 'p-blank', plate: '-', sid: 'A000002', unit: 'SJNE', application: 'MOTOR GRADER', object_type: 'MTR GRADER', origin_region_id: null, origin_region_name: null, status: 'internal', is_active: 1, created_at: '' },
+      { id: 'p-default', plate: 'KB 9997 INT', sid: 'A000001', unit: 'SMWE', application: 'MOTOR GRADER', object_type: 'MTR GRADER', origin_region_id: null, origin_region_name: null, status: 'internal', is_active: 1, created_at: '' },
+    ]
+    latest = db.plates.map((p) => ({ ...p }))
+    await renderTab()
+    const internal = Array.from(container.querySelectorAll('section')).find((s) =>
+      (s.getAttribute('aria-label') ?? '').includes('Internal'),
+    )!
+    const plates = Array.from(internal.querySelectorAll('tbody tr')).map((tr) => tr.cells[1].textContent)
+    expect(plates).toEqual(['KB 9997 INT', '-', 'B 2222 BB'])
+  })
+
   it('plat tambahan punya seksi sendiri, tidak tercampur di kartu utama', async () => {
     await renderTab()
     const sections = Array.from(container.querySelectorAll('section'))

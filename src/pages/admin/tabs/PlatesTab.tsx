@@ -165,12 +165,15 @@ export function PlatesTab({ plates, onPlatesChange, showToast }: PlatesTabProps)
   // urutan terakhir agar tampilan stabil.
   const DEFAULT_PLATE_KEYS = new Set(['KB9997INT', 'KB9998LKL', 'KB9999EXT'])
   const plateKeyOf = (p: PlateRecord) => String(p.plate ?? '').replace(/[^A-Za-z0-9]/g, '').toUpperCase()
+  const plateRank = (p: PlateRecord) =>
+    DEFAULT_PLATE_KEYS.has(plateKeyOf(p)) ? 0 : String(p.plate ?? '').trim() === '-' ? 1 : 2
   const orderedPlates = [...basePlates].sort((a, b) => {
-    const aDefault = DEFAULT_PLATE_KEYS.has(plateKeyOf(a)) ? 0 : 1
-    const bDefault = DEFAULT_PLATE_KEYS.has(plateKeyOf(b)) ? 0 : 1
-    if (aDefault !== bDefault) return aDefault - bDefault
-    const byPlate = String(a.plate ?? '').toLowerCase().localeCompare(String(b.plate ?? '').toLowerCase())
-    if (byPlate !== 0) return byPlate
+    const rankDiff = plateRank(a) - plateRank(b)
+    if (rankDiff !== 0) return rankDiff
+    if (plateRank(a) !== 1) {
+      const byPlate = String(a.plate ?? '').toLowerCase().localeCompare(String(b.plate ?? '').toLowerCase())
+      if (byPlate !== 0) return byPlate
+    }
     return String(a.sid ?? '').localeCompare(String(b.sid ?? ''))
   })
 
