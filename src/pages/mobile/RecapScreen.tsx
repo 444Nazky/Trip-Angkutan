@@ -287,8 +287,10 @@ export default function RecapScreen({ go, onBack, embedded = false }: RecapScree
               </button>
             </div>
 
-            <div className="tinner mt-3 rounded-full px-4 py-2 text-center text-[14px] font-black text-slate-800 shadow-sm">
-              Total Trip: {recap.totalTrip}
+            <div className="tinner mt-3 rounded-2xl px-5 py-4 text-center shadow-sm">
+              <p className="text-[20px] font-black leading-tight tracking-wide tabular-nums text-slate-800">
+                Total Trip: {recap.totalTrip}
+              </p>
             </div>
           </div>
         ) : (

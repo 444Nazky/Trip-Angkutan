@@ -69,7 +69,7 @@ export default function SyncTripsScreen({ go, onBack }: SyncTripsScreenProps) {
       </div>
 
       <div className="tinner rounded-xl px-3 py-2.5 text-[11px] text-slate-500 flex items-start gap-2">
-        <span>Pengiriman digabung ke tombol Sinkronisasi di halaman Server.</span>
+        <span>Pergi ke halaman Server untuk sinkron.</span>
       </div>
 
       {rows.length === 0 ? (

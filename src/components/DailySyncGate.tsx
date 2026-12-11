@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { AlertTriangle, Cloud, Loader2, RefreshCw, WifiOff } from 'lucide-react'
 import { useApp } from '../pages/store'
+import { getStoredOfficer } from '../services/auth'
 import { syncNow } from '../services/sync'
 import { prefetchAllCriticalData } from '../services/prefetch'
 import { markSyncedToday, needsDailySync, todayKey } from '../services/syncPolicy'
@@ -13,7 +14,23 @@ import { markSyncedToday, needsDailySync, todayKey } from '../services/syncPolic
  * gerbang ini yang memandu satu-satunya jalur sinkron master + antrean.
  */
 export default function DailySyncGate() {
-  const { refreshOfficers } = useApp()
+  // Mode tamu dibaca dari store (seperti EndpointScreen). Bila store tidak
+  // tersedia, fallback ke sesi tersimpan: tanpa officer berarti tamu.
+  // Gerbang sinkron tidak pernah muncul untuk tamu.
+  let storeGuest: boolean | undefined
+  let refreshOfficers: ((force?: boolean) => Promise<unknown>) | undefined
+  try {
+    const app = useApp() as unknown as {
+      isGuest?: unknown
+      refreshOfficers?: (force?: boolean) => Promise<unknown>
+    }
+    storeGuest = typeof app?.isGuest === 'boolean' ? app.isGuest : undefined
+    refreshOfficers = typeof app?.refreshOfficers === 'function' ? app.refreshOfficers : undefined
+  } catch {
+    storeGuest = undefined
+  }
+  const isGuest = storeGuest === undefined ? !getStoredOfficer() : storeGuest
+
   const [visible, setVisible] = useState(() => needsDailySync())
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -22,6 +39,7 @@ export default function DailySyncGate() {
   const lastDateRef = useRef(todayKey())
 
   useEffect(() => {
+    if (isGuest) return
     const check = () => {
       const today = todayKey()
       if (today !== lastDateRef.current) {
@@ -37,7 +55,7 @@ export default function DailySyncGate() {
       window.clearInterval(timer)
       window.removeEventListener('focus', check)
     }
-  }, [])
+  }, [isGuest])
 
   const runSync = useCallback(async () => {
     setBusy(true)
@@ -48,7 +66,7 @@ export default function DailySyncGate() {
         syncNow(),
         prefetchAllCriticalData({ force: true }),
       ])
-      void refreshOfficers(true)
+      void refreshOfficers?.(true)
       const reachable = queue.reachable !== false && master.success
       if (!reachable) {
         setError('Server tidak terjangkau. Coba lagi saat online.')
@@ -69,6 +87,7 @@ export default function DailySyncGate() {
     }
   }, [refreshOfficers])
 
+  if (isGuest) return null
   if (!visible) return null
 
   return (
