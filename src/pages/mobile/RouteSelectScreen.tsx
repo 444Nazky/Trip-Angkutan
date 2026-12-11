@@ -95,6 +95,8 @@ export default function RouteSelectScreen({ go, onBack, selectedDockId }: RouteS
   // Semua titik yang mencakup posisi petugas (terdekat lebih dulu). Dipakai
   // banner supaya dua titik yang tumpang tindih sama-sama disebut.
   const [activePoints, setActivePoints] = useState<GeofencePoint[]>([])
+  /** Titik terdekat (walau di luar radius) untuk menjelaskan status blocked. */
+  const [nearest, setNearest] = useState<{ name: string; distance: number | null } | null>(null)
   // Posisi GPS terakhir yang diketahui — dipakai menghitung jarak dinamis
   // tiap kartu rute ke titik tujuannya. Diperbarui tiap evaluasi lokasi.
   const [gpsPos, setGpsPos] = useState<{ latitude: number; longitude: number } | null>(null)
@@ -144,6 +146,9 @@ export default function RouteSelectScreen({ go, onBack, selectedDockId }: RouteS
       // Titik yang ditandai admin sebagai titik tujuan tidak dipakai di sini.
       const result = await getActiveGeofenceSnapshot(coords, dockId ?? undefined, 'start')
       if (!alive) return null
+      setNearest(result.nearestPoint
+        ? { name: result.nearestPoint.name, distance: result.nearestDistanceMeters ?? null }
+        : null)
 
       if (result.valid && result.activePoint) {
         setActiveGeofence(result.activePoint)
@@ -282,6 +287,9 @@ export default function RouteSelectScreen({ go, onBack, selectedDockId }: RouteS
         )
       : { valid: false, activePoint: null, activePoints: [], blocked: true, configMissing: false, reason: 'GPS tidak tersedia' }
     setSyncingGeo(false)
+    setNearest(snap.nearestPoint
+      ? { name: snap.nearestPoint.name, distance: snap.nearestDistanceMeters ?? null }
+      : null)
     if (snap.valid && snap.activePoint) {
       setActiveGeofence(snap.activePoint)
       setActivePoints(snap.activePoints ?? [])
@@ -602,7 +610,11 @@ export default function RouteSelectScreen({ go, onBack, selectedDockId }: RouteS
                 {configMissing ? 'Area bertugas belum tersedia' : 'Anda sedang berada di luar area bertugas'}
               </p>
               <p className="text-[11px] text-red-700 leading-snug mt-0.5">
-                {configMissing ? 'Hubungi admin.' : 'Segera kembali ke posisi.'}
+                {configMissing
+                  ? 'Hubungi admin.'
+                  : nearest
+                    ? `Titik terdekat ${nearest.name}${nearest.distance != null ? ` · ${formatDistance(nearest.distance)} dari posisi Anda` : ''}. Segera kembali ke posisi.`
+                    : 'Segera kembali ke posisi.'}
               </p>
             </div>
           </div>

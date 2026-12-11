@@ -677,6 +677,13 @@ export interface ActiveSnapshot {
   allowedRoutes?: string[]
   /** true = ada titik umum (tanpa batas rute) di posisi ini. */
   unrestrictedRoutes?: boolean
+  /**
+   * Titik terdekat dari posisi petugas, walaupun posisinya di luar radius.
+   * Dipakai layar untuk menjelaskan "di luar area" beserta jaraknya, bukan
+   * sekadar "titik aktif belum tersedia".
+   */
+  nearestPoint?: GeofencePoint | null
+  nearestDistanceMeters?: number | null
 }
 
 /**
@@ -819,6 +826,17 @@ export async function getActiveGeofenceSnapshot(
     return { valid: false, activePoint: null, activePoints: [], blocked: true, reason: 'GPS tidak tersedia' }
   }
 
+  // Titik terdekat dari SEMUA titik dermaga (walau di luar radius), supaya
+  // layar bisa menjelaskan jarak saat petugas di luar area.
+  const nearest = allForDock
+    .map(point => ({
+      point,
+      distance: haversineDistance(pos.latitude, pos.longitude, point.latitude, point.longitude),
+    }))
+    .sort((a, b) => a.distance - b.distance)[0]
+  const nearestPoint = nearest?.point ?? null
+  const nearestDistanceMeters = nearest ? nearest.distance : null
+
   // Utamakan titik yang sesuai tahap (start/end). Kalau di lokasi petugas
   // TIDAK ADA titik untuk tahap itu, jangan langsung memblokir: satu titik
   // terminal bisa ditandai admin sebagai 'end' untuk rute masuk, tetapi
@@ -834,6 +852,8 @@ export async function getActiveGeofenceSnapshot(
       valid: false,
       activePoint: null,
       activePoints: [],
+      nearestPoint,
+      nearestDistanceMeters,
       blocked: true,
       reason: phase && phasePoints.length === 0
         ? (phase === 'end'
@@ -864,6 +884,8 @@ export async function getActiveGeofenceSnapshot(
     valid: true,
     activePoint,
     activePoints,
+    nearestPoint,
+    nearestDistanceMeters,
     allowedRoutes: access.routes,
     unrestrictedRoutes: access.unrestricted,
   }

@@ -8,6 +8,7 @@ import {
   getCurrentPosition,
   getLastKnownPosition,
   getStoredGeofencePoints,
+  formatDistance,
   GEOFENCE_UPDATED_EVENT,
   GPS_FIX_EVENT,
   type ActiveSnapshot,
@@ -171,7 +172,9 @@ export default function ActiveLocationScreen({ go }: ActiveLocationScreenProps) 
                     ? 'Lokasi belum terdeteksi. Aktifkan izin lokasi lalu tekan Perbarui.'
                     : configMissing
                       ? 'Hubungi admin untuk mengatur titik.'
-                      : snapshot?.reason ?? 'Titik aktif belum tersedia.'}
+                      : snapshot?.nearestPoint
+                        ? `Titik terdekat ${snapshot.nearestPoint.name}${snapshot.nearestDistanceMeters != null ? ` · ${formatDistance(snapshot.nearestDistanceMeters)} dari posisi Anda` : ''}.`
+                        : snapshot?.reason ?? 'Titik aktif belum tersedia.'}
             </p>
           </div>
         </div>
