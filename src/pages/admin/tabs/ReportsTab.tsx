@@ -250,7 +250,7 @@ function ReportTableSkeleton({ rows = 6 }: { rows?: number }) {
       {Array.from({ length: rows }).map((_, row) => (
         <tr key={`skeleton-${row}`} className="border-b border-[var(--admin-border-subtle)]">
           {Array.from({ length: 11 }).map((__, col) => (
- <td key={col} className="px-3 py-3">
+            <td key={col} className="px-3 py-3">
               <div
                 className={`h-3 animate-pulse rounded bg-[var(--admin-surface-muted)] ${
                   col === 0 ? 'w-20' : col === 6 ? 'w-24' : col === 10 ? 'w-12' : 'w-16'
@@ -472,23 +472,23 @@ export function ReportsTab({ showToast, revealed, onToggleReveal, baseUrl = '' }
       <tr key={`${keyPrefix}-${trip.id}`}
         data-testid="report-empty-trip-row"
         className="border-b border-[var(--admin-border-subtle)] hover:bg-[var(--admin-surface-hover)] transition-colors">
- <td className="pl-10 pr-3 py-2.5 font-mono font-semibold text-[var(--admin-text-soft)]">{trip.no_trip}</td>
- <td className="px-3 py-2.5 text-[var(--admin-text-muted)] text-xs whitespace-nowrap">{d.time}</td>
- <td className="px-3 py-2.5 text-[var(--admin-text-muted)] text-xs whitespace-nowrap">{tripDuration(trip.started_at, trip.completed_at)}</td>
- <td className="px-3 py-2.5 text-[var(--admin-text)]">{trip.region_name || '-'}</td>
- <td className="px-3 py-2.5 text-[var(--admin-text-muted)] whitespace-nowrap">
+        <td className="pl-10 pr-3 py-2.5 font-mono font-semibold text-[var(--admin-text-soft)]">{trip.no_trip}</td>
+        <td className="px-3 py-2.5 text-[var(--admin-text-muted)] text-xs whitespace-nowrap">{d.time}</td>
+        <td className="px-3 py-2.5 text-[var(--admin-text-muted)] text-xs whitespace-nowrap">{tripDuration(trip.started_at, trip.completed_at)}</td>
+        <td className="px-3 py-2.5 text-[var(--admin-text)]">{trip.region_name || '-'}</td>
+        <td className="px-3 py-2.5 text-[var(--admin-text-muted)] whitespace-nowrap">
           {trip.route_name || `${trip.route_from_name || trip.route_from || '-'} → ${trip.route_to_name || trip.route_to || '-'}`}
         </td>
- <td className="px-3 py-2.5 text-[var(--admin-text-muted)]">{trip.officer_name || '-'}</td>
- <td className="px-3 py-2.5 font-mono text-[var(--admin-text-faint)]">—</td>
- <td className="px-3 py-2.5 text-[var(--admin-text-faint)]">Tanpa kendaraan</td>
- <td className="px-3 py-2.5">
+        <td className="px-3 py-2.5 text-[var(--admin-text-muted)]">{trip.officer_name || '-'}</td>
+        <td className="px-3 py-2.5 font-mono text-[var(--admin-text-faint)]">—</td>
+        <td className="px-3 py-2.5 text-[var(--admin-text-faint)]">Tanpa kendaraan</td>
+        <td className="px-3 py-2.5">
           <span className="px-2 py-0.5 rounded text-[10px] font-semibold border border-[var(--admin-border)] text-[var(--admin-text-faint)]">
             Tanpa Muatan
           </span>
         </td>
- <td className="px-3 py-2.5 text-right text-[var(--admin-text-faint)]">—</td>
- <td className="px-4 py-2.5">
+        <td className="px-3 py-2.5 text-right text-[var(--admin-text-faint)]">—</td>
+        <td className="px-4 py-2.5">
           {thumbs.length === 0 ? (
             <span className="text-[10px] text-[var(--admin-text-faint)]">-</span>
           ) : (
@@ -644,9 +644,9 @@ export function ReportsTab({ showToast, revealed, onToggleReveal, baseUrl = '' }
       <div className="bg-[var(--admin-surface)] rounded-none border border-[var(--admin-border)] shadow-[var(--admin-shadow-card)] overflow-hidden">
         <div className="overflow-x-auto">
         <table className="w-full min-w-[900px] border-collapse text-[13px]">
- <thead>
+          <thead>
             <tr className="bg-[var(--admin-surface-muted)]">
- <th colSpan={11} className="px-4 py-3 border-b-2 ">
+              <th colSpan={11} className="px-4 py-3 border-b-2 border-[var(--admin-border)]">
                 <div className="flex items-center justify-between gap-2 flex-wrap">
                   <div className="flex gap-1.5">
                     {([
@@ -708,17 +708,17 @@ export function ReportsTab({ showToast, revealed, onToggleReveal, baseUrl = '' }
               </th>
             </tr>
             <tr className="bg-[var(--admin-surface-sunken)] text-[10px] uppercase tracking-wide text-[var(--admin-text-muted)]">
- <th className="text-left pl-10 pr-3 py-2.5 border-b-2 ">No Trip</th>
- <th className="text-left px-3 py-2.5 border-b-2 ">Jam</th>
- <th className="text-left px-3 py-2.5 border-b-2 ">Durasi</th>
- <th className="text-left px-3 py-2.5 border-b-2 ">Wilayah</th>
- <th className="text-left px-3 py-2.5 border-b-2 ">Rute</th>
- <th className="text-left px-3 py-2.5 border-b-2 ">Petugas</th>
- <th className="text-left px-3 py-2.5 border-b-2 ">No. Polisi</th>
- <th className="text-left px-3 py-2.5 border-b-2 ">Jenis Kendaraan</th>
- <th className="text-left px-3 py-2.5 border-b-2 ">Muatan</th>
- <th className="text-right px-3 py-2.5 border-b-2 ">Tarif</th>
- <th className="text-left px-4 py-2.5 border-b-2 ">Foto</th>
+              <th className="text-left pl-10 pr-3 py-2.5 border-b-2 border-[var(--admin-border)]">No Trip</th>
+              <th className="text-left px-3 py-2.5 border-b-2 border-[var(--admin-border)]">Jam</th>
+              <th className="text-left px-3 py-2.5 border-b-2 border-[var(--admin-border)]">Durasi</th>
+              <th className="text-left px-3 py-2.5 border-b-2 border-[var(--admin-border)]">Wilayah</th>
+              <th className="text-left px-3 py-2.5 border-b-2 border-[var(--admin-border)]">Rute</th>
+              <th className="text-left px-3 py-2.5 border-b-2 border-[var(--admin-border)]">Petugas</th>
+              <th className="text-left px-3 py-2.5 border-b-2 border-[var(--admin-border)]">No. Polisi</th>
+              <th className="text-left px-3 py-2.5 border-b-2 border-[var(--admin-border)]">Jenis Kendaraan</th>
+              <th className="text-left px-3 py-2.5 border-b-2 border-[var(--admin-border)]">Muatan</th>
+              <th className="text-right px-3 py-2.5 border-b-2 border-[var(--admin-border)]">Tarif</th>
+              <th className="text-left px-4 py-2.5 border-b-2 border-[var(--admin-border)]">Foto</th>
             </tr>
           </thead>
           <tbody>
@@ -726,7 +726,7 @@ export function ReportsTab({ showToast, revealed, onToggleReveal, baseUrl = '' }
               <ReportTableSkeleton rows={6} />
             ) : reportState === 'offline' ? (
               <tr>
- <td colSpan={11} className="p-8 text-center">
+                <td colSpan={11} className="p-8 text-center">
                   <p className="text-[var(--admin-text-muted)] font-semibold">Laporan tidak bisa dimuat</p>
                   <p className="text-[12px] text-[var(--admin-text-faint)] mt-1">{reportError ?? 'Server tidak menjawab.'}</p>
                   <button
@@ -738,7 +738,7 @@ export function ReportsTab({ showToast, revealed, onToggleReveal, baseUrl = '' }
                 </td>
               </tr>
             ) : reportTrips.length === 0 ? (
- <tr><td colSpan={11} className="p-8 text-center text-[var(--admin-text-faint)]">Belum ada trip</td></tr>
+              <tr><td colSpan={11} className="p-8 text-center text-[var(--admin-text-faint)]">Belum ada trip</td></tr>
             ) : (
               // Hierarki: tanggal → golongan → kendaraan.
               dateGroups.flatMap(group => {
@@ -750,7 +750,7 @@ export function ReportsTab({ showToast, revealed, onToggleReveal, baseUrl = '' }
                   <tr key={`date-${group.date}`} onClick={() => toggleDate(group.date)}
                     data-testid="report-date-header"
                     className="bg-[var(--admin-surface-inverse)] text-[var(--admin-text-inverse)] cursor-pointer hover:bg-[var(--admin-surface-inverse-hover)] transition-colors">
- <td colSpan={7} className="px-4 py-2.5">
+                    <td colSpan={7} className="px-4 py-2.5">
                       <span className="flex items-center gap-2 flex-wrap">
                         <span className="flex items-center gap-1.5">
                           <Calendar size={14} className="text-[var(--admin-text-inverse-faint)]" />
@@ -763,7 +763,7 @@ export function ReportsTab({ showToast, revealed, onToggleReveal, baseUrl = '' }
                         </span>
                       </span>
                     </td>
- <td colSpan={4} className="px-4 py-2.5 text-right font-black text-sm whitespace-nowrap">
+                    <td colSpan={4} className="px-4 py-2.5 text-right font-black text-sm whitespace-nowrap">
                       <CurrencyDisplay revealed={revealed} onToggleReveal={onToggleReveal} amount={group.revenue} className="text-[var(--admin-success-on-dark)]" />
                     </td>
                   </tr>
@@ -781,7 +781,7 @@ export function ReportsTab({ showToast, revealed, onToggleReveal, baseUrl = '' }
                       data-testid="report-gol-header"
                       data-gol={gol.key}
                       className="bg-[var(--admin-surface-sunken)] cursor-pointer hover:bg-[var(--admin-surface-hover)] transition-colors">
- <td colSpan={7} className="pl-10 pr-3 py-2">
+                      <td colSpan={7} className="pl-10 pr-3 py-2">
                         <span className="flex items-center gap-2 flex-wrap">
                           <span className="flex items-center gap-1.5">
                             <ChevronRight size={13} className={`text-[var(--admin-text-faint)] transition-transform ${golOpen ? 'rotate-90' : ''}`} />
@@ -813,7 +813,7 @@ export function ReportsTab({ showToast, revealed, onToggleReveal, baseUrl = '' }
                           )}
                         </span>
                       </td>
- <td colSpan={4} className="px-4 py-2 text-right whitespace-nowrap">
+                      <td colSpan={4} className="px-4 py-2 text-right whitespace-nowrap">
                         {gol.key === PONTON_GROUP ? (
                           <span className="text-[11px] font-bold text-[var(--admin-text-faint)]">
                             {gol.photoCount > 0 ? `${gol.photoCount} foto` : 'Belum ada foto'}
@@ -847,17 +847,17 @@ export function ReportsTab({ showToast, revealed, onToggleReveal, baseUrl = '' }
                       <tr key={`${group.date}-${gol.key}-${vehicle.id ?? trip.id}-${vehicle.no_polisi}`}
                         data-testid="report-vehicle-row"
                         className="border-b border-[var(--admin-border-subtle)] hover:bg-[var(--admin-surface-hover)] transition-colors">
- <td className="pl-10 pr-3 py-2.5 font-mono font-semibold text-[var(--admin-text-soft)]">{trip.no_trip}</td>
- <td className="px-3 py-2.5 text-[var(--admin-text-muted)] text-xs whitespace-nowrap">{d.time}</td>
- <td className="px-3 py-2.5 text-[var(--admin-text-muted)] text-xs whitespace-nowrap">{tripDuration(trip.started_at, trip.completed_at)}</td>
- <td className="px-3 py-2.5 text-[var(--admin-text)]">{trip.region_name || '-'}</td>
- <td className="px-3 py-2.5 text-[var(--admin-text-muted)] whitespace-nowrap">
+                        <td className="pl-10 pr-3 py-2.5 font-mono font-semibold text-[var(--admin-text-soft)]">{trip.no_trip}</td>
+                        <td className="px-3 py-2.5 text-[var(--admin-text-muted)] text-xs whitespace-nowrap">{d.time}</td>
+                        <td className="px-3 py-2.5 text-[var(--admin-text-muted)] text-xs whitespace-nowrap">{tripDuration(trip.started_at, trip.completed_at)}</td>
+                        <td className="px-3 py-2.5 text-[var(--admin-text)]">{trip.region_name || '-'}</td>
+                        <td className="px-3 py-2.5 text-[var(--admin-text-muted)] whitespace-nowrap">
                           {trip.route_name || `${trip.route_from_name || trip.route_from || '-'} → ${trip.route_to_name || trip.route_to || '-'}`}
                         </td>
- <td className="px-3 py-2.5 text-[var(--admin-text-muted)]">{trip.officer_name || '-'}</td>
- <td className="px-3 py-2.5 font-mono text-[var(--admin-text-soft)]">{vehicle.no_polisi}</td>
- <td className="px-3 py-2.5 text-[var(--admin-text-muted)]">{vehicle.vehicle_type}</td>
- <td className="px-3 py-2.5">
+                        <td className="px-3 py-2.5 text-[var(--admin-text-muted)]">{trip.officer_name || '-'}</td>
+                        <td className="px-3 py-2.5 font-mono text-[var(--admin-text-soft)]">{vehicle.no_polisi}</td>
+                        <td className="px-3 py-2.5 text-[var(--admin-text-muted)]">{vehicle.vehicle_type}</td>
+                        <td className="px-3 py-2.5">
                           <span className={`px-2 py-0.5 rounded text-[10px] font-semibold border ${
                             hasLoad
                               ? 'border-[var(--admin-success-border)] text-[var(--admin-success-text)] bg-[var(--admin-success-soft)]'
@@ -866,10 +866,10 @@ export function ReportsTab({ showToast, revealed, onToggleReveal, baseUrl = '' }
                             {hasLoad ? 'Ada Muatan' : 'Tanpa Muatan'}
                           </span>
                         </td>
- <td className="px-3 py-2.5 text-right whitespace-nowrap text-[var(--admin-text-soft)]">
+                        <td className="px-3 py-2.5 text-right whitespace-nowrap text-[var(--admin-text-soft)]">
                           <CurrencyDisplay revealed={revealed} onToggleReveal={onToggleReveal} amount={vehicle.tariff_amount || 0} />
                         </td>
- <td className="px-4 py-2.5">
+                        <td className="px-4 py-2.5">
                           {(() => {
                             // Foto kendaraan + bukti trip (swafoto & foto
                             // kosong). Klik membuka semua foto trip tsb.

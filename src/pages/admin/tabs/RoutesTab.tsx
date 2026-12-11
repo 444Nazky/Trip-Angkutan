@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { MapPin, Plus, Pencil, Trash2, X, GripVertical, Download } from 'lucide-react'
+import { MapPin, Plus, Pencil, Trash2, X, GripVertical, Search, Download } from 'lucide-react'
 import { fetchRoutes, fetchDermagas, createRoute, updateRoute, deleteRoute, reorderRoutes } from '../../../services/dermagas'
 import { fetchGeofenceRules, createGeofenceRule, updateGeofenceRule, deleteGeofenceRule } from '../../../services/geofences'
 import { isShortMapsLink, parseMapsUrl, resolveMapsShortLink, type ParsedGeo } from '../../../services/geo'
@@ -50,16 +50,6 @@ export function RoutesTab({ showToast }: RoutesTabProps) {
   const [draggingRouteId, setDraggingRouteId] = useState<string | null>(null)
   /** Baris target saat pointer berada di atasnya. */
   const [dragOverRouteId, setDragOverRouteId] = useState<string | null>(null)
-  /** Grup region/dermaga yang dilipat — kunci 'r:<region>' / 'd:<region>›<dermaga>'. */
-  const [collapsedGroups, setCollapsedGroups] = useState<Set<string>>(new Set())
-  const toggleGroup = (key: string) => {
-    setCollapsedGroups(prev => {
-      const next = new Set(prev)
-      if (next.has(key)) next.delete(key)
-      else next.add(key)
-      return next
-    })
-  }
 
   const [showGeofencePanel, setShowGeofencePanel] = useState(false)
   const [geofencePoints, setGeofencePoints] = useState<GeofencePoint[]>([])
@@ -496,209 +486,176 @@ export function RoutesTab({ showToast }: RoutesTabProps) {
     : ''
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-4">
 
-      <div className="flex flex-wrap items-start justify-between gap-3">
+      <div className="flex items-center justify-between">
         <div>
           <h3 className="font-black text-slate-900 text-lg">Master Rute</h3>
           <p className="text-slate-500 text-[12px]">Rute per wilayah dan dermaga.</p>
         </div>
-        <div className="tstatbar">
-          <span className="tbadge">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className={`inline-flex items-center gap-1.5 text-[11px] font-bold px-3 py-1.5 rounded-full ${
+            routeState === 'ready' ? 'bg-emerald-50 text-emerald-600' : routeState === 'offline' ? 'bg-amber-50 text-amber-600' : 'bg-slate-100 text-slate-500'
+          }`}>
             <span className={`w-1.5 h-1.5 rounded-full ${routeState === 'ready' ? 'bg-emerald-500' : routeState === 'offline' ? 'bg-amber-500' : 'bg-slate-400 animate-pulse'}`} />
             {routeState === 'ready' ? 'Server: Tersambung' : routeState === 'offline' ? 'Offline' : 'Memuat...'}
           </span>
-          <span className="tbadge">{visibleRoutes.length} rute</span>
+          <button
+            type="button"
+            onClick={exportRoutes}
+            disabled={visibleRoutes.length === 0}
+            className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-50"
+            title="Unduh daftar rute sebagai file Excel"
+          >
+            <Download size={15} /> .xlsx
+          </button>
         </div>
       </div>
 
-      <div className="flex items-start gap-3">
-        {/* Tabel kiri */}
-        <div className="min-w-0 flex-1 space-y-2">
-          {/* Search + .xlsx sebaris tipis */}
-          <div className="flex items-center gap-2">
-            <input
-              value={search}
-              onChange={e => setSearch(e.target.value)}
-              placeholder="Cari rute, asal, tujuan, dermaga…"
-              aria-label="Cari rute"
-              className="tinput min-w-0 flex-1"
-            />
-            <button
-              type="button"
-              onClick={exportRoutes}
-              disabled={visibleRoutes.length === 0}
-              title="Unduh daftar rute sebagai file Excel"
-              className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-50"
-            >
-              <Download size={13} /> .xlsx
-            </button>
+      <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm max-w-4xl">
+        <h3 className="font-bold mb-4">{editRouteId ? 'Edit Rute' : 'Tambah Rute Baru'}</h3>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4 mb-4">
+          <div className="col-span-2">
+            <label className="text-[11px] text-slate-500 block mb-1">Dermaga *</label>
+            <select value={routeForm.dermaga_id} onChange={e => setRouteForm({ ...routeForm, dermaga_id: e.target.value })}
+              disabled={!!editRouteId} className="w-full border rounded-xl px-3 py-2 text-sm disabled:bg-slate-100">
+              <option value="">— Pilih Dermaga —</option>
+              {routeDermagas.map(d => (
+                <option key={d.id} value={d.id}>{d.region_name || d.region_id} · {d.name}</option>
+              ))}
+            </select>
           </div>
-
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-            <div className="overflow-x-auto">
-            <table className="table-slim w-full min-w-[880px] border-collapse">
- <thead>
-                <tr>
- <th className="text-center w-[44px]" title="Tarik untuk menyusun urutan">
-                    <GripVertical size={13} className="mx-auto text-slate-400" />
-                  </th>
- <th className="text-left">Nama Rute</th>
- <th className="text-left w-[120px]">Asal</th>
- <th className="text-left w-[120px]">Tujuan</th>
- <th className="text-right w-[150px]">Aksi</th>
-                </tr>
-              </thead>
-              <tbody>
-                {visibleRoutes.length === 0 && (
- <tr><td colSpan={5} className="text-center">
-                    {routeState === 'offline' ? 'Offline' : 'Belum ada rute'}
-                  </td></tr>
-                )}
-                {/* Kelompokkan berdasarkan Region → Dermaga */}
-                {Object.entries(groupRoutesByRegionAndDermaga(visibleRoutes)).map(([regionName, regions]) => {
-                  const rKey = `r:${regionName}`
-                  const rCollapsed = collapsedGroups.has(rKey)
-                  const regionRoutes = Object.values(regions).flat()
-                  return (
-                  <React.Fragment key={regionName}>
-                    <tr className="tsub-head">
- <td colSpan={5}>
-                        <span>{regionName}</span>
-                        <span className="tbadge">{Object.keys(regions).length} dermaga · {regionRoutes.length} rute</span>
-                        <button
-                          type="button"
-                          onClick={() => toggleGroup(rKey)}
-                          aria-expanded={!rCollapsed}
-                          className="underline"
-                        >
-                          {rCollapsed ? 'Tampilkan' : 'Sembunyikan'}
-                        </button>
-                      </td>
-                    </tr>
-                    {rCollapsed ? null : Object.entries(regions).map(([dermagaName, routes]) => {
-                      const dKey = `d:${regionName}›${dermagaName}`
-                      const dCollapsed = collapsedGroups.has(dKey)
-                      return (
-                      <React.Fragment key={dermagaName}>
-                        <tr className="tsub-head">
- <td colSpan={5}>
-                            <span>{dermagaName}</span>
-                            <span className="tbadge">{routes.length} rute</span>
-                            <button
-                              type="button"
-                              onClick={() => toggleGroup(dKey)}
-                              aria-expanded={!dCollapsed}
-                              className="underline"
-                            >
-                              {dCollapsed ? 'Tampilkan' : 'Sembunyikan'}
-                            </button>
-                          </td>
-                        </tr>
-                        {dCollapsed ? null : routes.map((r) => (
-                          <tr
-                            key={r.id}
-                            onDragOver={(e) => {
-                              if (!draggingRouteId || draggingRouteId === r.id) return
-                              const source = routeRows.find(x => x.id === draggingRouteId)
-                              if (!source || source.dermaga_id !== r.dermaga_id) return
-                              e.preventDefault()
-                              e.dataTransfer.dropEffect = 'move'
-                              if (dragOverRouteId !== r.id) setDragOverRouteId(r.id)
-                            }}
-                            onDragLeave={() => setDragOverRouteId(prev => prev === r.id ? null : prev)}
-                            onDrop={(e) => { e.preventDefault(); void handleReorderDrop(r) }}
-                            className={`${
-                              editRouteId === r.id ? 'bg-blue-50' : ''
-                            } ${
-                              dragOverRouteId === r.id ? 'ring-2 ring-inset ring-blue-400' : ''
-                            } ${draggingRouteId === r.id ? 'opacity-40' : ''}`}
-                          >
- <td className="text-center align-middle">
-                              <button
-                                type="button"
-                                draggable
-                                onDragStart={(e) => {
-                                  e.dataTransfer.effectAllowed = 'move'
-                                  e.dataTransfer.setData('text/plain', r.id)
-                                  setDraggingRouteId(r.id)
-                                }}
-                                onDragEnd={() => { setDraggingRouteId(null); setDragOverRouteId(null) }}
-                                title="Tarik untuk menyusun urutan rute"
-                                aria-label={`Ubah urutan ${r.name}`}
-                                className="tact"
-                              >
-                                <GripVertical size={15} />
-                              </button>
-                            </td>
- <td className="font-mono font-semibold">{r.name}</td>
- <td className="font-mono whitespace-nowrap">{r.route_from}</td>
- <td className="font-mono whitespace-nowrap">{r.route_to}</td>
- <td className="text-right whitespace-nowrap">
-                              <button onClick={() => startEdit(r)} title={`Edit ${r.name}`} aria-label={`Edit ${r.name}`} className="tact tact-edit">
-                                <Pencil size={13} />
-                              </button>
-                              <button onClick={() => void openGeofencePanel(r)} title={`Geofence ${r.name}`} aria-label={`Geofence ${r.name}`} className="tact">
-                                <MapPin size={13} />
-                              </button>
-                              <button onClick={() => void handleDel(r.id)} title={`Hapus ${r.name}`} aria-label={`Hapus ${r.name}`} className="tact tact-del">
-                                <Trash2 size={13} />
-                              </button>
-                            </td>
-                          </tr>
-                        ))}
-                      </React.Fragment>
-                      )
-                    })}
-                  </React.Fragment>
-                  )
-                })}
-              </tbody>
-            </table>
-            </div>
+          <div className="col-span-2">
+            <label className="text-[11px] text-slate-500 block mb-1">Nama Rute *</label>
+            <input value={routeForm.name} onChange={e => setRouteForm({ ...routeForm, name: e.target.value })}
+              placeholder="Sijangkung → Sabadi" className="w-full border rounded-xl px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label className="text-[11px] text-slate-500 block mb-1">Asal *</label>
+            <input value={routeForm.route_from} onChange={e => setRouteForm({ ...routeForm, route_from: e.target.value.toUpperCase() })}
+              placeholder="SJRE" className="w-full border rounded-xl px-3 py-2 text-sm font-mono tracking-wide" />
+          </div>
+          <div>
+            <label className="text-[11px] text-slate-500 block mb-1">Tujuan *</label>
+            <input value={routeForm.route_to} onChange={e => setRouteForm({ ...routeForm, route_to: e.target.value.toUpperCase() })}
+              placeholder="SBDZ" className="w-full border rounded-xl px-3 py-2 text-sm font-mono tracking-wide" />
           </div>
         </div>
+        <div className="flex gap-3">
+          {editRouteId && <button onClick={resetForm} className="flex-1 py-3 rounded-xl border text-slate-700 font-semibold">Batal</button>}
+          <button onClick={() => void handleSave()}
+            className={`${editRouteId ? 'flex-1' : 'w-48'} py-3 bg-blue-600 text-white rounded-xl font-semibold hover:bg-blue-700`}>
+            {editRouteId ? 'Update' : 'Tambah Rute'}
+          </button>
+        </div>
+      </div>
 
-        {/* Form kanan */}
-        <aside className="tpanel sticky top-0 w-80 shrink-0">
-          <h3 className="mb-3 font-bold text-slate-800">{editRouteId ? 'Edit Rute' : 'Tambah Rute Baru'}</h3>
-          <div className="space-y-2">
-            <div>
-              <label className="mb-1 block text-[11px] text-slate-500">Dermaga *</label>
-              <select value={routeForm.dermaga_id} onChange={e => setRouteForm({ ...routeForm, dermaga_id: e.target.value })}
-                disabled={!!editRouteId} className="tinput w-full">
-                <option value="">— Pilih Dermaga —</option>
-                {routeDermagas.map(d => (
-                  <option key={d.id} value={d.id}>{d.region_name || d.region_id} · {d.name}</option>
+      <div className="relative">
+        <Search size={14} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+        <input
+          value={search}
+          onChange={e => setSearch(e.target.value)}
+          placeholder="Cari rute, asal, tujuan, dermaga…"
+          className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-9 pr-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+        />
+      </div>
+
+      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div className="overflow-x-auto">
+        <table className="w-full min-w-[1020px] border-collapse text-[13px]">
+          <thead className="bg-slate-100 text-[10px] uppercase tracking-wide text-slate-500">
+            <tr>
+              <th className="px-2 py-2.5 border border-slate-200 text-center w-[44px]" title="Tarik untuk menyusun urutan">
+                <GripVertical size={13} className="mx-auto text-slate-400" />
+              </th>
+              <th className="px-3 py-2.5 border border-slate-200 text-left w-[260px]">Nama Rute</th>
+              <th className="px-3 py-2.5 border border-slate-200 text-left w-[120px]">Asal</th>
+              <th className="px-3 py-2.5 border border-slate-200 text-left w-[120px]">Tujuan</th>
+              <th className="px-3 py-2.5 border border-slate-200 text-right w-[210px]">Aksi</th>
+            </tr>
+          </thead>
+          <tbody>
+            {visibleRoutes.length === 0 && (
+              <tr><td colSpan={5} className="border border-slate-200 p-8 text-center text-slate-400">
+                {routeState === 'offline' ? 'Offline' : 'Belum ada rute'}
+              </td></tr>
+            )}
+            {/* Kelompokkan berdasarkan Region → Dermaga */}
+            {Object.entries(groupRoutesByRegionAndDermaga(visibleRoutes)).map(([regionName, regions]) => (
+              <React.Fragment key={regionName}>
+                <tr className="bg-slate-800">
+                  <td colSpan={5} className="px-3 py-2 border border-slate-700 text-left">
+                    <span className="font-bold text-white text-[13px]">{regionName}</span>
+                  </td>
+                </tr>
+                {Object.entries(regions).map(([dermagaName, routes]) => (
+                  <React.Fragment key={dermagaName}>
+                    <tr className="bg-slate-100">
+                      <td colSpan={5} className="px-3 py-2 border border-slate-200 text-left">
+                        <span className="font-semibold text-slate-600 text-xs flex items-center gap-2">
+                          <span className="w-1 h-1 rounded-full bg-slate-400" />
+                          {dermagaName}
+                          <span className="text-slate-400 font-normal">({routes.length} rute)</span>
+                        </span>
+                      </td>
+                    </tr>
+                    {routes.map((r, rIdx) => (
+                      <tr
+                        key={r.id}
+                        onDragOver={(e) => {
+                          if (!draggingRouteId || draggingRouteId === r.id) return
+                          const source = routeRows.find(x => x.id === draggingRouteId)
+                          if (!source || source.dermaga_id !== r.dermaga_id) return
+                          e.preventDefault()
+                          e.dataTransfer.dropEffect = 'move'
+                          if (dragOverRouteId !== r.id) setDragOverRouteId(r.id)
+                        }}
+                        onDragLeave={() => setDragOverRouteId(prev => prev === r.id ? null : prev)}
+                        onDrop={(e) => { e.preventDefault(); void handleReorderDrop(r) }}
+                        className={`admin-table-row ${
+                          editRouteId === r.id ? 'bg-blue-50' : `${rIdx % 2 === 1 ? 'bg-slate-50/40' : ''} hover:bg-slate-50/60`
+                        } ${
+                          dragOverRouteId === r.id ? 'ring-2 ring-inset ring-blue-400' : ''
+                        } ${draggingRouteId === r.id ? 'opacity-40' : ''}`}
+                      >
+                        <td className="px-2 py-2 border border-slate-200 text-center align-middle">
+                          <button
+                            type="button"
+                            draggable
+                            onDragStart={(e) => {
+                              e.dataTransfer.effectAllowed = 'move'
+                              e.dataTransfer.setData('text/plain', r.id)
+                              setDraggingRouteId(r.id)
+                            }}
+                            onDragEnd={() => { setDraggingRouteId(null); setDragOverRouteId(null) }}
+                            title="Tarik untuk menyusun urutan rute"
+                            aria-label={`Ubah urutan ${r.name}`}
+                            className="inline-flex h-7 w-7 cursor-grab items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-slate-200 hover:text-slate-700 active:cursor-grabbing"
+                          >
+                            <GripVertical size={15} />
+                          </button>
+                        </td>
+                        <td className="px-3 py-2 border border-slate-200 font-semibold text-slate-800">{r.name}</td>
+                        <td className="px-3 py-2 border border-slate-200 font-mono text-slate-600 text-xs whitespace-nowrap">{r.route_from}</td>
+                        <td className="px-3 py-2 border border-slate-200 font-mono text-slate-600 text-xs whitespace-nowrap">{r.route_to}</td>
+                        <td className="px-3 py-2 border border-slate-200 text-right whitespace-nowrap">
+                          <button onClick={() => startEdit(r)} title={`Edit ${r.name}`} aria-label={`Edit ${r.name}`} className="text-blue-600 mr-3 hover:underline inline-flex items-center">
+                            <Pencil size={13} />
+                          </button>
+                          <button onClick={() => void openGeofencePanel(r)} className="text-emerald-600 font-semibold text-xs mr-3 hover:underline inline-flex items-center gap-1">
+                            <MapPin size={12} /> Geofence
+                          </button>
+                          <button onClick={() => void handleDel(r.id)} className="text-red-500 font-semibold text-xs hover:underline">Hapus</button>
+                        </td>
+                      </tr>
+                    ))}
+                  </React.Fragment>
                 ))}
-              </select>
-            </div>
-            <div>
-              <label className="mb-1 block text-[11px] text-slate-500">Nama Rute *</label>
-              <input value={routeForm.name} onChange={e => setRouteForm({ ...routeForm, name: e.target.value })}
-                placeholder="Sijangkung → Sabadi" className="tinput w-full" />
-            </div>
-            <div className="grid grid-cols-2 gap-2">
-              <div>
-                <label className="mb-1 block text-[11px] text-slate-500">Asal *</label>
-                <input value={routeForm.route_from} onChange={e => setRouteForm({ ...routeForm, route_from: e.target.value.toUpperCase() })}
-                  placeholder="SJRE" className="tinput w-full font-mono" />
-              </div>
-              <div>
-                <label className="mb-1 block text-[11px] text-slate-500">Tujuan *</label>
-                <input value={routeForm.route_to} onChange={e => setRouteForm({ ...routeForm, route_to: e.target.value.toUpperCase() })}
-                  placeholder="SBDZ" className="tinput w-full font-mono" />
-              </div>
-            </div>
-          </div>
-          <div className="mt-3 flex gap-2">
-            {editRouteId && <button onClick={resetForm} className="flex-1 rounded-xl border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-700">Batal</button>}
-            <button onClick={() => void handleSave()}
-              className={`${editRouteId ? 'flex-1' : 'w-full'} rounded-xl bg-blue-600 px-3 py-2 text-sm font-semibold text-white hover:bg-blue-700`}>
-              {editRouteId ? 'Update' : 'Tambah Rute'}
-            </button>
-          </div>
-        </aside>
+              </React.Fragment>
+            ))}
+          </tbody>
+        </table>
+        </div>
       </div>
 
       {showGeofencePanel && createPortal((

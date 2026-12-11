@@ -83,7 +83,7 @@ const ThumbnailCell = ({ foto_path, no_trip, label }: { foto_path: string | null
       </a>
       {/*
         Pratinjau foto HARUS lewat portal ke <body>. Kalau dirender di tempat,
- modal ini berada di dalam <td> pada kartu tabel yang memakai
+        modal ini berada di dalam <td> pada kartu tabel yang memakai
         overflow-hidden + z-index rendah, sehingga foto bisa terpotong atau
         tertutup kartu di sekitarnya (dan body scroll ikut bergeser).
       */}
@@ -483,10 +483,10 @@ export default function ReportSheet() {
               horizontal tetap di container ini. */}
           <div ref={tableScrollRef} className="overflow-x-auto">
             <table className="w-full border-collapse text-[13px] min-w-[1900px]">
- <thead>
+              <thead>
                 <tr className="bg-slate-100 text-[10px] uppercase tracking-wide text-slate-500">
                   {COLUMNS.map(c => (
- <th key={c.key} className={`px-3 py-2.5 bg-slate-100 ${
+                    <th key={c.key} className={`px-3 py-2.5 border-2 border-slate-200 bg-slate-100 ${
                       c.key === 'tarif' ? 'text-right'
                       : c.key === 'foto' ? 'text-center w-28'
                       : 'text-left'
@@ -501,17 +501,17 @@ export default function ReportSheet() {
               ) : state === 'offline' || (state === 'loading' && rows.length === 0) || dateGroups.length === 0 ? (
                 <tbody>
                   {state === 'offline' ? (
- <tr><td colSpan={COLUMNS.length} className="p-10 text-center text-slate-400">Tidak tersambung ke server</td></tr>
+                    <tr><td colSpan={COLUMNS.length} className="p-10 text-center text-slate-400">Tidak tersambung ke server</td></tr>
                   ) : state === 'loading' && rows.length === 0 ? (
- <tr><td colSpan={COLUMNS.length} className="p-10 text-center text-slate-400 animate-pulse">Memuat laporan...</td></tr>
+                    <tr><td colSpan={COLUMNS.length} className="p-10 text-center text-slate-400 animate-pulse">Memuat laporan...</td></tr>
                   ) : (
- <tr><td colSpan={COLUMNS.length} className="p-10 text-center text-slate-400">Tidak ada data pada filter ini</td></tr>
+                    <tr><td colSpan={COLUMNS.length} className="p-10 text-center text-slate-400">Tidak ada data pada filter ini</td></tr>
                   )}
                 </tbody>
               ) : dateGroups.map(group => (
                 <tbody key={`date-${group.key}`}>
                     <tr className="bg-slate-800 text-white">
- <td colSpan={10} className="px-3 py-2.5 ">
+                      <td colSpan={10} className="px-3 py-2.5 border-2 border-slate-700">
                         <span className="flex items-center gap-1.5 font-bold text-sm">
                           <Calendar size={13} className="text-slate-400" />
                           {group.label}
@@ -520,37 +520,37 @@ export default function ReportSheet() {
                           {group.tripCount} trip - {group.vehicleCount} unit
                         </span>
                       </td>
- <td colSpan={4} className="px-3 py-2.5 text-right text-[11px] font-semibold uppercase tracking-wide text-slate-300">
+                      <td colSpan={4} className="px-3 py-2.5 border-2 border-slate-700 text-right text-[11px] font-semibold uppercase tracking-wide text-slate-300">
                         Subtotal
                       </td>
- <td className="px-3 py-2.5 text-right font-black tabular-nums">
+                      <td className="px-3 py-2.5 border-2 border-slate-700 text-right font-black tabular-nums">
                         {fmtRp(group.revenue)}
                       </td>
- <td colSpan={2} className=" " />
+                      <td colSpan={2} className="border-2 border-slate-700" />
                     </tr>
                     {group.rows.map((r, idx) => {
                       const v = r.vehicle
                       const hasLoad = Number(v.has_load) > 0
                       return (
                         <tr key={`veh-${r.trip.id}-${v.id}`} className={idx % 2 === 1 ? 'bg-white' : 'bg-slate-50'}>
- <td className="px-3 py-2 font-mono text-[11px] font-semibold text-slate-700 whitespace-nowrap">{r.trip.no_trip}</td>
- <td className="px-3 py-2 text-[11px] text-slate-500 whitespace-nowrap">{r.date}</td>
- <td className="px-3 py-2 text-[11px] text-slate-500 tabular-nums whitespace-nowrap">{r.time}</td>
- <td className="px-3 py-2 text-[11px] text-slate-500 tabular-nums whitespace-nowrap">{r.inputTime}</td>
- <td className="px-3 py-2 text-[11px] text-slate-500 tabular-nums whitespace-nowrap">{r.completeTime}</td>
- <td className="px-3 py-2 text-[11px] font-semibold text-slate-700 tabular-nums whitespace-nowrap">{r.duration}</td>
- <td className="px-3 py-2 text-slate-700">{reportPlace(r.trip)}</td>
- <td className="px-3 py-2 text-slate-700">{reportAsal(r.trip)}</td>
- <td className="px-3 py-2 text-slate-700">{reportTujuan(r.trip)}</td>
- <td className="px-3 py-2 text-slate-700">{r.trip.officer_name || '-'}</td>
- <td className="px-3 py-2 font-semibold text-slate-800 whitespace-nowrap">{v.no_polisi}</td>
- <td className="px-3 py-2 text-slate-700">{v.vehicle_type || '-'}</td>
- <td className="px-3 py-2 ">
+                          <td className="px-3 py-2 border-2 border-slate-200 font-mono text-[11px] font-semibold text-slate-700 whitespace-nowrap">{r.trip.no_trip}</td>
+                          <td className="px-3 py-2 border-2 border-slate-200 text-[11px] text-slate-500 whitespace-nowrap">{r.date}</td>
+                          <td className="px-3 py-2 border-2 border-slate-200 text-[11px] text-slate-500 tabular-nums whitespace-nowrap">{r.time}</td>
+                          <td className="px-3 py-2 border-2 border-slate-200 text-[11px] text-slate-500 tabular-nums whitespace-nowrap">{r.inputTime}</td>
+                          <td className="px-3 py-2 border-2 border-slate-200 text-[11px] text-slate-500 tabular-nums whitespace-nowrap">{r.completeTime}</td>
+                          <td className="px-3 py-2 border-2 border-slate-200 text-[11px] font-semibold text-slate-700 tabular-nums whitespace-nowrap">{r.duration}</td>
+                          <td className="px-3 py-2 border-2 border-slate-200 text-slate-700">{reportPlace(r.trip)}</td>
+                          <td className="px-3 py-2 border-2 border-slate-200 text-slate-700">{reportAsal(r.trip)}</td>
+                          <td className="px-3 py-2 border-2 border-slate-200 text-slate-700">{reportTujuan(r.trip)}</td>
+                          <td className="px-3 py-2 border-2 border-slate-200 text-slate-700">{r.trip.officer_name || '-'}</td>
+                          <td className="px-3 py-2 border-2 border-slate-200 font-semibold text-slate-800 whitespace-nowrap">{v.no_polisi}</td>
+                          <td className="px-3 py-2 border-2 border-slate-200 text-slate-700">{v.vehicle_type || '-'}</td>
+                          <td className="px-3 py-2 border-2 border-slate-200">
                             <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold border border-slate-300 bg-white text-slate-700">
                               {r.category}
                             </span>
                           </td>
- <td className="px-3 py-2 ">
+                          <td className="px-3 py-2 border-2 border-slate-200">
                             <span className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold border ${
                               hasLoad
                                 ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
@@ -559,15 +559,15 @@ export default function ReportSheet() {
                               {hasLoad ? 'Ada Muatan' : 'Tanpa Muatan'}
                             </span>
                           </td>
- <td className="px-3 py-2 text-right">
+                          <td className="px-3 py-2 border-2 border-slate-200 text-right">
                             <span className="block font-bold text-slate-900 tabular-nums">{fmtRp(r.tarif)}</span>
                           </td>
- <td className="px-3 py-2 text-center">
+                          <td className="px-3 py-2 border-2 border-slate-200 text-center">
                             <div className="flex flex-col items-center gap-1">
                               <ThumbnailCell foto_path={v.foto_path} no_trip={r.trip.no_trip} label={v.no_polisi} />
                             </div>
                           </td>
- <td className="px-3 py-2 ">
+                          <td className="px-3 py-2 border-2 border-slate-200">
                             {r.loc ? (
                               <a
                                 href={r.loc.gmaps}
