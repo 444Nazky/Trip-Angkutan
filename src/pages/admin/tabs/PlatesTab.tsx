@@ -159,8 +159,23 @@ export function PlatesTab({ plates, onPlatesChange, showToast }: PlatesTabProps)
       countBy[p.status] += 1
     }
   }
+
+  // Plat default selalu di atas supaya mudah ditemukan, lalu urut nomor polisi
+  // dan SID. Banyak aset boleh memakai nomor yang sama, jadi SID jadi pemecah
+  // urutan terakhir agar tampilan stabil.
+  const DEFAULT_PLATE_KEYS = new Set(['KB9997INT', 'KB9998LKL', 'KB9999EXT'])
+  const plateKeyOf = (p: PlateRecord) => String(p.plate ?? '').replace(/[^A-Za-z0-9]/g, '').toUpperCase()
+  const orderedPlates = [...basePlates].sort((a, b) => {
+    const aDefault = DEFAULT_PLATE_KEYS.has(plateKeyOf(a)) ? 0 : 1
+    const bDefault = DEFAULT_PLATE_KEYS.has(plateKeyOf(b)) ? 0 : 1
+    if (aDefault !== bDefault) return aDefault - bDefault
+    const byPlate = String(a.plate ?? '').toLowerCase().localeCompare(String(b.plate ?? '').toLowerCase())
+    if (byPlate !== 0) return byPlate
+    return String(a.sid ?? '').localeCompare(String(b.sid ?? ''))
+  })
+
   const groupsToShow = GROUP_ORDER.filter(g => filterGolongan === 'all' || g === filterGolongan)
-  const visiblePlates = basePlates.filter(p => filterGolongan === 'all' || p.status === filterGolongan)
+  const visiblePlates = orderedPlates.filter(p => filterGolongan === 'all' || p.status === filterGolongan)
 
   const exportPlates = () => {
     if (visiblePlates.length === 0) {
@@ -193,7 +208,7 @@ export function PlatesTab({ plates, onPlatesChange, showToast }: PlatesTabProps)
   }
 
   const renderRows = (group: PlateStatus) => {
-    const rows = basePlates.filter(p => p.status === group)
+    const rows = orderedPlates.filter(p => p.status === group)
     if (rows.length === 0) {
       return (
         <tr>
