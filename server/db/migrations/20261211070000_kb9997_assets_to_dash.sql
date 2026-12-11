@@ -1,16 +1,16 @@
--- Aset yang memakai KB 9997 INT dipindah ke label "-" (11 Des 2026).
+-- Aset yang memakai KB 9997 INT dipindah ke label "gada nomerny" (11 Des 2026).
 --
 -- KB 9997 INT hanya dipakai satu baris default (sid DEFAULT). 48 aset yang
--- di spreadsheet memakai nomor itu diubah menjadi "-" supaya nomor default
+-- di spreadsheet memakai nomor itu diubah menjadi "gada nomerny" supaya nomor default
 -- tetap tunggal dan mudah dikenali.
 --
--- Idempoten: hanya baris yang nomornya belum "-" yang diperbarui.
+-- Idempoten: hanya baris yang nomornya belum "gada nomerny" yang diperbarui.
 
 BEGIN;
 
 UPDATE vehicle_plates
-SET plate = '-'
-WHERE plate IS DISTINCT FROM '-'
+SET plate = 'gada nomerny'
+WHERE plate IS DISTINCT FROM 'gada nomerny'
   AND sid IN (
   'A000846',
   'A000847',

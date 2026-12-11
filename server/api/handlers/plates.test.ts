@@ -273,20 +273,22 @@ Deno.test("PUT /plates/:id boleh menyimpan nomor yang sama pada baris duplikat",
   assertEquals(TABLES.vehicle_plates.rows.find((r) => String(r.id) === String(id))?.status, "lokal");
 });
 
-Deno.test("POST /plates menerima '-' berulang untuk aset tanpa nomor", async () => {
+Deno.test("POST /plates menyatukan label tanpa nomor menjadi gada nomerny", async () => {
   resetTables();
   const { createPlate } = await loadHandler();
   const { signToken } = await import("../_shared.ts");
   const token = await signToken({ role: "admin", username: "admin" });
 
   const first = await createPlate(jsonRequest("/plates", "POST", { plate: "-", sid: "A001" }, token));
-  const second = await createPlate(jsonRequest("/plates", "POST", { plate: "-", sid: "A002" }, token));
-  assertEquals(first.status, 201, `'-' pertama harus 201: ${await first.clone().text()}`);
-  assertEquals(second.status, 201, `'-' kedua harus 201: ${await second.clone().text()}`);
-  assertEquals(TABLES.vehicle_plates.rows.filter((r) => r.plate === "-").length, 2);
+  const second = await createPlate(jsonRequest("/plates", "POST", { plate: "", sid: "A002" }, token));
+  const third = await createPlate(jsonRequest("/plates", "POST", { plate: "gada nomernya", sid: "A003" }, token));
+  assertEquals(first.status, 201, `'-' harus 201: ${await first.clone().text()}`);
+  assertEquals(second.status, 201, `kosong harus 201: ${await second.clone().text()}`);
+  assertEquals(third.status, 201, `label lama harus 201: ${await third.clone().text()}`);
+  assertEquals(TABLES.vehicle_plates.rows.filter((r) => r.plate === "gada nomerny").length, 3);
 });
 
-Deno.test("PUT /plates/:id bisa mengubah nomor menjadi '-' walau sudah ada baris '-'", async () => {
+Deno.test("PUT /plates/:id bisa mengubah nomor menjadi gada nomerny walau sudah ada barisnya", async () => {
   resetTables();
   const { createPlate, updatePlate } = await loadHandler();
   const { signToken } = await import("../_shared.ts");
@@ -299,8 +301,8 @@ Deno.test("PUT /plates/:id bisa mengubah nomor menjadi '-' walau sudah ada baris
   const { id } = await second.json();
 
   const res = await updatePlate(jsonRequest(`/plates/${id}`, "PUT", { plate: "-" }, token), id);
-  assertEquals(res.status, 200, `ubah ke '-' harus 200: ${await res.clone().text()}`);
-  assertEquals(TABLES.vehicle_plates.rows.find((r) => String(r.id) === String(id))?.plate, "-");
+  assertEquals(res.status, 200, `ubah ke label tanpa nomor harus 200: ${await res.clone().text()}`);
+  assertEquals(TABLES.vehicle_plates.rows.find((r) => String(r.id) === String(id))?.plate, "gada nomerny");
 });
 
 Deno.test("POST /plates menyimpan golongan sementara plat tambahan", async () => {

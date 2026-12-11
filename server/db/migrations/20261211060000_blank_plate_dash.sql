@@ -1,16 +1,16 @@
--- Aset tanpa nomor polisi di spreadsheet ditampilkan sebagai "-" (11 Des 2026).
+-- Aset tanpa nomor polisi di spreadsheet ditampilkan sebagai "gada nomerny" (11 Des 2026).
 --
 -- 36 baris aset di spreadsheet tidak punya nomor polisi. Sebelumnya baris ini
--- memakai placeholder KB 9997 INT. Di dashboard admin cukup ditampilkan "-",
+-- memakai placeholder KB 9997 INT. Di dashboard admin cukup ditampilkan "gada nomerny",
 -- sedangkan 48 aset yang memang memakai KB 9997 INT tetap memakai nomor itu.
 --
--- Idempoten: hanya baris yang nomornya belum "-" yang diperbarui.
+-- Idempoten: hanya baris yang nomornya belum "gada nomerny" yang diperbarui.
 
 BEGIN;
 
 UPDATE vehicle_plates
-SET plate = '-'
-WHERE plate IS DISTINCT FROM '-'
+SET plate = 'gada nomerny'
+WHERE plate IS DISTINCT FROM 'gada nomerny'
   AND sid IN (
   'A000115',
   'A000116',

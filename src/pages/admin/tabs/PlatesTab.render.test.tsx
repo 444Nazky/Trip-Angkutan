@@ -185,10 +185,10 @@ describe('PlatesTab (kartu golongan + Tambahan)', () => {
     expect(firstRow.cells[0].textContent).toBe('A000001')
   })
 
-  it('aset tanpa nomor tampil "-" setelah plat default', async () => {
+  it('aset tanpa nomor tampil "gada nomerny" setelah plat default', async () => {
     db.plates = [
       { id: 'p-normal', plate: 'B 2222 BB', sid: 'A000003', unit: 'SRIE', application: 'MINI BUS', object_type: 'MINI BUS', origin_region_id: null, origin_region_name: null, status: 'internal', is_active: 1, created_at: '' },
-      { id: 'p-blank', plate: '-', sid: 'A000002', unit: 'SJNE', application: 'MOTOR GRADER', object_type: 'MTR GRADER', origin_region_id: null, origin_region_name: null, status: 'internal', is_active: 1, created_at: '' },
+      { id: 'p-blank', plate: 'gada nomerny', sid: 'A000002', unit: 'SJNE', application: 'MOTOR GRADER', object_type: 'MTR GRADER', origin_region_id: null, origin_region_name: null, status: 'internal', is_active: 1, created_at: '' },
       { id: 'p-default', plate: 'KB 9997 INT', sid: 'A000001', unit: 'SMWE', application: 'MOTOR GRADER', object_type: 'MTR GRADER', origin_region_id: null, origin_region_name: null, status: 'internal', is_active: 1, created_at: '' },
     ]
     latest = db.plates.map((p) => ({ ...p }))
@@ -197,7 +197,7 @@ describe('PlatesTab (kartu golongan + Tambahan)', () => {
       (s.getAttribute('aria-label') ?? '').includes('Internal'),
     )!
     const plates = Array.from(internal.querySelectorAll('tbody tr')).map((tr) => tr.querySelector('[data-plate]')?.getAttribute('data-plate') ?? '')
-    expect(plates).toEqual(['KB 9997 INT', '-', 'B 2222 BB'])
+    expect(plates).toEqual(['KB 9997 INT', 'gada nomerny', 'B 2222 BB'])
   })
 
   it('plat default lokal dan eksternal memakai gaya yang sama', async () => {
@@ -263,10 +263,6 @@ describe('PlatesTab (kartu golongan + Tambahan)', () => {
       (h.textContent ?? '') === 'Daftar Nomor Polisi Baru',
     )!
     const createCard = heading.parentElement as HTMLElement
-    const checkbox = createCard.querySelector('input[type="checkbox"]') as HTMLInputElement
-    await act(async () => {
-      checkbox.click()
-    })
     const sidInput = Array.from(createCard.querySelectorAll('input')).find((i) =>
       i.placeholder === 'A000000',
     ) as HTMLInputElement
@@ -283,7 +279,7 @@ describe('PlatesTab (kartu golongan + Tambahan)', () => {
     })
     await act(async () => {})
 
-    expect(createPlate).toHaveBeenCalledWith(expect.objectContaining({ plate: '-', sid: 'A000999' }))
+    expect(createPlate).toHaveBeenCalledWith(expect.objectContaining({ plate: 'gada nomerny', sid: 'A000999' }))
   })
 
   it('plat tambahan punya seksi sendiri, tidak tercampur di kartu utama', async () => {

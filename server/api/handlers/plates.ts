@@ -33,10 +33,18 @@ function isPlateStatus(raw: unknown): raw is PlateStatusRow {
 /** 1-2 huruf + 1-4 angka + 1-3 huruf, sama dengan plateFormatter mobile. */
 const PLATE_SHAPE = /^([A-Z]{1,2})([0-9]{1,4})([A-Z]{1,3})$/;
 
+/** Label resmi untuk kendaraan tanpa nomor polisi. */
+export const PLATE_PLACEHOLDER = "gada nomerny";
+
+/** True untuk input kosong atau label lama yang sudah tidak dipakai. */
+export function isPlaceholderPlate(raw: unknown): boolean {
+  const text = String(raw ?? "").trim().toLowerCase();
+  return text === "" || text === "-" || text === "gada nomernya" || text === PLATE_PLACEHOLDER;
+}
+
 function parsePlate(raw: unknown): { plate: string } | null {
-  // "-" adalah label resmi untuk kendaraan tanpa nomor polisi. Nilai ini
-  // tidak mengikuti pola plat biasa dan tidak boleh dianggap format salah.
-  if (String(raw ?? "").trim() === "-") return { plate: "-" };
+  // Nomor polisi opsional: kosong atau label lama disatukan ke placeholder.
+  if (isPlaceholderPlate(raw)) return { plate: PLATE_PLACEHOLDER };
   const match = normalizePlate(raw).match(PLATE_SHAPE);
   return match ? { plate: `${match[1]} ${match[2]} ${match[3]}` } : null;
 }
@@ -102,7 +110,7 @@ export async function createPlate(req: Request): Promise<Response> {
     const isAdmin = ctx.role === "admin";
 
     const { plate, owner, sid, unit, application, objectType, originRegionId, status, pendingStatus } = await req.json().catch(() => ({})) as any;
-    if (!normalizePlate(plate) && String(plate ?? "").trim() !== "-") {
+    if (!normalizePlate(plate) && !isPlaceholderPlate(plate)) {
       return json({ error: "Nomor plat wajib diisi" }, 400);
     }
     const parsed = parsePlate(plate);
@@ -111,8 +119,8 @@ export async function createPlate(req: Request): Promise<Response> {
     }
     const norm = normalizePlate(parsed.plate);
 
-    // "-" adalah label tanpa nomor, boleh dipakai banyak kendaraan.
-    if (parsed.plate !== "-") {
+    // Label tanpa nomor boleh dipakai banyak kendaraan.
+    if (parsed.plate !== PLATE_PLACEHOLDER) {
       const { data: dupRows } = await db
         .from("vehicle_plates")
         .select("id, plate")
@@ -179,20 +187,20 @@ export async function updatePlate(req: Request, id: string): Promise<Response> {
     }
 
     const parsed = plate != null ? parsePlate(plate) : null;
-    if (plate != null && !normalizePlate(plate) && String(plate).trim() !== "-") {
+    if (plate != null && !normalizePlate(plate) && !isPlaceholderPlate(plate)) {
       return json({ error: "Nomor plat wajib diisi" }, 400);
     }
     if (plate != null && !parsed) {
       return json({ error: "Format plat tidak valid. Contoh: B 1010 ABC" }, 400);
     }
     const norm = parsed ? normalizePlate(parsed.plate) : null;
-    // Banyak aset boleh berbagi nomor yang sama (mis. "-"). Saat nomor
-    // TIDAK diubah, duplikat di baris lain bukan alasan menolak update region,
-    // status, atau atribut lain. Cek duplikat hanya berlaku bila nomor berubah
-    // dan bukan label tanpa nomor.
+    // Banyak aset boleh berbagi label tanpa nomor. Saat nomor TIDAK diubah,
+    // duplikat di baris lain bukan alasan menolak update region, status, atau
+    // atribut lain. Cek duplikat hanya berlaku bila nomor berubah dan bukan
+    // label tanpa nomor.
     const existingNorm = normalizePlate(existing.plate);
 
-    if (norm && norm !== existingNorm && parsed?.plate !== "-") {
+    if (norm && norm !== existingNorm && parsed?.plate !== PLATE_PLACEHOLDER) {
       const { data: dupRows } = await db
         .from("vehicle_plates")
         .select("id, plate")
@@ -378,6 +386,11 @@ export async function checkPlate(req: Request): Promise<Response> {
     if (!ctx) return json({ error: "Invalid token" }, 401);
 
     const { plate, originRegionId } = await req.json().catch(() => ({})) as any;
+    // Label tanpa nomor bukan identitas yang bisa dicek. Tolak eksplisit
+    // supaya tidak menjadi jalur bebas tarif atau scan dengan nomor kosong.
+    if (isPlaceholderPlate(plate)) {
+      return json({ error: "Nomor polisi tanpa nomor tidak bisa dicek" }, 400);
+    }
     const norm = normalizePlate(plate);
     if (!norm) return json({ error: "Nomor plat wajib diisi" }, 400);
 

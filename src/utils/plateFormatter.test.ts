@@ -19,11 +19,4 @@ describe('formatPlateNumber', () => {
     expect(validatePlate(fmt('B 777 ERB')).valid).toBe(true)
     expect(validatePlate(fmt('KT 1717 PRF')).valid).toBe(true)
   })
-
-  it('menerima label - untuk kendaraan tanpa nomor polisi', () => {
-    expect(validatePlate('-').valid).toBe(true)
-    expect(formatPlateNumber('-')).toBe('-')
-    expect(validatePlate('--').valid).toBe(false)
-    expect(validatePlate('-1').valid).toBe(false)
-  })
 })

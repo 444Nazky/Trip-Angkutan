@@ -35,7 +35,6 @@ const PENDING_LABEL: Record<'lokal' | 'eksternal', string> = {
 
 interface PlateFormState {
   plate: string
-  noPlate: boolean
   sid: string
   unit: string
   application: string
@@ -46,13 +45,22 @@ interface PlateFormState {
 
 const EMPTY_PLATE_FORM: PlateFormState = {
   plate: '',
-  noPlate: false,
   sid: '',
   unit: '',
   application: '',
   objectType: '',
   originRegionId: '',
   status: 'internal',
+}
+
+/** Nomor polisi opsional. Kosong atau tidak sesuai pola memakai label ini. */
+export const NO_PLATE_LABEL = 'gada nomerny'
+
+function plateForSave(raw: string): string {
+  const trimmed = raw.trim()
+  if (!trimmed) return NO_PLATE_LABEL
+  const formatted = formatPlateNumber(sanitizePlateInput(trimmed))
+  return validatePlate(formatted).valid ? formatted : NO_PLATE_LABEL
 }
 
 /**
@@ -73,34 +81,22 @@ function PlateFields({
   const update = (patch: Partial<PlateFormState>) => setForm(prev => ({ ...prev, ...patch }))
   const onPlateChange = (value: string) => {
     // Form daftar baru memformat otomatis. Modal edit memakai nilai apa adanya
-    // supaya label '-' atau "gada nomernya" tidak berubah saat dibuka.
+    // supaya label "gada nomerny" tidak berubah saat dibuka.
     update({ plate: mode === 'create' ? formatPlateNumber(sanitizePlateInput(value)) : value.toUpperCase() })
   }
 
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
       <div className="sm:col-span-2">
-        <label className="text-[11px] text-slate-500 block mb-1">No. Polisi</label>
+        <label className="text-[11px] text-slate-500 block mb-1">No. Polisi (opsional)</label>
         <input
           value={form.plate}
           onChange={e => onPlateChange(e.target.value)}
-          disabled={form.noPlate}
           placeholder="B 1234 XY"
           inputMode="text"
           maxLength={16}
-          className="w-full border rounded-xl px-3 py-2 text-sm font-mono tracking-wide uppercase disabled:bg-slate-100 disabled:text-slate-500"
+          className="w-full border rounded-xl px-3 py-2 text-sm font-mono tracking-wide uppercase"
         />
-        <label className="mt-2 flex items-center gap-2 text-[12px] text-slate-600">
-          <input
-            type="checkbox"
-            checked={form.noPlate}
-            onChange={e => update({ noPlate: e.target.checked, plate: e.target.checked ? '-' : '' })}
-          />
-          Tanpa nomor polisi, tampilkan sebagai -
-        </label>
-        <p className="mt-1 text-[11px] text-slate-400">
-          Format: 1-2 huruf depan, 1-4 angka, 1-3 huruf belakang.
-        </p>
       </div>
       <div>
         <label className="text-[11px] text-slate-500 block mb-1">SID</label>
@@ -176,7 +172,6 @@ export function PlatesTab({ plates, onPlatesChange, showToast }: PlatesTabProps)
 
   const formFromPlate = (p: PlateRecord): PlateFormState => ({
     plate: p.plate ?? '',
-    noPlate: (p.plate ?? '').trim() === '-',
     sid: p.sid ?? '',
     unit: p.unit ?? '',
     application: p.application ?? '',
@@ -206,11 +201,7 @@ export function PlatesTab({ plates, onPlatesChange, showToast }: PlatesTabProps)
   })
 
   const handleCreate = async () => {
-    const plate = plateForm.noPlate ? '-' : formatPlateNumber(sanitizePlateInput(plateForm.plate))
-    if (!plateForm.noPlate) {
-      const check = validatePlate(plate)
-      if (!check.valid) return showToast(check.error ?? 'Format no. polisi tidak valid', 'error')
-    }
+    const plate = plateForSave(plateForm.plate)
     const res = await createPlate(buildInput(plateForm, plate))
     if (!res.ok) return showToast(res.reason ?? 'No. polisi gagal didaftarkan karena server menolak permintaan', 'error')
     const fresh = await fetchPlates()
@@ -222,16 +213,8 @@ export function PlatesTab({ plates, onPlatesChange, showToast }: PlatesTabProps)
   const handleUpdate = async () => {
     if (!editRow) return
     const original = String(editRow.plate ?? '').trim()
-    const current = editForm.plate.trim()
-    let plateToSend: string | undefined
-    if (editForm.noPlate) {
-      plateToSend = '-'
-    } else if (current !== original) {
-      const formatted = formatPlateNumber(sanitizePlateInput(current))
-      const check = validatePlate(formatted)
-      if (!check.valid) return showToast(check.error ?? 'Format no. polisi tidak valid', 'error')
-      plateToSend = formatted
-    }
+    const nextPlate = plateForSave(editForm.plate)
+    const plateToSend = nextPlate !== original ? nextPlate : undefined
     const input: {
       plate?: string
       sid?: string
@@ -335,7 +318,9 @@ export function PlatesTab({ plates, onPlatesChange, showToast }: PlatesTabProps)
   const DEFAULT_PLATE_KEYS = new Set(['KB9997INT', 'KB9998LKL', 'KB9999EXT'])
   const plateKeyOf = (p: PlateRecord) => String(p.plate ?? '').replace(/[^A-Za-z0-9]/g, '').toUpperCase()
   const plateRank = (p: PlateRecord) =>
-    DEFAULT_PLATE_KEYS.has(plateKeyOf(p)) ? 0 : String(p.plate ?? '').trim() === '-' ? 1 : 2
+    DEFAULT_PLATE_KEYS.has(plateKeyOf(p))
+      ? 0
+      : String(p.plate ?? '').trim().toLowerCase() === NO_PLATE_LABEL ? 1 : 2
   const isDefaultRow = (p: PlateRecord) => DEFAULT_PLATE_KEYS.has(plateKeyOf(p))
   const orderedPlates = [...basePlates].sort((a, b) => {
     const rankDiff = plateRank(a) - plateRank(b)
