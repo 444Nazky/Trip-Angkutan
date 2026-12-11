@@ -99,6 +99,8 @@ const IDLE_SYNC: SyncState = {
 
 const BLUE = '#2563EA'
 const GREEN = '#10B981'
+/** Satu sumber teks error koneksi intranet (dipakai preflight & UI). */
+const INTRANET_DOWN_ERROR = 'gagal, error jaringan: intranet tidak terjangkau, coba lagi'
 
 function formatClock(date: Date): string {
   return `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`
@@ -159,6 +161,9 @@ function SyncResultCard({ state, label, checkLabel = 'cek server...' }: { state:
           <div className="flex items-start gap-2">
             {state.checkProgress >= 100 ? (
               <Check size={14} strokeWidth={3} className="mt-0.5 shrink-0" color={GREEN} />
+            ) : failed ? (
+              // Proses berhenti: jangan berputar seolah masih berjalan.
+              <AlertTriangle size={14} className="mt-0.5 shrink-0 text-amber-500" />
             ) : (
               <Loader2 size={14} className="mt-0.5 shrink-0 animate-spin" color={BLUE} />
             )}
@@ -177,6 +182,8 @@ function SyncResultCard({ state, label, checkLabel = 'cek server...' }: { state:
             <div key={item.key} className="flex items-start gap-2">
               {item.progress >= 100 ? (
                 <Check size={14} strokeWidth={3} className="mt-0.5 shrink-0" color={GREEN} />
+              ) : failed ? (
+                <AlertTriangle size={14} className="mt-0.5 shrink-0 text-amber-500" />
               ) : (
                 <Loader2 size={14} className="mt-0.5 shrink-0 animate-spin" color={BLUE} />
               )}
@@ -375,21 +382,6 @@ export default function EndpointScreen({ go }: EndpointScreenProps = {}) {
   /** Fase UNDUH: tarik data master admin → HP (prefetch force).
       Mengembalikan false untuk mode tamu (upload dilewati). */
   async function runDownload(): Promise<boolean> {
-    // Petugas login: pastikan intranet benar-benar terjangkau SEBELUM output
-    // sinkronisasi ditampilkan. Tanpa ini, cache lokal membuat sinkron
-    // terlihat "sukses" padahal HP sama sekali tidak terhubung ke intranet.
-    if (!isGuest) {
-      const probe = await probeServerHealth(getApiBaseUrl(), 5000).catch(() => null)
-      if (!probe || (!probe.reachable && probe.hostAlive !== true)) {
-        setDownloadState({
-          ...IDLE_SYNC,
-          phase: 'error',
-          error: 'gagal, error jaringan: intranet tidak terjangkau, coba lagi',
-        })
-        return false
-      }
-    }
-
     setDownloadState({
       phase: 'running',
       checkProgress: 0,
@@ -481,72 +473,9 @@ export default function EndpointScreen({ go }: EndpointScreenProps = {}) {
 
       await animateProgress(88, 100, 420, setCheckProgress)
 
-      const routes = res.routes ?? getStoredRoutes()
-      const geofences = res.geofencePoints ?? getStoredGeofencePoints()
-      const officer = getStoredOfficer()
-      const offline = getOfflineMaster()
-      const routeCount = routes.length
-      const routeDockIds = new Set(
-        routes.map(r => r.dermagaId).filter((id): id is string => Boolean(id)),
-      )
-      const dockCount = routeDockIds.size || (officer?.dermagaAccess?.length ?? 0)
-      const geofenceCount = geofences.length
-      const officerCount = res.officers ?? getStoredOfficers().length
-      const plateCount = res.plates ?? offline?.plates.length ?? 0
-      const regionCount = res.regions ?? offline?.regions.length ?? 0
-      const vehicleTypeCount = res.vehicleTypes ?? getStoredVehicleTypes().length
-      const tariffCount = (res.tariffs?.length ?? 0) + (res.regionTariffs ?? offline?.regionTariffs.length ?? 0)
-
-      const items: SyncItem[] = [
-        {
-          key: 'routes',
-          text: masterLine('rute'),
-          progress: 0,
-          total: routeCount,
-        },
-        {
-          key: 'dermaga',
-          text: masterLine('dermaga'),
-          progress: 0,
-          total: dockCount,
-        },
-        {
-          key: 'officers',
-          text: masterLine('petugas'),
-          progress: 0,
-          total: officerCount,
-        },
-        {
-          key: 'geofence',
-          text: masterLine('geofence'),
-          progress: 0,
-          total: geofenceCount,
-        },
-        {
-          key: 'plates',
-          text: masterLine('plat'),
-          progress: 0,
-          total: plateCount,
-        },
-        {
-          key: 'regions',
-          text: masterLine('wilayah'),
-          progress: 0,
-          total: regionCount,
-        },
-        {
-          key: 'vehicle-types',
-          text: masterLine('kendaraan'),
-          progress: 0,
-          total: vehicleTypeCount,
-        },
-        {
-          key: 'tariffs',
-          text: masterLine('tarif'),
-          progress: 0,
-          total: tariffCount,
-        },
-      ]
+      // Satu sumber daftar baris: buildDownloadItems (hindari daftar label
+      // ganda yang bisa berbeda antara estimasi awal dan hasil akhir).
+      const items = buildDownloadItems(res)
 
       // Semua baris langsung tampil di awal lengkap dengan estimasi total
       // masing-masing (mis. "0/7 master rute"), lalu progres dianimasikan
@@ -682,8 +611,8 @@ export default function EndpointScreen({ go }: EndpointScreenProps = {}) {
   }
 
   /** Satu tombol Sinkronisasi: Download (admin → HP) lalu Upload (HP → admin).
-      Kartu Upload langsung tampil sejak tombol diklik (tidak menunggu
-      unduh selesai); isinya antrean saat ini, progres menyusul. */
+      Preflight intranet dilakukan lebih dulu supaya output/kartu tidak muncul
+      saat HP sama sekali tidak terhubung. */
   async function handleSync() {
     if (syncingRef.current || busyRef.current) return
     syncingRef.current = true
@@ -691,9 +620,21 @@ export default function EndpointScreen({ go }: EndpointScreenProps = {}) {
     setDownloadState(IDLE_SYNC)
     setUploadState(IDLE_SYNC)
     try {
-      // Tampilkan kartu Upload sejak awal dengan snapshot antrean terkini.
-      // Mode tamu tidak punya antrean upload: kartunya tetap disembunyikan.
       if (!isGuest) {
+        // Jaringan perangkat mati: langsung error, tanpa menunggu timeout.
+        if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+          setDownloadState({ ...IDLE_SYNC, phase: 'error', error: INTRANET_DOWN_ERROR })
+          return
+        }
+        // Probe intranet SEBELUM kartu/progress apa pun dirender. Tanpa ini,
+        // cache lokal membuat sinkron tampak berjalan padahal offline.
+        const probe = await probeServerHealth(getApiBaseUrl(), 5000).catch(() => null)
+        if (!probe || !probe.reachable) {
+          setDownloadState({ ...IDLE_SYNC, phase: 'error', error: INTRANET_DOWN_ERROR })
+          return
+        }
+        // Baru setelah intranet terbukti terjangkau, tampilkan kartu Upload
+        // dengan snapshot antrean terkini.
         refreshSyncQueue()
         const queue = getSyncQueue()
         setUploadState({
@@ -709,8 +650,8 @@ export default function EndpointScreen({ go }: EndpointScreenProps = {}) {
       if (lanjutUpload) {
         await runUpload()
       } else if (!isGuest) {
-        // Unduh gagal (mis. intranet terputus): batalkan seluruh proses dan
-        // jangan biarkan kartu Upload berputar tanpa akhir.
+        // Unduh gagal (mis. intranet terputus di tengah): batalkan seluruh
+        // proses dan jangan biarkan kartu Upload berputar tanpa akhir.
         setUploadState(IDLE_SYNC)
       }
     } finally {

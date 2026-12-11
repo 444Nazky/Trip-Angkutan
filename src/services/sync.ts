@@ -1381,7 +1381,10 @@ export async function syncNow(): Promise<{ synced: number; failed: number; busy?
   const after = await dbCount('pending')
   _pendingCount = after
   notifyQueueListeners()
-  return { synced: Math.max(0, before - after), failed: after, reachable: true }
+  // Sambungan bisa putus DI TENGAH antrean: probe di awal sudah lolos, jadi
+  // kegagalan jaringan pada sisa item berarti koneksi hilang, bukan data.
+  const networkDropped = getSyncQueue().some(item => isNetworkError(item.lastError))
+  return { synced: Math.max(0, before - after), failed: after, reachable: !networkDropped }
 }
 
 

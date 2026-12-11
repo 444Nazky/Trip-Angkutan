@@ -762,7 +762,7 @@ export async function probeServerHealth(url: string, timeoutMs = 5000): Promise<
   const timer = setTimeout(() => controller.abort(), timeoutMs)
 
   try {
-    const res = await fetch(`${url}/health`, { method: 'GET', signal: controller.signal })
+    const res = await fetch(`${url}/health`, { method: 'GET', signal: controller.signal, cache: 'no-store' })
     return { reachable: true, hostAlive: true, ms: Date.now() - start, status: res.status }
   } catch (e) {
     const err = e as Error

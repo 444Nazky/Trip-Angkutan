@@ -194,9 +194,6 @@ async function doPrefetch(force = false): Promise<PrefetchResult> {
         } catch { /* abaikan: pakai cache */ }
       }
       routes = fresh ?? getStoredRoutes()
-      // Probe sesi sudah lolos; null di sini berarti sambungan putus di
-      // tengah sinkron (bukan sekadar cache kosong).
-      if (!fresh && canRetryOnline()) networkFailed = true
       console.log('[prefetch] Rute:', routes.length)
       return routes
     })(),
@@ -277,7 +274,7 @@ async function doPrefetch(force = false): Promise<PrefetchResult> {
         console.warn('[prefetch] Master offline: endpoint /master/offline belum ada di server')
         return null
       }
-      if (!res.ok) networkFailed = true
+      if (res.errorCode === 'NETWORK' || res.errorCode === 'TIMEOUT') networkFailed = true
       if (!res.ok && !status.hasPack) throw new Error('Master offline belum pernah ditarik')
       return res
     })(),

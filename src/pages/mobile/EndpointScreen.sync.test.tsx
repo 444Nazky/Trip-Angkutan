@@ -299,6 +299,27 @@ describe('tombol Sinkronisasi (Download lalu Upload)', () => {
     expect(syncButton().disabled).toBe(false)
   })
 
+  it('offline dengan antrean: kartu Upload tidak sempat muncul', async () => {
+    s.queue = [{ syncId: 'trip-1', trip: { routeCode: 'R1', date: '2026-01-01' } }]
+    vi.stubGlobal('fetch', vi.fn(async () => {
+      throw new TypeError('Failed to fetch')
+    }))
+    await renderScreen()
+
+    await act(async () => {
+      syncButton().click()
+    })
+    await act(async () => {
+      await new Promise(r => setTimeout(r, 1500))
+    })
+
+    // Preflight dilakukan SEBELUM snapshot antrean: tidak ada kartu Upload
+    // berputar yang muncul lalu hilang saat intranet tidak terjangkau.
+    expect(cardEl('Upload')).toBeNull()
+    expect(cardText('Download')).toContain('error jaringan')
+    expect(s.now).not.toHaveBeenCalled()
+  })
+
   it('sambungan putus di tengah sinkron: proses berhenti, progres belum selesai + error', async () => {
     prefetchMock.mockResolvedValueOnce({
       success: false,

@@ -208,6 +208,8 @@ export async function pullOfflineMaster(opts?: { force?: boolean }): Promise<{
   tariffs: number
   /** true bila endpoint belum ada di backend (belum ter-deploy). */
   missing?: boolean
+  /** Kode kegagalan API (mis. NETWORK/TIMEOUT/401) untuk klasifikasi. */
+  errorCode?: string
 }> {
   const cached = getOfflineMaster()
   if (
@@ -236,6 +238,7 @@ export async function pullOfflineMaster(opts?: { force?: boolean }): Promise<{
       // prefetch diulang terus-menerus dan boros kuota). Error jaringan
       // (code 'NETWORK') BUKAN missing — itu kegagalan sungguhan.
       missing: res?.error?.code === '404' || res?.error?.code === '405',
+      errorCode: res?.error?.code,
     }
   }
 
