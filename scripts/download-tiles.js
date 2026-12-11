@@ -16,8 +16,9 @@ const path = require('node:path')
 const https = require('node:https')
 
 const DEFAULTS = {
-  lat: -6.189066,
-  lng: 106.837069,
+  // Area operasional nyata: dermaga Seberuang / SJRE (Kapuas Hulu).
+  lat: 0.4341,
+  lng: 111.8628,
   'radius-km': 3,
   'min-zoom': 14,
   'max-zoom': 17,
@@ -51,7 +52,7 @@ const delayMs = Math.max(0, Number(opts.delay) || 0)
 const concurrency = Math.max(1, Math.min(8, Number(opts.concurrency) || 4))
 
 if (![lat, lng, radiusKm, minZoom, maxZoom].every(Number.isFinite)) {
-  console.error('Argumen tidak valid. Contoh: npm run download-maps -- --lat=-6.189066 --lng=106.837069 --radius-km=3')
+  console.error('Argumen tidak valid. Contoh: npm run download-maps -- --lat=0.4341 --lng=111.8628 --radius-km=3')
   process.exit(1)
 }
 if (minZoom > maxZoom || minZoom < 1 || maxZoom > 19) {
