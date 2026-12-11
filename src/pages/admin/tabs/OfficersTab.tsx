@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
-import { Lock, Plus, MoreVertical, Pencil, UserX, Trash2, Search, Download } from 'lucide-react'
+import { Lock, Plus, MoreVertical, Pencil, UserX, Trash2, Search, Download, Eye, EyeOff, X } from 'lucide-react'
 import { fetchRegions, type Region } from '../../../services/regions'
 import { fetchRoutes, fetchDermagas } from '../../../services/dermagas'
 import { api, failureReason } from '../../../services/api'
@@ -130,6 +130,8 @@ export function OfficersTab({ officers, onSaveOfficers, showToast }: OfficersTab
   const [editOff, setEditOff] = useState<Officer | null>(null)
   const [editRegions, setEditRegions] = useState<string[]>([])
   const [editDermagaIds, setEditDermagaIds] = useState<string[]>([])
+  /** Tampilkan/sembunyikan PIN yang sedang diketik di modal edit. */
+  const [showEditPin, setShowEditPin] = useState(false)
 
   // Fetch ini sengaja hanya sekali saat mount: menambahkan `officers` ke
   // dependency array akan memicu siklus fetch -> onSaveOfficers -> parent
@@ -330,7 +332,17 @@ export function OfficersTab({ officers, onSaveOfficers, showToast }: OfficersTab
     setEditOffIdx(null)
     setEditOff(null)
     setEditDermagaIds([])
+    setShowEditPin(false)
     showToast('Petugas diupdate')
+  }
+
+  /** Tutup modal edit dan bersihkan seluruh state form. */
+  const closeEdit = () => {
+    setEditOffIdx(null)
+    setEditOff(null)
+    setEditRegions([])
+    setEditDermagaIds([])
+    setShowEditPin(false)
   }
 
   const handleDelOff = async (localIdx: number) => {
@@ -466,56 +478,6 @@ export function OfficersTab({ officers, onSaveOfficers, showToast }: OfficersTab
         </div>
       )}
 
-      {editOffIdx !== null && editOff && (
-        <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm max-w-lg">
-          <h3 className="font-bold mb-4">Edit Petugas</h3>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
-            <div><label className="text-[11px] text-slate-500 block mb-1">Nama</label>
-              <input value={editOff.name} onChange={e => setEditOff({...editOff, name: e.target.value})}
-                className="w-full border rounded-xl px-3 py-2 text-sm" /></div>
-            <div><label className="text-[11px] text-slate-500 block mb-1">Username</label>
-              <input value={editOff.username ?? ''} onChange={e => setEditOff({...editOff, username: e.target.value})}
-                autoCapitalize="none" spellCheck={false}
-                className="w-full border rounded-xl px-3 py-2 text-sm font-mono" /></div>
-            <div><label className="text-[11px] text-slate-500 block mb-1">Wilayah</label>
-              <div className="flex flex-wrap gap-x-4 gap-y-2 pt-1.5">
-                {regionNames.map(n => (
-                  <label key={n} className="flex items-center gap-1.5 text-[12px] font-semibold text-slate-600">
-                    <input type="checkbox" checked={editRegions.includes(n)}
-                      onChange={e => setEditRegions(prev => e.target.checked ? [...prev, n] : prev.filter(x => x !== n))} />
-                    {n}
-                  </label>
-                ))}
-
-              </div></div>
-          </div>
-          <div className="mb-4">
-            <label className="text-[11px] text-slate-500 block mb-1.5">Dermaga</label>
-            {dermagaOptionsFor(editRegions).length === 0 ? (
-              <p className="text-[11px] text-slate-400">Centang wilayah dulu</p>
-            ) : (
-              <div className="flex flex-wrap gap-x-4 gap-y-2">
-                {dermagaOptionsFor(editRegions).map(d => (
-                  <label key={d.id} className="flex items-center gap-1.5 text-[12px] font-semibold text-slate-600">
-                    <input type="checkbox" checked={editDermagaIds.includes(d.id)}
-                      onChange={() => setEditDermagaIds(prev => toggleId(prev, d.id))} />
-                    {regionNameOfDermaga(d)} · {d.name}
-                  </label>
-                ))}
-              </div>
-            )}
-          </div>
-          <div className="mb-4"><label className="text-[11px] text-slate-500 block mb-1">PIN Baru</label>
-            <input type="password" maxLength={6} value={editOff.pin ?? ''} onChange={e => setEditOff({...editOff, pin: e.target.value})}
-              className="w-full border rounded-xl px-3 py-2 text-sm" /></div>
-          <div className="flex gap-3">
-            <button onClick={() => { setEditOffIdx(null); setEditOff(null); setEditDermagaIds([]) }}
-              className="flex-1 py-3 rounded-xl border text-slate-700 font-semibold">Batal</button>
-            <button onClick={handleUpdOff} className="flex-1 py-3 bg-blue-600 text-white rounded-xl font-semibold hover:bg-blue-700">Update</button>
-          </div>
-        </div>
-      )}
-
       <div className="flex flex-wrap items-center gap-3">
         <div className="relative w-full max-w-sm">
           <Search size={14} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
@@ -557,12 +519,12 @@ export function OfficersTab({ officers, onSaveOfficers, showToast }: OfficersTab
             <table className="w-full min-w-[820px] border-collapse">
               <thead>
                 <tr>
-                  <th className="py-2 px-3.5 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-500 bg-slate-50/90 border-b border-slate-200">Nama</th>
-                  <th className="py-2 px-3.5 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-500 bg-slate-50/90 border-b border-slate-200">Username</th>
-                  <th className="py-2 px-3.5 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-500 bg-slate-50/90 border-b border-slate-200">Dermaga</th>
-                  <th className="py-2 px-3.5 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-500 bg-slate-50/90 border-b border-slate-200">Rute</th>
-                  <th className="py-2 px-3.5 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-500 bg-slate-50/90 border-b border-slate-200">Status</th>
-                  <th className="py-2 px-3.5 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-500 bg-slate-50/90 border-b border-slate-200">Aksi</th>
+                  <th className="py-2 px-3.5 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-500 bg-slate-50/90 border border-slate-200">Nama</th>
+                  <th className="py-2 px-3.5 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-500 bg-slate-50/90 border border-slate-200">Username</th>
+                  <th className="py-2 px-3.5 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-500 bg-slate-50/90 border border-slate-200">Dermaga</th>
+                  <th className="py-2 px-3.5 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-500 bg-slate-50/90 border border-slate-200">Rute</th>
+                  <th className="py-2 px-3.5 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-500 bg-slate-50/90 border border-slate-200">Status</th>
+                  <th className="py-2 px-3.5 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-500 bg-slate-50/90 border border-slate-200">Aksi</th>
                 </tr>
               </thead>
               <tbody>
@@ -570,9 +532,9 @@ export function OfficersTab({ officers, onSaveOfficers, showToast }: OfficersTab
                   const localIdx = localOfficers.indexOf(o)
                   return (
                     <tr key={o.id} className={`${oIdx % 2 === 1 ? 'bg-slate-50/40' : ''} hover:bg-slate-50`}>
-                      <td className="py-1.5 px-3.5 text-[13px] leading-snug text-slate-700 border-b border-slate-100"><p className="font-bold text-[13px]">{o.name}</p></td>
-                      <td className="py-1.5 px-3.5 text-[13px] leading-snug text-slate-700 border-b border-slate-100"><span className="font-mono text-[12px] text-slate-500">{o.username ? `@${o.username}` : '—'}</span></td>
-                      <td className="py-1.5 px-3.5 text-[13px] leading-snug text-slate-700 border-b border-slate-100">
+                      <td className="py-1.5 px-3.5 text-[13px] leading-snug text-slate-700 border border-slate-200"><p className="font-bold text-[13px]">{o.name}</p></td>
+                      <td className="py-1.5 px-3.5 text-[13px] leading-snug text-slate-700 border border-slate-200"><span className="font-mono text-[12px] text-slate-500">{o.username ? `@${o.username}` : '—'}</span></td>
+                      <td className="py-1.5 px-3.5 text-[13px] leading-snug text-slate-700 border border-slate-200">
                         {(o.dermagaAccess ?? []).length === 0 || !o.dermagaAccess?.[0]?.id
                           ? <span className="text-slate-300 text-xs">—</span>
                           : <span className="flex flex-wrap gap-1">
@@ -583,17 +545,17 @@ export function OfficersTab({ officers, onSaveOfficers, showToast }: OfficersTab
                         }
 
                       </td>
-                      <td className="py-1.5 px-3.5 text-xs text-slate-600 border-b border-slate-100 max-w-xs">
+                      <td className="py-1.5 px-3.5 text-xs text-slate-600 border border-slate-200 max-w-xs">
                         <span className="line-clamp-2" title={formatOfficerRoutes(o)}>
                           {formatOfficerRoutes(o)}
                         </span>
                       </td>
-                      <td className="py-1.5 px-3.5 text-[13px] leading-snug text-slate-700 border-b border-slate-100">
+                      <td className="py-1.5 px-3.5 text-[13px] leading-snug text-slate-700 border border-slate-200">
                         <span className={`px-2.5 py-0.5 text-[11px] font-medium rounded-full ${o.status === 'Aktif' ? 'bg-blue-100 text-blue-700' : 'bg-slate-100 text-slate-500'}`}>{o.status}</span>
                       </td>
-                      <td className="py-1.5 px-3.5 text-[13px] leading-snug text-slate-700 border-b border-slate-100">
+                      <td className="py-1.5 px-3.5 text-[13px] leading-snug text-slate-700 border border-slate-200">
                         <ActionMenu
-                          onEdit={() => { setEditOffIdx(localIdx); setEditOff(o); setEditRegions(o.regions ?? []); setEditDermagaIds((o.dermagaAccess ?? []).filter(d => d.id).map(d => d.id)) }}
+                          onEdit={() => { setEditOffIdx(localIdx); setEditOff(o); setEditRegions(o.regions ?? []); setEditDermagaIds((o.dermagaAccess ?? []).filter(d => d.id).map(d => d.id)); setShowEditPin(false) }}
                           onToggle={() => toggleOffStatus(localIdx)}
                           isActive={o.status === 'Aktif'}
                           onDelete={() => handleDelOff(localIdx)}
@@ -608,6 +570,122 @@ export function OfficersTab({ officers, onSaveOfficers, showToast }: OfficersTab
           </div>
         )
       })}
+
+      {editOffIdx !== null && editOff && createPortal((
+        <div
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/40 p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Edit Petugas"
+        >
+          <div className="flex max-h-[90vh] w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl">
+            <div className="flex items-center justify-between border-b border-slate-200 px-5 py-3">
+              <div>
+                <h3 className="font-bold text-slate-900">Edit Petugas</h3>
+                <p className="text-[11px] text-slate-500">Ubah data petugas tanpa scroll ke atas.</p>
+              </div>
+              <button onClick={closeEdit} aria-label="Tutup" className="text-slate-400 hover:text-slate-600">
+                <X size={18} />
+              </button>
+            </div>
+
+            <div className="space-y-4 overflow-y-auto p-5">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div>
+                  <label className="text-[11px] text-slate-500 block mb-1">Nama</label>
+                  <input
+                    value={editOff.name}
+                    onChange={e => setEditOff({ ...editOff, name: e.target.value })}
+                    className="w-full border rounded-xl px-3 py-2 text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="text-[11px] text-slate-500 block mb-1">Username</label>
+                  <input
+                    value={editOff.username ?? ''}
+                    onChange={e => setEditOff({ ...editOff, username: e.target.value })}
+                    autoCapitalize="none"
+                    spellCheck={false}
+                    className="w-full border rounded-xl px-3 py-2 text-sm font-mono"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="text-[11px] text-slate-500 block mb-1">PIN Petugas</label>
+                <div className="relative">
+                  <input
+                    type={showEditPin ? 'text' : 'password'}
+                    inputMode="numeric"
+                    maxLength={6}
+                    value={editOff.pin ?? ''}
+                    onChange={e => setEditOff({ ...editOff, pin: e.target.value })}
+                    placeholder="Isi PIN baru, kosongkan jika tidak diganti"
+                    className="w-full border rounded-xl px-3 py-2 pr-10 text-sm font-mono"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowEditPin(v => !v)}
+                    aria-label={showEditPin ? 'Sembunyikan PIN' : 'Tampilkan PIN'}
+                    title={showEditPin ? 'Sembunyikan PIN' : 'Tampilkan PIN'}
+                    className="absolute right-2 top-1/2 -translate-y-1/2 rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+                  >
+                    {showEditPin ? <EyeOff size={16} /> : <Eye size={16} />}
+                  </button>
+                </div>
+                <p className="mt-1 text-[11px] text-slate-400">
+                  PIN lama disimpan sebagai hash dan tidak bisa ditampilkan. Ketik PIN baru (min. 4 digit) untuk mengganti.
+                </p>
+              </div>
+
+              <div>
+                <label className="text-[11px] text-slate-500 block mb-1.5">Wilayah</label>
+                <div className="flex flex-wrap gap-x-4 gap-y-2">
+                  {regionNames.map(n => (
+                    <label key={n} className="flex items-center gap-1.5 text-[12px] font-semibold text-slate-600">
+                      <input
+                        type="checkbox"
+                        checked={editRegions.includes(n)}
+                        onChange={e => setEditRegions(prev => e.target.checked ? [...prev, n] : prev.filter(x => x !== n))}
+                      />
+                      {n}
+                    </label>
+                  ))}
+                </div>
+              </div>
+
+              <div>
+                <label className="text-[11px] text-slate-500 block mb-1.5">Dermaga</label>
+                {dermagaOptionsFor(editRegions).length === 0 ? (
+                  <p className="text-[11px] text-slate-400">Centang wilayah dulu</p>
+                ) : (
+                  <div className="flex flex-wrap gap-x-4 gap-y-2">
+                    {dermagaOptionsFor(editRegions).map(d => (
+                      <label key={d.id} className="flex items-center gap-1.5 text-[12px] font-semibold text-slate-600">
+                        <input
+                          type="checkbox"
+                          checked={editDermagaIds.includes(d.id)}
+                          onChange={() => setEditDermagaIds(prev => toggleId(prev, d.id))}
+                        />
+                        {regionNameOfDermaga(d)} · {d.name}
+                      </label>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+
+            <div className="flex gap-2 border-t border-slate-200 px-5 py-3">
+              <button onClick={closeEdit} className="flex-1 rounded-xl border border-slate-200 py-2.5 font-semibold text-slate-700">
+                Batal
+              </button>
+              <button onClick={() => void handleUpdOff()} className="flex-1 rounded-xl bg-blue-600 py-2.5 font-semibold text-white hover:bg-blue-700">
+                Simpan Perubahan
+              </button>
+            </div>
+          </div>
+        </div>
+      ), document.body)}
     </div>
   )
 }
