@@ -1,14 +1,14 @@
 import { useState, useEffect } from 'react'
-import { Eye, EyeOff, Settings, User } from 'lucide-react'
-import { api } from '../services/api'
+import { Eye, EyeOff, User } from 'lucide-react'
+import { api, storeCredentials } from '../services/api'
 import {
   loginOffline,
+  storeLoginCredential,
   SESSION_READY_EVENT,
   verifyPinOffline,
 } from '../services/auth'
 import { initializeSync } from '../services/sync'
 import { getStoredOfficers } from '../services/officers'
-import ServerSettingsModal from '../components/ServerSettingsModal'
 import { useApp } from './store'
 import { applyMobileTheme, applyStoredMobileTheme } from '../services/mobileTheme'
 import appPkg from '../../package.json'
@@ -22,7 +22,7 @@ interface LoginPageProps {
 }
 
 // Pesan sync-first: kredensial HANYA dari roster offline. Singkat saja,
-// detail alur ada di hint tombol Server.
+// detail alur ada di layar Server (HOME) bagian Sinkronisasi.
 export const CREDENTIAL_SYNC_HINT =
   'HOME → Server → Sinkronisasi, lalu login lagi.'
 
@@ -56,6 +56,11 @@ export async function tryOfflineLogin(u: string, p: string): Promise<boolean> {
         }
         localStorage.setItem('trip.auth.officer.v1', JSON.stringify(session))
         localStorage.setItem('trip.officer', JSON.stringify(session))
+        // Simpan kredensial PIN yang baru terverifikasi supaya sesi bisa
+        // diperbarui otomatis (tanpa tombol Refresh): renew/refresh memakai
+        // officerId + PIN ini untuk menukar token baru saat perangkat online.
+        storeLoginCredential({ kind: 'pin', officerId: String(match.id), pin: p })
+        storeCredentials({ officerId: String(match.id), pin: p })
         window.dispatchEvent(new Event(SESSION_READY_EVENT))
         return true
       }
@@ -71,7 +76,6 @@ export default function LoginPage({ onLogin, onGuest }: LoginPageProps) {
   const [loading, setLoading] = useState(false)
   const [isOnline, setIsOnline] = useState(navigator.onLine)
   const [showPw, setShowPw] = useState(false)
-  const [showServer, setShowServer] = useState(false)
 
   // Versi aplikasi WAJIB dari sistem, bukan hardcode: di HP dibaca dari
   // metadata native (@capacitor/app), di web jatuh kembali ke `version`
@@ -234,16 +238,6 @@ export default function LoginPage({ onLogin, onGuest }: LoginPageProps) {
           <p style={{ color: '#FFFFFF', fontSize: 17, fontWeight: 400 }}>Welcome Back,</p>
           <p className="font-bold" style={{ color: '#FFFFFF', fontSize: 33, lineHeight: 1.15 }}>Log In!</p>
         </div>
-        {/* Pengaturan endpoint server */}
-        <button
-          type="button"
-          onClick={() => setShowServer(true)}
-          aria-label="Pilih Endpoint"
-          className="absolute flex h-10 w-10 items-center justify-center rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors"
-          style={{ right: 14, top: 14 }}
-        >
-          <Settings size={20} />
-        </button>
       </div>
 
       {/* ── Logo perusahaan: besar, tepat di bawah lengkungan navy ── */}
@@ -346,8 +340,6 @@ export default function LoginPage({ onLogin, onGuest }: LoginPageProps) {
 
       {/* Ruang gulir dinamis setinggi keyboard virtual */}
       {kbPad > 0 && <div aria-hidden="true" style={{ height: kbPad, flexShrink: 0 }} />}
-
-      {showServer && <ServerSettingsModal onClose={() => setShowServer(false)} />}
     </div>
   )
 }

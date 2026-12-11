@@ -4,6 +4,8 @@ import { createRoot, type Root } from 'react-dom/client'
 
 const h = vi.hoisted(() => ({
   loginOffline: vi.fn(async () => ({ success: true as boolean, officer: undefined as unknown })),
+  loginWithPin: vi.fn(async () => ({ success: true as boolean })),
+  refreshBackendSession: vi.fn(async () => false),
   setOfficerId: vi.fn(),
   clearVerify: vi.fn(),
   go: vi.fn(),
@@ -11,7 +13,8 @@ const h = vi.hoisted(() => ({
 
 vi.mock('../../services/auth', () => ({
   loginOffline: h.loginOffline,
-  loginWithPin: vi.fn(async () => ({ success: false })),
+  loginWithPin: h.loginWithPin,
+  refreshBackendSession: h.refreshBackendSession,
   SESSION_READY_EVENT: 'session-ready',
 }))
 
@@ -20,7 +23,7 @@ vi.mock('../../services/prefetch', () => ({
 }))
 
 vi.mock('../../services/api', () => ({
-  api: { isAuthenticated: false },
+  api: { isAuthenticated: true },
 }))
 
 vi.mock('../store', () => ({
@@ -49,10 +52,14 @@ function button(text: string): HTMLButtonElement {
 
 beforeEach(() => {
   h.loginOffline.mockClear()
+  h.loginWithPin.mockClear()
+  h.refreshBackendSession.mockClear()
   h.setOfficerId.mockClear()
   h.clearVerify.mockClear()
   h.go.mockClear()
   h.loginOffline.mockImplementation(async () => ({ success: true, officer: undefined }))
+  h.loginWithPin.mockImplementation(async () => ({ success: true }))
+  h.refreshBackendSession.mockImplementation(async () => false)
   container = document.createElement('div')
   document.body.appendChild(container)
   root = createRoot(container)
@@ -75,5 +82,19 @@ describe('PinVerifyScreen — gate PIN offline', () => {
 
     expect(h.loginOffline).toHaveBeenCalledWith('o-target', '000000')
     expect(h.setOfficerId).toHaveBeenCalledWith('o-target')
+  })
+
+  it('setelah PIN lokal benar, login ulang dipanggil agar token tersimpan segar', async () => {
+    await act(async () => { root.render(<PinVerifyScreen go={h.go} />) })
+
+    for (const digit of ['1', '2', '3', '4', '5', '6']) {
+      await act(async () => { button(digit).click() })
+    }
+    await act(async () => { button('Konfirmasi PIN').click() })
+    await act(async () => { await new Promise(r => setTimeout(r, 0)) })
+
+    // Token baru harus didapat SEBELUM layar ditutup, bukan setelahnya.
+    expect(h.loginWithPin).toHaveBeenCalledWith('o-target', '123456')
+    expect(h.refreshBackendSession).not.toHaveBeenCalled()
   })
 })

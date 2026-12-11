@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { ChevronLeft, Lock, Delete } from 'lucide-react'
 import { api } from '../../services/api'
-import { loginOffline, loginWithPin, SESSION_READY_EVENT } from '../../services/auth'
+import { loginOffline, loginWithPin, refreshBackendSession, SESSION_READY_EVENT } from '../../services/auth'
 import { prefetchAllCriticalData } from '../../services/prefetch'
 import { useApp } from '../store'
 import type { MobileScreen } from '../types'
@@ -67,7 +67,10 @@ export default function PinVerifyScreen({ go }: PinVerifyScreenProps) {
       const local = await loginOffline(targetId, pressedPin)
       if (local.success) {
         if (navigator.onLine) {
-          void refreshSessionInBackground(targetId, pressedPin)
+          // PIN benar: tukar sesi lama dengan token baru SEBELUM layar
+          // ditutup, supaya prefetch/sync berikutnya memakai token segar
+          // (tombol Refresh di halaman Server sudah tidak ada).
+          await refreshSessionAfterPin(targetId, pressedPin)
         } else {
           // Offline mode - prefetch dari cache
           prefetchAllCriticalData().catch(() => {})
@@ -105,16 +108,18 @@ export default function PinVerifyScreen({ go }: PinVerifyScreenProps) {
     }
   }
 
-  const refreshSessionInBackground = async (id: string, pin: string) => {
+  const refreshSessionAfterPin = async (id: string, pin: string): Promise<boolean> => {
     try {
-      await loginWithPin(id, pin)
-      if (api.isAuthenticated) {
-        // Sinkron trip tetap manual; login hanya memperbarui master data.
-        // Prefetch data kritis di background
-        void prefetchAllCriticalData().catch(() => undefined)
+      // loginWithPin = login penuh: token lama dibuang, token baru + officer
+      // + rute disimpan. Berhasil hanya bila token baru benar-benar ada.
+      const fresh = await loginWithPin(id, pin)
+      if (fresh.success && api.isAuthenticated) {
         window.dispatchEvent(new Event(SESSION_READY_EVENT))
+        return true
       }
-    } catch { /* tetap mode offline — sinkron menyusul */ }
+    } catch { /* tetap mode offline - sinkron menyusul */ }
+    // Cadangan untuk akun non-PIN (login member username/password).
+    return refreshBackendSession(id).catch(() => false)
   }
 
   return (

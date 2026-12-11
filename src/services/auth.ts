@@ -191,9 +191,24 @@ export async function loginWithPin(officerId: string, pin: string): Promise<{ su
     }
 
     const prevOfficerId = getStoredOfficer()?.id ?? null
+    const prevToken = api.token
+
+    // Sesi baru TIDAK BOLEH menumpang token/payload petugas lama. Buang
+    // keduanya SEBELUM token hasil login ini ditulis, supaya tidak ada jalur
+    // yang "berhasil" dengan JWT atau officer dari sesi sebelumnya.
+    clearStaleSessionBeforeLogin(res.data.officer)
 
     // Set token FIRST - ini yang paling penting untuk API calls selanjutnya
     api.setToken(res.data.token)
+    if (!api.isAuthenticated) {
+      debugAuth('loginWithPin: token gagal disimpan')
+      return { success: false, error: 'Token sesi gagal disimpan di perangkat' }
+    }
+    if (prevToken && prevToken === res.data.token) {
+      // Server seharusnya menerbitkan token baru (iat ikut berubah). Kalau
+      // stringnya sama, tetap dipakai, tetapi dicatat agar tidak dikira bug.
+      debugAuth('loginWithPin: server mengembalikan token identik', { tokenLength: res.data.token.length })
+    }
     debugAuth('Token disimpan', { tokenLength: res.data.token.length })
 
     // Officer + dermagaAccess + legacy keys (backward compatibility)
@@ -232,6 +247,7 @@ export async function loginWithPin(officerId: string, pin: string): Promise<{ su
       debugAuth('Dermaga ganda disimpan', { count: res.data.dermagas.length })
     }
 
+    setSessionReady(true)
     console.log('[auth] PIN login OK:', res.data.officer.name, '| routes:', res.data.routes ? Object.values(res.data.routes).flat().length : 0)
     return { success: true }
   } catch (e) {
@@ -354,10 +370,15 @@ export async function loginOffline(
     const fallback = await buildOfflineSession(identifier)
     if (!fallback) return { success: false, error: 'Sesi petugas tidak dapat dibuat' }
     storeLoginCredential({ kind: 'pin', officerId: String(fallback.id), pin })
+    // Samakan kredensial renew dengan petugas yang baru masuk. Tanpa ini,
+    // refreshBackendSession bisa login ulang sebagai petugas SEBELUMNYA
+    // (kredensial tersimpan masih milik petugas lama).
+    storeCredentials({ officerId: String(fallback.id), pin })
     return { success: true, officer: fallback }
   }
   if (!officer) return { success: false, error: 'Sesi petugas tidak dapat dibuat' }
   storeLoginCredential({ kind: 'pin', officerId: String(officer.id), pin })
+  storeCredentials({ officerId: String(officer.id), pin })
   return { success: true, officer }
 }
 
@@ -442,16 +463,34 @@ export async function ensureBackendSession(officerId?: string): Promise<boolean>
 export async function refreshBackendSession(officerId?: string): Promise<boolean> {
   debugAuth('refreshBackendSession mulai')
   const cred = getCredentials()
+  const prevToken = api.token
   debugAuth('Credentials', { hasOfficerId: !!cred.officerId, hasPin: !!cred.pin })
+
+  // Token lama sudah ditolak server (pemanggil datang dari 401/403). Buang
+  // lebih dulu agar tidak ada tahap yang menganggap sesi lama masih hidup,
+  // dan agar kegagalan tidak meninggalkan token basi yang tampak valid.
+  clearSessionToken()
+
+  // Sukses hanya bila token BARU benar-benar tersimpan. Bandingkan dengan
+  // token sebelumnya: token yang identik berarti server tidak menerbitkan
+  // sesi baru (dicatat, bukan dianggap token lama yang dipakai ulang).
+  const finish = (): boolean => {
+    const next = api.token
+    if (!next) return false
+    if (prevToken && next === prevToken) {
+      debugAuth('refreshBackendSession: token identik dengan sebelumnya', { tokenLength: next.length })
+    }
+    _sessionProbe = null
+    setSessionReady(true)
+    return true
+  }
 
   // Jalur utama: PIN petugas → login penuh (officer, dermaga, rute ikut segar).
   if (cred.officerId && cred.pin) {
     const id = officerId || cred.officerId
     const result = await loginWithPin(id, cred.pin)
-    if (result.success) {
+    if (result.success && finish()) {
       debugAuth('Refresh session BERHASIL (loginWithPin)')
-      _sessionProbe = null
-      setSessionReady(true)
       return true
     }
     debugAuth('Refresh via loginWithPin GAGAL', { error: result.error })
@@ -461,14 +500,18 @@ export async function refreshBackendSession(officerId?: string): Promise<boolean
   // yang password-nya bukan PIN, sehingga /auth/login di atas pasti ditolak).
   try {
     if (await silentReLogin()) {
-      debugAuth('Refresh session BERHASIL (silentReLogin)')
-      _sessionProbe = null
-      setSessionReady(true)
-      return true
+      if (finish()) {
+        debugAuth('Refresh session BERHASIL (silentReLogin)')
+        return true
+      }
     }
   } catch { /* offline: biarkan pemanggil memakai cache */ }
 
+  // Tidak ada kredensial yang diterima server. Token sudah dibuang di atas;
+  // kredensial offline (hash PIN) sengaja TIDAK dihapus agar PIN tetap bisa
+  // diverifikasi saat perangkat offline.
   debugAuth('Refresh session GAGAL: tidak ada kredensial yang diterima server')
+  setSessionReady(false)
   return false
 }
 
@@ -480,6 +523,30 @@ export async function refreshBackendSession(officerId?: string): Promise<boolean
 const SESSION_PROBE_TTL_MS = 15_000
 const SESSION_PROBE_PATH = '/routes/mine'
 let _sessionProbe: { token: string; at: number } | null = null
+
+/**
+ * Buang token yang sedang dipakai beserta cache probe-nya.
+ * Dipakai sebelum login ulang supaya token basi tidak pernah ikut terpakai.
+ */
+function clearSessionToken(): void {
+  api.setToken(null)
+  _sessionProbe = null
+}
+
+/**
+ * Buang token + payload petugas lama sebelum menulis sesi hasil login baru.
+ * Officer lama hanya dihapus bila respons login benar-benar membawa officer
+ * pengganti, supaya login yang tidak mengirim officer tidak mengosongkan sesi.
+ */
+function clearStaleSessionBeforeLogin(nextOfficer?: StoredOfficer | null): void {
+  clearSessionToken()
+  if (!nextOfficer) return
+  try {
+    localStorage.removeItem('trip.officer')
+    localStorage.removeItem('trip.auth.officer.v1')
+    localStorage.removeItem('trip.officer.v2')
+  } catch { /* quota */ }
+}
 
 async function hasAcceptedToken(): Promise<boolean> {
   let token: string | null = null
@@ -558,14 +625,19 @@ async function silentReLogin(): Promise<boolean> {
     if (cred.kind === 'member') {
       const r = await api.post<{ token: string; officer: StoredOfficer }>('/auth/member-login', { username: cred.username, password: cred.password })
       if (!r.ok || !r.data?.token) return false
+      // Login ulang = sesi baru: buang token + officer lama dulu.
+      clearStaleSessionBeforeLogin(r.data.officer)
       api.setToken(r.data.token)
-      saveOfficerApi(r.data.officer)
+      if (!api.isAuthenticated) return false
+      if (r.data.officer) saveOfficerSession(r.data.officer)
       return true
     }
     const r = await api.post<{ token: string; officer: StoredOfficer }>('/auth/login', { officerId: cred.officerId, pin: cred.pin })
     if (!r.ok || !r.data?.token) return false
+    clearStaleSessionBeforeLogin(r.data.officer)
     api.setToken(r.data.token)
-    saveOfficerApi(r.data.officer)
+    if (!api.isAuthenticated) return false
+    if (r.data.officer) saveOfficerSession(r.data.officer)
     return true
   } catch {
     return false
@@ -576,30 +648,33 @@ export async function renewSessionIfNeeded(): Promise<boolean> {
   debugAuth('renewSessionIfNeeded mulai', { hasToken: api.isAuthenticated })
   if (api.isAuthenticated) {
     if (await hasAcceptedToken()) {
-      debugAuth('renewSessionIfNeeded: token diterima server')
+      debugAuth('renewSessionIfNeeded: token diterima server, tidak login ulang')
       setSessionReady(true)
       return true
     }
-    // Token ADA tetapi basi (401/403). Buang supaya request berikutnya tidak
-    // ikut gagal, lalu coba login diam-diam SEKALI. Tidak ada loop: kalau
-    // gagal, `ensureBackendSession` di bawah hanya mencoba satu jalur lagi.
-    debugAuth('renewSessionIfNeeded: token basi, coba login ulang')
-    api.setToken(null)
-    _sessionProbe = null
-    if (isSessionActive()) {
-      try { await silentReLogin() } catch { /* offline: fallback di bawah */ }
+    // Token ADA tetapi sudah ditolak server. Jangan pernah mempertahankannya:
+    // serahkan ke jalur login ulang penuh yang membuang token lama lebih dulu
+    // lalu menukarnya dengan token baru.
+    debugAuth('renewSessionIfNeeded: token basi, delegasi ke refreshBackendSession')
+    if (isSessionActive() && (await refreshBackendSession())) {
+      return true
     }
+    // Tidak ada kredensial yang diterima: pastikan token basi benar-benar
+    // hilang supaya tidak tampak valid bagi pemanggil berikutnya.
+    clearSessionToken()
     if (api.isAuthenticated) {
       setSessionReady(true)
       return true
     }
     return ensureBackendSession()
   }
-  // A silent re-login is only valid for an active session that lost its
-  // token. Explicit logout clears this marker, so the next device user is
-  // not silently authenticated as the previous officer.
-  if (isSessionActive()) {
-    try { await silentReLogin() } catch { /* offline: lanjut dengan rapi */ }
+
+  // Tanpa token: hanya sesi yang masih aktif yang boleh login diam-diam
+  // (logout menghapus marker + kredensial, jadi sesi tamu/petugas baru tidak
+  // ikut masuk sebagai petugas sebelumnya).
+  if (isSessionActive() && (await refreshBackendSession())) {
+    debugAuth('renewSessionIfNeeded: token baru dari kredensial tersimpan')
+    return true
   }
   if (api.isAuthenticated) {
     debugAuth('renewSessionIfNeeded: sudah authenticated')
@@ -613,14 +688,20 @@ export async function renewSessionIfNeeded(): Promise<boolean> {
 // ─── Logout ───────────────────────────────────────────────────────────────────
 
 export function logout(): void {
-  api.setToken(null)
-  _sessionProbe = null
+  clearSessionToken()
   clearCredentials()
   // Hapus SEMUA kredensial login: logout lama meninggalkan
   // trip.auth.lastCredential.v1 sehingga renewSessionIfNeeded bisa diam-diam
   // memasang token petugas lama tanpa PIN.
   storeLoginCredential(null)
   setAdminCredentials(null)
+  // Jangan sisakan payload petugas: getStoredOfficer() punya fallback legacy,
+  // jadi officer lama bisa tampak "masih login" setelah logout.
+  try {
+    localStorage.removeItem('trip.officer')
+    localStorage.removeItem('trip.auth.officer.v1')
+    localStorage.removeItem('trip.officer.v2')
+  } catch { /* quota */ }
   try { localStorage.removeItem(SESSION_ACTIVE_KEY) } catch { /* quota */ }
   setSessionReady(false)
 }
@@ -788,10 +869,20 @@ export async function memberLogin(
       hasRoutes: !!res.data.routes,
     })
 
+    const prevToken = api.token
+    // Buang token + payload petugas lama sebelum menulis sesi hasil login ini.
+    clearStaleSessionBeforeLogin(res.data.officer)
+
     // Set token FIRST - ini yang paling penting untuk API calls selanjutnya
     api.setToken(res.data.token)
-    saveOfficerApi(res.data.officer)
-    try { localStorage.setItem('trip.officer', JSON.stringify(res.data.officer)) } catch {}
+    if (!api.isAuthenticated) {
+      debugAuth('memberLogin: token gagal disimpan')
+      return { success: false, error: 'Token sesi gagal disimpan di perangkat' }
+    }
+    if (prevToken && prevToken === res.data.token) {
+      debugAuth('memberLogin: server mengembalikan token identik')
+    }
+    if (res.data.officer) saveOfficerSession(res.data.officer)
 
     // Simpan credentials untuk session renewal. Tanpa password, token yang
     // basi tidak bisa diperbarui diam-diam dan semua endpoint officer balas

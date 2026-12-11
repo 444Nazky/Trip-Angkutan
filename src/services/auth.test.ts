@@ -9,7 +9,7 @@
 //
 // Jalankan: npm run test:unit
 
-import { beforeAll, describe, expect, it } from 'vitest'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import bcrypt from 'bcryptjs'
 import {
   getPinHash,
@@ -19,7 +19,8 @@ import {
   setPinHash,
   verifyPin,
 } from './offlineDb'
-import { getStoredOfficer, loginOffline, verifyPinOffline } from './auth'
+import { getStoredOfficer, loginOffline, loginWithPin, refreshBackendSession, verifyPinOffline } from './auth'
+import { api, clearCredentials, storeCredentials } from './api'
 import { tryOfflineLogin } from '../pages/LoginPage'
 
 const PIN_A = '987654'
@@ -154,5 +155,79 @@ describe('loginOffline (ganti petugas offline)', () => {
     expect((await loginOffline('uji-b', PIN_A)).success).toBe(false)
     expect((await loginOffline('uji-a', PIN_B)).success).toBe(false)
     expect(getStoredOfficer()?.id).toBe('off-uji-b') // sesi tidak berubah saat gagal
+  })
+})
+
+// ── 5. Kesegaran sesi login / relogin (tanpa tombol Refresh) ─────────────────
+
+/** Balasan /auth/login palsu: server selalu menerbitkan token baru. */
+function stubLoginResponse(token: string, officer: Record<string, unknown>): void {
+  vi.stubGlobal('fetch', vi.fn(async () => ({
+    ok: true,
+    status: 200,
+    json: async () => ({ token, officer }),
+  })))
+}
+
+describe('kesegaran sesi login / relogin', () => {
+  const OFFICER_ID = 'fresh-officer'
+
+  beforeEach(async () => {
+    localStorage.removeItem('trip.auth.lastCredential.v1')
+    localStorage.removeItem('trip.auth.sessionActive.v1')
+    localStorage.removeItem('trip.officer')
+    localStorage.removeItem('trip.auth.officer.v1')
+    clearCredentials()
+    api.setToken(null)
+    await seedTestOfficer({
+      id: OFFICER_ID, username: 'fresh', name: 'Petugas Segar', pin: PIN_A,
+    })
+  })
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    clearCredentials()
+    api.setToken(null)
+    localStorage.removeItem('trip.auth.lastCredential.v1')
+    localStorage.removeItem('trip.auth.sessionActive.v1')
+  })
+
+  it('login sukses membuang token & officer lama sebelum menyimpan sesi baru', async () => {
+    api.setToken('jwt-lama')
+    localStorage.setItem('trip.officer', JSON.stringify({ id: 'officer-lama', name: 'Petugas Lama' }))
+    localStorage.setItem('trip.auth.officer.v1', JSON.stringify({ id: 'officer-lama', name: 'Petugas Lama' }))
+
+    stubLoginResponse('jwt-baru', { id: OFFICER_ID, name: 'Petugas Segar' })
+    const res = await loginWithPin(OFFICER_ID, PIN_A)
+
+    expect(res.success).toBe(true)
+    expect(api.token).toBe('jwt-baru')
+    expect(api.token).not.toBe('jwt-lama') // token lama tidak pernah dipakai ulang
+    expect(getStoredOfficer()?.id).toBe(OFFICER_ID)
+    expect(getStoredOfficer()?.name).toBe('Petugas Segar')
+  })
+
+  it('refreshBackendSession menukar token basi dengan token baru', async () => {
+    api.setToken('jwt-basi')
+    storeCredentials({ officerId: OFFICER_ID, pin: PIN_A })
+    stubLoginResponse('jwt-segar', { id: OFFICER_ID, name: 'Petugas Segar' })
+
+    expect(await refreshBackendSession()).toBe(true)
+    expect(api.token).toBe('jwt-segar')
+    expect(api.token).not.toBe('jwt-basi')
+  })
+
+  it('relogin gagal tidak meninggalkan token basi, tetapi hash PIN offline tetap ada', async () => {
+    api.setToken('jwt-basi')
+    storeCredentials({ officerId: OFFICER_ID, pin: '000000' })
+    vi.stubGlobal('fetch', vi.fn(async () => ({
+      ok: false,
+      status: 401,
+      json: async () => ({ error: 'PIN salah' }),
+    })))
+
+    expect(await refreshBackendSession()).toBe(false)
+    expect(api.token).toBeNull() // token basi dibuang, tidak tampak valid
+    expect(await verifyPinOffline(OFFICER_ID, PIN_A)).toBe(true)
   })
 })
