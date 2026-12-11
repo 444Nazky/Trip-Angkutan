@@ -273,6 +273,36 @@ Deno.test("PUT /plates/:id boleh menyimpan nomor yang sama pada baris duplikat",
   assertEquals(TABLES.vehicle_plates.rows.find((r) => String(r.id) === String(id))?.status, "lokal");
 });
 
+Deno.test("POST /plates menerima '-' berulang untuk aset tanpa nomor", async () => {
+  resetTables();
+  const { createPlate } = await loadHandler();
+  const { signToken } = await import("../_shared.ts");
+  const token = await signToken({ role: "admin", username: "admin" });
+
+  const first = await createPlate(jsonRequest("/plates", "POST", { plate: "-", sid: "A001" }, token));
+  const second = await createPlate(jsonRequest("/plates", "POST", { plate: "-", sid: "A002" }, token));
+  assertEquals(first.status, 201, `'-' pertama harus 201: ${await first.clone().text()}`);
+  assertEquals(second.status, 201, `'-' kedua harus 201: ${await second.clone().text()}`);
+  assertEquals(TABLES.vehicle_plates.rows.filter((r) => r.plate === "-").length, 2);
+});
+
+Deno.test("PUT /plates/:id bisa mengubah nomor menjadi '-' walau sudah ada baris '-'", async () => {
+  resetTables();
+  const { createPlate, updatePlate } = await loadHandler();
+  const { signToken } = await import("../_shared.ts");
+  const token = await signToken({ role: "admin", username: "admin" });
+
+  await createPlate(jsonRequest("/plates", "POST", { plate: "-", sid: "A001" }, token));
+  const second = await createPlate(
+    jsonRequest("/plates", "POST", { plate: "B 8080 FF", sid: "A002" }, token),
+  );
+  const { id } = await second.json();
+
+  const res = await updatePlate(jsonRequest(`/plates/${id}`, "PUT", { plate: "-" }, token), id);
+  assertEquals(res.status, 200, `ubah ke '-' harus 200: ${await res.clone().text()}`);
+  assertEquals(TABLES.vehicle_plates.rows.find((r) => String(r.id) === String(id))?.plate, "-");
+});
+
 Deno.test("POST /plates menyimpan golongan sementara plat tambahan", async () => {
   resetTables();
   const { createPlate } = await loadHandler();

@@ -34,6 +34,9 @@ function isPlateStatus(raw: unknown): raw is PlateStatusRow {
 const PLATE_SHAPE = /^([A-Z]{1,2})([0-9]{1,4})([A-Z]{1,3})$/;
 
 function parsePlate(raw: unknown): { plate: string } | null {
+  // "-" adalah label resmi untuk kendaraan tanpa nomor polisi. Nilai ini
+  // tidak mengikuti pola plat biasa dan tidak boleh dianggap format salah.
+  if (String(raw ?? "").trim() === "-") return { plate: "-" };
   const match = normalizePlate(raw).match(PLATE_SHAPE);
   return match ? { plate: `${match[1]} ${match[2]} ${match[3]}` } : null;
 }
@@ -99,20 +102,25 @@ export async function createPlate(req: Request): Promise<Response> {
     const isAdmin = ctx.role === "admin";
 
     const { plate, owner, sid, unit, application, objectType, originRegionId, status, pendingStatus } = await req.json().catch(() => ({})) as any;
-    if (!normalizePlate(plate)) return json({ error: "Nomor plat wajib diisi" }, 400);
+    if (!normalizePlate(plate) && String(plate ?? "").trim() !== "-") {
+      return json({ error: "Nomor plat wajib diisi" }, 400);
+    }
     const parsed = parsePlate(plate);
     if (!parsed) {
       return json({ error: "Format plat tidak valid. Contoh: B 1010 ABC" }, 400);
     }
     const norm = normalizePlate(parsed.plate);
 
-    const { data: dupRows } = await db
-      .from("vehicle_plates")
-      .select("id, plate")
-      .ilike("plate", plateMatchPattern(norm))
-      .limit(10);
-    const existing = (dupRows ?? []).find((p: any) => normalizePlate(p.plate) === norm);
-    if (existing) return json({ error: "Plat sudah terdaftar" }, 409);
+    // "-" adalah label tanpa nomor, boleh dipakai banyak kendaraan.
+    if (parsed.plate !== "-") {
+      const { data: dupRows } = await db
+        .from("vehicle_plates")
+        .select("id, plate")
+        .ilike("plate", plateMatchPattern(norm))
+        .limit(10);
+      const existing = (dupRows ?? []).find((p: any) => normalizePlate(p.plate) === norm);
+      if (existing) return json({ error: "Plat sudah terdaftar" }, 409);
+    }
 
     if (!isAdmin && status !== "tambahan") {
       return json({ error: "Petugas hanya boleh mendaftarkan plat berstatus 'tambahan'" }, 403);
@@ -171,17 +179,20 @@ export async function updatePlate(req: Request, id: string): Promise<Response> {
     }
 
     const parsed = plate != null ? parsePlate(plate) : null;
-    if (plate != null && !normalizePlate(plate)) return json({ error: "Nomor plat wajib diisi" }, 400);
+    if (plate != null && !normalizePlate(plate) && String(plate).trim() !== "-") {
+      return json({ error: "Nomor plat wajib diisi" }, 400);
+    }
     if (plate != null && !parsed) {
       return json({ error: "Format plat tidak valid. Contoh: B 1010 ABC" }, 400);
     }
     const norm = parsed ? normalizePlate(parsed.plate) : null;
-    // Banyak aset boleh berbagi nomor yang sama (mis. KB 9997 INT). Saat nomor
+    // Banyak aset boleh berbagi nomor yang sama (mis. "-"). Saat nomor
     // TIDAK diubah, duplikat di baris lain bukan alasan menolak update region,
-    // status, atau atribut lain. Cek duplikat hanya berlaku bila nomor berubah.
+    // status, atau atribut lain. Cek duplikat hanya berlaku bila nomor berubah
+    // dan bukan label tanpa nomor.
     const existingNorm = normalizePlate(existing.plate);
 
-    if (norm && norm !== existingNorm) {
+    if (norm && norm !== existingNorm && parsed?.plate !== "-") {
       const { data: dupRows } = await db
         .from("vehicle_plates")
         .select("id, plate")

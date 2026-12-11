@@ -19,7 +19,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import React, { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { PlatesTab } from './PlatesTab'
-import { fetchPlates, movePlateStatus } from '../../../services/plates'
+import { fetchPlates, movePlateStatus, createPlate, updatePlate } from '../../../services/plates'
 
 const db = vi.hoisted(() => ({
   plates: [] as any[],
@@ -181,7 +181,7 @@ describe('PlatesTab (kartu golongan + Tambahan)', () => {
       (s.getAttribute('aria-label') ?? '').includes('Internal'),
     )!
     const firstRow = internal.querySelector('tbody tr') as HTMLTableRowElement
-    expect(firstRow.cells[1].textContent).toBe('KB 9997 INT')
+    expect(firstRow.querySelector('[data-plate]')?.getAttribute('data-plate')).toBe('KB 9997 INT')
     expect(firstRow.cells[0].textContent).toBe('A000001')
   })
 
@@ -196,8 +196,75 @@ describe('PlatesTab (kartu golongan + Tambahan)', () => {
     const internal = Array.from(container.querySelectorAll('section')).find((s) =>
       (s.getAttribute('aria-label') ?? '').includes('Internal'),
     )!
-    const plates = Array.from(internal.querySelectorAll('tbody tr')).map((tr) => tr.cells[1].textContent)
+    const plates = Array.from(internal.querySelectorAll('tbody tr')).map((tr) => tr.querySelector('[data-plate]')?.getAttribute('data-plate') ?? '')
     expect(plates).toEqual(['KB 9997 INT', '-', 'B 2222 BB'])
+  })
+
+  it('tombol edit membuka modal dan menyimpan tanpa mengirim plate yang tidak berubah', async () => {
+    await renderTab()
+    const internal = Array.from(container.querySelectorAll('section')).find((s) =>
+      (s.getAttribute('aria-label') ?? '').includes('Internal'),
+    )!
+    const editBtn = internal.querySelector('button[aria-label="Edit B 1111 AA"]') as HTMLButtonElement
+    await act(async () => {
+      editBtn.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    })
+    const dialog = document.querySelector('[role="dialog"]') as HTMLElement
+    expect(dialog).toBeTruthy()
+    expect(container.contains(dialog)).toBe(false)
+
+    const sidInput = Array.from(dialog.querySelectorAll('input')).find((i) => i.value === 'A000001') as HTMLInputElement
+    expect(sidInput).toBeTruthy()
+    const proto = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set
+    await act(async () => {
+      proto?.call(sidInput, 'A000777')
+      sidInput.dispatchEvent(new Event('input', { bubbles: true }))
+    })
+
+    const saveBtn = Array.from(dialog.querySelectorAll('button')).find((b) =>
+      (b.textContent ?? '').includes('Simpan Perubahan'),
+    ) as HTMLButtonElement
+    await act(async () => {
+      saveBtn.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    })
+    await act(async () => {})
+    await act(async () => {})
+
+    expect(updatePlate).toHaveBeenCalled()
+    const [id, payload] = (updatePlate as unknown as { mock: { calls: any[][] } }).mock.calls.at(-1)!
+    expect(id).toBe('p-int')
+    expect(payload.sid).toBe('A000777')
+    expect('plate' in payload).toBe(false)
+    expect(document.querySelector('[role="dialog"]')).toBeNull()
+  })
+
+  it('form daftar baru bisa membuat aset tanpa nomor polisi', async () => {
+    await renderTab()
+    const heading = Array.from(container.querySelectorAll('h3')).find((h) =>
+      (h.textContent ?? '') === 'Daftar Nomor Polisi Baru',
+    )!
+    const createCard = heading.parentElement as HTMLElement
+    const checkbox = createCard.querySelector('input[type="checkbox"]') as HTMLInputElement
+    await act(async () => {
+      checkbox.click()
+    })
+    const sidInput = Array.from(createCard.querySelectorAll('input')).find((i) =>
+      i.placeholder === 'A000000',
+    ) as HTMLInputElement
+    const proto = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set
+    await act(async () => {
+      proto?.call(sidInput, 'A000999')
+      sidInput.dispatchEvent(new Event('input', { bubbles: true }))
+    })
+    const submit = Array.from(createCard.querySelectorAll('button')).find((b) =>
+      (b.textContent ?? '').includes('Daftarkan'),
+    ) as HTMLButtonElement
+    await act(async () => {
+      submit.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    })
+    await act(async () => {})
+
+    expect(createPlate).toHaveBeenCalledWith(expect.objectContaining({ plate: '-', sid: 'A000999' }))
   })
 
   it('plat tambahan punya seksi sendiri, tidak tercampur di kartu utama', async () => {

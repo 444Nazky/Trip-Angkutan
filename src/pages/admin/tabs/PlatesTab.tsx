@@ -1,5 +1,6 @@
-import { useState, useEffect } from 'react'
-import { Download, Pencil, Search } from 'lucide-react'
+import { useState, useEffect, type Dispatch, type SetStateAction } from 'react'
+import { createPortal } from 'react-dom'
+import { Download, Pencil, Search, X } from 'lucide-react'
 import { fetchPlates, fetchPlateRegistrations, createPlate, updatePlate, deletePlate, movePlateStatus, type PlateRecord, type PlateStatus, type PlateRegistration } from '../../../services/plates'
 import { fetchRegions, type Region } from '../../../services/regions'
 import { downloadXlsx, metaRows, tanggalLabel } from '../../../services/xlsx'
@@ -32,10 +33,122 @@ const PENDING_LABEL: Record<'lokal' | 'eksternal', string> = {
   eksternal: 'Eksternal',
 }
 
+interface PlateFormState {
+  plate: string
+  noPlate: boolean
+  sid: string
+  unit: string
+  application: string
+  objectType: string
+  originRegionId: string
+  status: PlateStatus
+}
+
+const EMPTY_PLATE_FORM: PlateFormState = {
+  plate: '',
+  noPlate: false,
+  sid: '',
+  unit: '',
+  application: '',
+  objectType: '',
+  originRegionId: '',
+  status: 'internal',
+}
+
+/**
+ * Field master kendaraan. Dipakai form daftar baru dan modal edit supaya
+ * aturan serta susunan kolom selalu sama.
+ */
+function PlateFields({
+  form,
+  setForm,
+  regions,
+  mode,
+}: {
+  form: PlateFormState
+  setForm: Dispatch<SetStateAction<PlateFormState>>
+  regions: Region[]
+  mode: 'create' | 'edit'
+}) {
+  const update = (patch: Partial<PlateFormState>) => setForm(prev => ({ ...prev, ...patch }))
+  const onPlateChange = (value: string) => {
+    // Form daftar baru memformat otomatis. Modal edit memakai nilai apa adanya
+    // supaya label '-' atau "gada nomernya" tidak berubah saat dibuka.
+    update({ plate: mode === 'create' ? formatPlateNumber(sanitizePlateInput(value)) : value.toUpperCase() })
+  }
+
+  return (
+    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <div className="sm:col-span-2">
+        <label className="text-[11px] text-slate-500 block mb-1">No. Polisi</label>
+        <input
+          value={form.plate}
+          onChange={e => onPlateChange(e.target.value)}
+          disabled={form.noPlate}
+          placeholder="B 1234 XY"
+          inputMode="text"
+          maxLength={16}
+          className="w-full border rounded-xl px-3 py-2 text-sm font-mono tracking-wide uppercase disabled:bg-slate-100 disabled:text-slate-500"
+        />
+        <label className="mt-2 flex items-center gap-2 text-[12px] text-slate-600">
+          <input
+            type="checkbox"
+            checked={form.noPlate}
+            onChange={e => update({ noPlate: e.target.checked, plate: e.target.checked ? '-' : '' })}
+          />
+          Tanpa nomor polisi, tampilkan sebagai -
+        </label>
+        <p className="mt-1 text-[11px] text-slate-400">
+          Format: 1-2 huruf depan, 1-4 angka, 1-3 huruf belakang.
+        </p>
+      </div>
+      <div>
+        <label className="text-[11px] text-slate-500 block mb-1">SID</label>
+        <input value={form.sid} onChange={e => update({ sid: e.target.value })}
+          placeholder="A000000" className="w-full border rounded-xl px-3 py-2 text-sm font-mono" />
+      </div>
+      <div>
+        <label className="text-[11px] text-slate-500 block mb-1">Unit</label>
+        <input value={form.unit} onChange={e => update({ unit: e.target.value })}
+          placeholder="SMWE" className="w-full border rounded-xl px-3 py-2 text-sm uppercase" />
+      </div>
+      <div>
+        <label className="text-[11px] text-slate-500 block mb-1">Application</label>
+        <input value={form.application} onChange={e => update({ application: e.target.value })}
+          placeholder="DUMP TRUCK 7 TON" className="w-full border rounded-xl px-3 py-2 text-sm" />
+      </div>
+      <div>
+        <label className="text-[11px] text-slate-500 block mb-1">Object Type</label>
+        <input value={form.objectType} onChange={e => update({ objectType: e.target.value })}
+          placeholder="DUMP TRUCK" className="w-full border rounded-xl px-3 py-2 text-sm" />
+      </div>
+      <div>
+        <label className="text-[11px] text-slate-500 block mb-1">Region Asal</label>
+        <select value={form.originRegionId} onChange={e => update({ originRegionId: e.target.value })}
+          className="w-full border rounded-xl px-3 py-2 text-sm">
+          <option value="">Semua Region</option>
+          {regions.map(r => <option key={r.id} value={r.id}>{r.name}</option>)}
+        </select>
+      </div>
+      <div>
+        <label className="text-[11px] text-slate-500 block mb-1">Status</label>
+        <select value={form.status} onChange={e => update({ status: e.target.value as PlateStatus })}
+          className="w-full border rounded-xl px-3 py-2 text-sm">
+          <option value="internal">internal</option>
+          <option value="lokal">lokal</option>
+          <option value="eksternal">eksternal</option>
+          <option value="tambahan">tambahan</option>
+        </select>
+      </div>
+    </div>
+  )
+}
+
 export function PlatesTab({ plates, onPlatesChange, showToast }: PlatesTabProps) {
   const [regions, setRegions] = useState<Region[]>([])
-  const [plateForm, setPlateForm] = useState({ plate: '', originRegionId: '', status: 'internal' as PlateStatus })
-  const [editPlateId, setEditPlateId] = useState<string | null>(null)
+  const [plateForm, setPlateForm] = useState<PlateFormState>(EMPTY_PLATE_FORM)
+  const [editRow, setEditRow] = useState<PlateRecord | null>(null)
+  const [editForm, setEditForm] = useState<PlateFormState>(EMPTY_PLATE_FORM)
   const [plateState, setPlateState] = useState<'idle' | 'loading' | 'ready' | 'offline'>('idle')
   const [search, setSearch] = useState('')
   /** Filter golongan memakai kolom `status` (internal/lokal/eksternal/tambahan). */
@@ -61,31 +174,87 @@ export function PlatesTab({ plates, onPlatesChange, showToast }: PlatesTabProps)
     // menambahkannya tidak memicu fetch ulang; guard `plateState` tetap penentu.
   }, [plateState, onPlatesChange])
 
-  const resetForm = () => {
-    setPlateForm({ plate: '', originRegionId: '', status: 'internal' })
-    setEditPlateId(null)
+  const formFromPlate = (p: PlateRecord): PlateFormState => ({
+    plate: p.plate ?? '',
+    noPlate: (p.plate ?? '').trim() === '-',
+    sid: p.sid ?? '',
+    unit: p.unit ?? '',
+    application: p.application ?? '',
+    objectType: p.object_type ?? '',
+    originRegionId: p.origin_region_id ?? '',
+    status: p.status,
+  })
+
+  const openEdit = (p: PlateRecord) => {
+    setEditRow(p)
+    setEditForm(formFromPlate(p))
   }
 
-  const handleSave = async () => {
-    const plate = formatPlateNumber(sanitizePlateInput(plateForm.plate))
-    const check = validatePlate(plate)
-    if (!check.valid) return showToast(check.error ?? 'Format no. polisi tidak valid', 'error')
-    const input = {
-      plate,
-      originRegionId: plateForm.originRegionId || null,
-      status: plateForm.status,
+  const closeEdit = () => {
+    setEditRow(null)
+    setEditForm(EMPTY_PLATE_FORM)
+  }
+
+  const buildInput = (form: PlateFormState, plate: string) => ({
+    plate,
+    sid: form.sid.trim() || undefined,
+    unit: form.unit.trim() || undefined,
+    application: form.application.trim() || undefined,
+    objectType: form.objectType.trim() || undefined,
+    originRegionId: form.originRegionId || null,
+    status: form.status,
+  })
+
+  const handleCreate = async () => {
+    const plate = plateForm.noPlate ? '-' : formatPlateNumber(sanitizePlateInput(plateForm.plate))
+    if (!plateForm.noPlate) {
+      const check = validatePlate(plate)
+      if (!check.valid) return showToast(check.error ?? 'Format no. polisi tidak valid', 'error')
     }
-    if (editPlateId) {
-      const res = await updatePlate(editPlateId, input)
-      if (!res.ok) return showToast(res.reason ?? 'No. polisi gagal diperbarui karena server menolak permintaan', 'error')
-    } else {
-      const res = await createPlate(input)
-      if (!res.ok) return showToast(res.reason ?? 'No. polisi gagal didaftarkan karena server menolak permintaan', 'error')
-    }
+    const res = await createPlate(buildInput(plateForm, plate))
+    if (!res.ok) return showToast(res.reason ?? 'No. polisi gagal didaftarkan karena server menolak permintaan', 'error')
     const fresh = await fetchPlates()
     if (fresh) onPlatesChange(fresh)
-    resetForm()
-    showToast(editPlateId ? 'No. polisi diupdate' : 'No. polisi terdaftar')
+    setPlateForm(EMPTY_PLATE_FORM)
+    showToast('No. polisi terdaftar')
+  }
+
+  const handleUpdate = async () => {
+    if (!editRow) return
+    const original = String(editRow.plate ?? '').trim()
+    const current = editForm.plate.trim()
+    let plateToSend: string | undefined
+    if (editForm.noPlate) {
+      plateToSend = '-'
+    } else if (current !== original) {
+      const formatted = formatPlateNumber(sanitizePlateInput(current))
+      const check = validatePlate(formatted)
+      if (!check.valid) return showToast(check.error ?? 'Format no. polisi tidak valid', 'error')
+      plateToSend = formatted
+    }
+    const input: {
+      plate?: string
+      sid?: string
+      unit?: string
+      application?: string
+      objectType?: string
+      originRegionId?: string | null
+      status?: PlateStatus
+    } = {
+      sid: editForm.sid.trim() || undefined,
+      unit: editForm.unit.trim() || undefined,
+      application: editForm.application.trim() || undefined,
+      objectType: editForm.objectType.trim() || undefined,
+      originRegionId: editForm.originRegionId || null,
+      status: editForm.status,
+    }
+    if (plateToSend !== undefined) input.plate = plateToSend
+    const res = await updatePlate(editRow.id, input)
+    if (!res.ok) return showToast(res.reason ?? 'No. polisi gagal diperbarui karena server menolak permintaan', 'error')
+    const fresh = await fetchPlates()
+    if (fresh) onPlatesChange(fresh)
+    closeEdit()
+    showToast('No. polisi diupdate')
   }
 
   const handleDel = async (id: string) => {
@@ -98,7 +267,7 @@ export function PlatesTab({ plates, onPlatesChange, showToast }: PlatesTabProps)
     const fresh = await fetchPlates()
     if (fresh) onPlatesChange(fresh)
     else onPlatesChange(plates.filter(p => p.id !== id))
-    if (editPlateId === id) resetForm()
+    if (editRow?.id === id) closeEdit()
     showToast('No. polisi dihapus')
   }
 
@@ -167,6 +336,7 @@ export function PlatesTab({ plates, onPlatesChange, showToast }: PlatesTabProps)
   const plateKeyOf = (p: PlateRecord) => String(p.plate ?? '').replace(/[^A-Za-z0-9]/g, '').toUpperCase()
   const plateRank = (p: PlateRecord) =>
     DEFAULT_PLATE_KEYS.has(plateKeyOf(p)) ? 0 : String(p.plate ?? '').trim() === '-' ? 1 : 2
+  const isDefaultRow = (p: PlateRecord) => plateKeyOf(p) === 'KB9997INT'
   const orderedPlates = [...basePlates].sort((a, b) => {
     const rankDiff = plateRank(a) - plateRank(b)
     if (rankDiff !== 0) return rankDiff
@@ -222,9 +392,19 @@ export function PlatesTab({ plates, onPlatesChange, showToast }: PlatesTabProps)
       )
     }
     return rows.map((p, i) => (
-      <tr key={p.id} className={`${i % 2 === 1 ? 'bg-slate-50/40' : ''} hover:bg-slate-50 transition-colors duration-150`}>
-        <td className={`${cell} font-mono text-[12px] text-slate-500`}>{p.sid || '-'}</td>
-        <td className={`${cell} font-mono font-bold tracking-wide`}>{p.plate}</td>
+      <tr
+        key={p.id}
+        className={`${isDefaultRow(p) ? 'bg-blue-50 hover:bg-blue-100' : i % 2 === 1 ? 'bg-slate-50/40 hover:bg-slate-50' : 'hover:bg-slate-50'} transition-colors duration-150`}
+      >
+        <td className={`${cell} font-mono text-[12px] ${isDefaultRow(p) ? 'border-l-4 border-l-blue-600 font-bold text-blue-700' : 'text-slate-500'}`}>{p.sid || '-'}</td>
+        <td className={`${cell} font-mono font-bold tracking-wide ${isDefaultRow(p) ? 'text-blue-700' : ''}`}>
+          <span className="inline-flex items-center gap-2" data-plate={p.plate}>
+            <span>{p.plate}</span>
+            {isDefaultRow(p) && (
+              <span className="rounded-full bg-blue-600 px-2 py-0.5 text-[10px] font-bold text-white">DEFAULT</span>
+            )}
+          </span>
+        </td>
         <td className={`${cell} text-[12px]`}>{p.unit || '-'}</td>
         <td className={`${cell} text-[12px]`}>{p.application || '-'}</td>
         <td className={`${cell} text-[12px]`}>{p.object_type || '-'}</td>
@@ -268,7 +448,7 @@ export function PlatesTab({ plates, onPlatesChange, showToast }: PlatesTabProps)
               >
                 {movingId === p.id ? 'Menyimpan…' : 'Simpan'}
               </button>
-              <button onClick={() => { setEditPlateId(p.id); setPlateForm({ plate: formatPlateNumber(p.plate), originRegionId: p.origin_region_id || '', status: p.status }) }}
+              <button onClick={() => openEdit(p)}
                 title={`Edit ${p.plate}`}
                 aria-label={`Edit ${p.plate}`}
                 className="text-blue-600 text-xs py-0.5 px-1.5 inline-flex items-center"><Pencil size={14} /></button>
@@ -276,7 +456,7 @@ export function PlatesTab({ plates, onPlatesChange, showToast }: PlatesTabProps)
             </span>
           ) : (
             <span className="inline-flex items-center justify-end gap-2">
-              <button onClick={() => { setEditPlateId(p.id); setPlateForm({ plate: formatPlateNumber(p.plate), originRegionId: p.origin_region_id || '', status: p.status }) }}
+              <button onClick={() => openEdit(p)}
                 title={`Edit ${p.plate}`}
                 aria-label={`Edit ${p.plate}`}
                 className="text-blue-600 text-xs py-0.5 px-1.5 inline-flex items-center"><Pencil size={14} /></button>
@@ -306,33 +486,12 @@ export function PlatesTab({ plates, onPlatesChange, showToast }: PlatesTabProps)
 
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 items-stretch">
         <div className="xl:col-span-5 flex flex-col bg-white rounded-xl p-6 border border-slate-200 shadow-sm">
-          <h3 className="font-bold mb-4">{editPlateId ? 'Edit Nomor Polisi' : 'Daftar Nomor Polisi Baru'}</h3>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
-            <div><label className="text-[11px] text-slate-500 block mb-1">No. Polisi *</label>
-              <input value={plateForm.plate}
-                onChange={e => setPlateForm({ ...plateForm, plate: formatPlateNumber(sanitizePlateInput(e.target.value)) })}
-                placeholder="B 1234 XY" inputMode="text" maxLength={11}
-                className="w-full border rounded-xl px-3 py-2 text-sm font-mono tracking-wide uppercase" /></div>
-            <div><label className="text-[11px] text-slate-500 block mb-1">Region Asal</label>
-              <select value={plateForm.originRegionId} onChange={e => setPlateForm({...plateForm, originRegionId: e.target.value})}
-                className="w-full border rounded-xl px-3 py-2 text-sm">
-                <option value="">Semua Region</option>
-                {regions.map(r => <option key={r.id} value={r.id}>{r.name}</option>)}
-              </select></div>
-            <div><label className="text-[11px] text-slate-500 block mb-1">Status</label>
-              <select value={plateForm.status} onChange={e => setPlateForm({...plateForm, status: e.target.value as PlateStatus})}
-                className="w-full border rounded-xl px-3 py-2 text-sm">
-                <option value="internal">internal</option>
-                <option value="lokal">lokal</option>
-                <option value="eksternal">eksternal</option>
-                <option value="tambahan">tambahan</option>
-              </select></div>
-          </div>
-          <div className="flex gap-3 mt-auto">
-            {editPlateId && <button onClick={resetForm} className="flex-1 py-3 rounded-xl border text-slate-700 font-semibold">Batal</button>}
-            <button onClick={() => void handleSave()}
-              className={`${editPlateId ? 'flex-1' : 'w-48'} py-3 bg-blue-600 text-white rounded-xl font-semibold hover:bg-blue-700`}>
-              {editPlateId ? 'Update' : 'Daftarkan'}
+          <h3 className="font-bold mb-4">Daftar Nomor Polisi Baru</h3>
+          <PlateFields form={plateForm} setForm={setPlateForm} regions={regions} mode="create" />
+          <div className="flex gap-3 mt-4">
+            <button onClick={() => void handleCreate()}
+              className="w-48 py-3 bg-blue-600 text-white rounded-xl font-semibold hover:bg-blue-700">
+              Daftarkan
             </button>
           </div>
         </div>
@@ -484,6 +643,38 @@ export function PlatesTab({ plates, onPlatesChange, showToast }: PlatesTabProps)
           </section>
         ))
       )}
+
+      {editRow && createPortal((
+        <div
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/40 p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Edit Nomor Polisi"
+        >
+          <div className="flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl">
+            <div className="flex items-center justify-between border-b border-slate-200 px-5 py-3">
+              <div>
+                <h3 className="font-bold text-slate-900">Edit Nomor Polisi</h3>
+                <p className="text-[11px] text-slate-500">Ubah data langsung di sini tanpa scroll ke atas.</p>
+              </div>
+              <button onClick={closeEdit} aria-label="Tutup" className="text-slate-400 hover:text-slate-600">
+                <X size={18} />
+              </button>
+            </div>
+            <div className="overflow-y-auto p-5">
+              <PlateFields form={editForm} setForm={setEditForm} regions={regions} mode="edit" />
+            </div>
+            <div className="flex gap-2 border-t border-slate-200 px-5 py-3">
+              <button onClick={closeEdit} className="flex-1 rounded-xl border border-slate-200 py-2.5 font-semibold text-slate-700">
+                Batal
+              </button>
+              <button onClick={() => void handleUpdate()} className="flex-1 rounded-xl bg-blue-600 py-2.5 font-semibold text-white hover:bg-blue-700">
+                Simpan Perubahan
+              </button>
+            </div>
+          </div>
+        </div>
+      ), document.body)}
     </div>
   )
 }

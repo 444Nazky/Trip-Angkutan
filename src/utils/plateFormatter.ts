@@ -30,6 +30,7 @@ export function sanitizePlateInput(input: string): string {
 
 
 export function formatPlateNumber(input: string): string {
+  if (input.trim() === '-') return '-'
   if (!input || input.length === 0) return ''
 
   const raw = input.replace(/\s+/g, '').toUpperCase()
@@ -94,6 +95,9 @@ export function formatPlateNumber(input: string): string {
 
 export function validatePlate(plate: string): { valid: boolean; error?: string } {
   const trimmed = plate.trim()
+
+  // '-' adalah label resmi untuk kendaraan tanpa nomor polisi.
+  if (trimmed === '-') return { valid: true }
 
   if (!trimmed) {
     return { valid: false, error: 'No. polisi tidak boleh kosong' }
